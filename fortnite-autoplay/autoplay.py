@@ -19,7 +19,10 @@ import numpy as np
 import pyautogui
 import pygetwindow as gw
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, "frozen", False):  # running as .exe (PyInstaller)
+    HERE = os.path.dirname(sys.executable)
+else:
+    HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(HERE, "templates")
 
 THRESHOLD = 0.80        # how close the match must be (0..1); lower = more lenient
@@ -96,6 +99,7 @@ def main():
         print(f"[!] No templates found in {TEMPLATE_DIR}")
         print("    Take a screenshot of the 'Play' / 'Play Again' button, crop it "
               "tightly and save it there as a .png (e.g. play.png, play_again.png).")
+        input("Press Enter to exit...")
         sys.exit(1)
     print(f"[*] Loaded templates: {', '.join(n for n, _ in templates)}")
     print("[*] Running. F8 = pause/resume, F9 = quit.")

@@ -1,0 +1,37 @@
+name: Build Fortnite autoplay exe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "fortnite-autoplay/**"
+      - ".github/workflows/fortnite-autoplay-exe.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps
+        working-directory: fortnite-autoplay
+        run: |
+          pip install -r requirements.txt pyinstaller
+      - name: Build exe
+        working-directory: fortnite-autoplay
+        run: |
+          pyinstaller --onefile --uac-admin --name FortniteAutoPlay autoplay.py
+      - name: Package
+        shell: pwsh
+        working-directory: fortnite-autoplay
+        run: |
+          New-Item -ItemType Directory -Force out/templates | Out-Null
+          Copy-Item dist/FortniteAutoPlay.exe out/
+          Copy-Item README.md out/
+          Get-ChildItem templates -Filter *.png -ErrorAction SilentlyContinue | Copy-Item -Destination out/templates
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FortniteAutoPlay
+          path: fortnite-autoplay/out/
