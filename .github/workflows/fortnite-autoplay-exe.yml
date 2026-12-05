@@ -19,10 +19,16 @@ jobs:
         working-directory: fortnite-autoplay
         run: |
           pip install -r requirements.txt pyinstaller
+      - name: OCR self-test (python)
+        working-directory: fortnite-autoplay
+        run: python autoplay.py --selftest
       - name: Build exe
         working-directory: fortnite-autoplay
         run: |
-          pyinstaller --onefile --uac-admin --name FortniteAutoPlay autoplay.py
+          pyinstaller --onefile --uac-admin --collect-all winsdk --name FortniteAutoPlay autoplay.py
+      - name: OCR self-test (exe)
+        working-directory: fortnite-autoplay
+        run: dist/FortniteAutoPlay.exe --selftest
       - name: Package
         shell: pwsh
         working-directory: fortnite-autoplay

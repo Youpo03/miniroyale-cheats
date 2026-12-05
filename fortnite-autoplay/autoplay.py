@@ -1,8 +1,11 @@
 """
 Fortnite auto "Play" / "Play Again" clicker (Windows).
 
-Watches the screen while Fortnite is the active window, looks for the button
-images saved in ./templates (any *.png), and clicks the button when it shows up.
+Watches the screen while Fortnite is the active window and clicks
+"Play" / "Play Again", closing reward popups ("Continue", "Claim", ...) first.
+
+Buttons are found by their TEXT (Windows built-in OCR, see textfinder.py),
+so no setup is needed. Optional: images in ./templates are used as well.
 
 Template file names decide what happens when the image is found:
   play.png, play_again.png, anything.png  -> click it
@@ -25,6 +28,8 @@ import mss
 import numpy as np
 import pyautogui
 import pygetwindow as gw
+
+import textfinder
 
 if getattr(sys, "frozen", False):  # running as .exe (PyInstaller)
     HERE = os.path.dirname(sys.executable)
@@ -87,9 +92,30 @@ def fortnite_active():
 
 
 def grab_screen(sct):
-    mon = sct.monitors[1]  # primary monitor
+    """Returns (bgra, gray, offset_x, offset_y) of the primary monitor."""
+    mon = sct.monitors[1]
     shot = np.array(sct.grab(mon))
-    return cv2.cvtColor(shot, cv2.COLOR_BGRA2GRAY), mon["left"], mon["top"]
+    return shot, cv2.cvtColor(shot, cv2.COLOR_BGRA2GRAY), mon["left"], mon["top"]
+
+
+def selftest():
+    """Draws button captions on a fake screen and checks OCR reads them."""
+    err = textfinder.init()
+    if err:
+        print(f"[!] OCR unavailable: {err}")
+        sys.exit(1)
+    img = np.full((1080, 1920, 4), 40, np.uint8)
+    cv2.putText(img, "PLAY", (60, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255,) * 4, 2)
+    cv2.putText(img, "PLAY", (1500, 980), cv2.FONT_HERSHEY_SIMPLEX, 2.5, (255,) * 4, 5)
+    r1 = textfinder.find(img)
+    cv2.putText(img, "CONTINUE", (800, 600), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255,) * 4, 3)
+    r2 = textfinder.find(img)
+    print("play test:", r1)
+    print("popup test:", r2)
+    ok = (r1 and r1[0] == "play" and r1[2] > 1400 and r1[3] > 900
+          and r2 and r2[0] == "popup" and r2[1] == "CONTINUE")
+    print("SELFTEST", "OK" if ok else "FAILED")
+    sys.exit(0 if ok else 1)
 
 
 def find_button(screen, templates):
@@ -131,14 +157,20 @@ def do_action(action, key, x, y):
 
 def main():
     popups, plays = load_templates()
-    if not popups and not plays:
-        print(f"[!] No templates found in {TEMPLATE_DIR}")
-        print("    Take a screenshot of the 'Play' / 'Play Again' button, crop it "
-              "tightly and save it there as a .png (e.g. play.png, play_again.png).")
+    ocr_err = textfinder.init()
+    if ocr_err:
+        print(f"[!] Text recognition unavailable ({ocr_err}).")
+        print("    Only template images from the templates folder will be used.")
+    else:
+        print("[*] Text recognition: ON (buttons are found by their caption)")
+    if ocr_err and not popups and not plays:
+        print(f"[!] And no templates found in {TEMPLATE_DIR}")
+        print("    Take a screenshot of the 'Play' button, crop it tightly and save it "
+              "there as play.png")
         input("Press Enter to exit...")
         sys.exit(1)
-    print(f"[*] Play buttons: {', '.join(t[0] for t in plays) or '-'}")
-    print(f"[*] Popups:       {', '.join(t[0] for t in popups) or '-'}")
+    if popups or plays:
+        print(f"[*] Templates: {', '.join(t[0] for t in popups + plays)}")
     print("[*] Running. F8 = pause/resume, F9 = quit.")
 
     keyboard.add_hotkey("f8", toggle_pause)
@@ -155,21 +187,38 @@ def main():
                 continue
             if time.time() < wait_until:
                 continue
-            screen, ox, oy = grab_screen(sct)
+            bgra, gray, ox, oy = grab_screen(sct)
 
-            # 1) popups first (rewards, "Continue", "Claim", close X ...)
-            hit = find_button(screen, popups)
-            cooldown = SKIP_COOLDOWN
-            # 2) then Play / Play Again
-            if not hit:
-                hit = find_button(screen, plays)
-                cooldown = CLICK_COOLDOWN
-
+            # action = (label, kind, key, x, y); popups always before Play
+            action = None
+            hit = find_button(gray, popups)
             if hit:
-                score, name, cx, cy, action, key = hit
-                what = f"{action} {key}" if key else "click"
-                print(f"[+] {name} ({score:.2f}) -> {what}")
-                do_action(action, key, ox + cx, oy + cy)
+                score, name, cx, cy, act, key = hit
+                action = (f"{name} ({score:.2f})", act, key, cx, cy, SKIP_COOLDOWN)
+            if not action:
+                try:
+                    found = textfinder.find(bgra)
+                except Exception as e:
+                    print(f"[!] OCR error: {e}")
+                    found = None
+                if found:
+                    kind, text, cx, cy = found
+                    if kind == "hold":
+                        action = (f'text "{text}"', "hold", "space", cx, cy, SKIP_COOLDOWN)
+                    elif kind == "popup":
+                        action = (f'text "{text}"', "click", None, cx, cy, SKIP_COOLDOWN)
+                    else:
+                        action = (f'text "{text}"', "click", None, cx, cy, CLICK_COOLDOWN)
+            if not action:
+                hit = find_button(gray, plays)
+                if hit:
+                    score, name, cx, cy, act, key = hit
+                    action = (f"{name} ({score:.2f})", act, key, cx, cy, CLICK_COOLDOWN)
+
+            if action:
+                label, act, key, cx, cy, cooldown = action
+                print(f"[+] {label} -> {act} {key or ''}".rstrip())
+                do_action(act, key, ox + cx, oy + cy)
                 wait_until = time.time() + cooldown
                 last_seen = time.time()
             elif STUCK_SECONDS and time.time() - last_seen > STUCK_SECONDS:
@@ -180,4 +229,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        selftest()
     main()
