@@ -105,11 +105,13 @@ def selftest():
         print(f"[!] OCR unavailable: {err}")
         sys.exit(1)
     img = np.full((1080, 1920, 4), 40, np.uint8)
+    img[:, :, 3] = 255
     cv2.putText(img, "PLAY", (60, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255,) * 4, 2)
     cv2.putText(img, "PLAY", (1500, 980), cv2.FONT_HERSHEY_SIMPLEX, 2.5, (255,) * 4, 5)
     r1 = textfinder.find(img)
     cv2.putText(img, "CONTINUE", (800, 600), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255,) * 4, 3)
     r2 = textfinder.find(img)
+    print("lines read:", textfinder.read_lines(img))
     print("play test:", r1)
     print("popup test:", r2)
     ok = (r1 and r1[0] == "play" and r1[2] > 1400 and r1[3] > 900

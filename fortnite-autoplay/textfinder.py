@@ -47,6 +47,8 @@ async def _recognize(bgra):
     from winsdk.windows.graphics.imaging import (
         BitmapAlphaMode, BitmapPixelFormat, SoftwareBitmap)
     from winsdk.windows.security.cryptography import CryptographicBuffer
+    bgra = bgra.copy()
+    bgra[:, :, 3] = 255                     # fully opaque, otherwise OCR sees nothing
     h, w = bgra.shape[:2]
     buf = CryptographicBuffer.create_from_byte_array(np.ascontiguousarray(bgra).tobytes())
     bmp = SoftwareBitmap.create_copy_from_buffer(
