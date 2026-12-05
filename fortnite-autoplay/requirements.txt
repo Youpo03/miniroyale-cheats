@@ -5,3 +5,4 @@ pyautogui
 pygetwindow
 keyboard
 winsdk
+pydirectinput
