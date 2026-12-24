@@ -196,6 +196,15 @@ function Items.rollRarity(rng, il: number, magic: number?, bonus: number?): numb
 	return rng:weighted(w, "w").r
 end
 
+--- Руны хранятся стопками "rune:<вид>:<ступень>".
+function Items.runeId(kind: string, tier: number): string return "rune:" .. kind .. ":" .. tier end
+function Items.parseRune(s: string)
+	local k, t = string.match(s, "^rune:([%w_]+):(%d)$")
+	local r = k and Data.runes[k]
+	if not r then return nil, nil end
+	return r, tonumber(t)
+end
+
 ---------------------------------------------------------------- самоцветы
 function Items.gemId(kind: string, cut: number): string return kind .. ":" .. cut end
 function Items.parseGem(s: string)
@@ -352,7 +361,7 @@ function Items.score(item): number
 		s += v * w * (1 + item.il / 60)
 	end)
 	if item.lp then s *= 1.12 end
-	return math.floor(s + 0.5)
+	return math.max(1, math.floor(s + 0.5))
 end
 
 ---------------------------------------------------------------- имя

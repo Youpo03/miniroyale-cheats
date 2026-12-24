@@ -112,6 +112,13 @@ local S = {
 	colossus_shards = { type = "proj", wind = 0.9, k = 1.1, cd = 5, range = 100, speed = 46, r = 2.6, n = 12, ring = true, dt = "void", fx = "shard", anim = "slam" },
 	eye_gaze = { type = "line", wind = 0.9, k = 1.7, cd = 3, range = 110, len = 110, w = 8, dt = "void", fx = "void", anim = "cast" },
 	eye_spawn = { type = "summon", wind = 1, cd = 20, range = 120, mob = "voidling", n = 5, max = 10, anim = "castup" },
+	------------------------------------------------------------------ Страж Очага (испытания)
+	guard_combo = { type = "cone", wind = 0.5, k = 1.2, cd = 1.8, range = 16, len = 18, arc = 120, dt = "fire", fx = "fire", anim = "swing" },
+	guard_line = { type = "line", wind = 0.8, k = 1.5, cd = 5, range = 60, len = 60, w = 7, n = 3, fan = 30, dt = "light", fx = "sun", anim = "slam" },
+	guard_step = { type = "blink", wind = 0.4, cd = 8, range = 90, r = 9, k = 1.4, delay = 0.75, dt = "light", fx = "shadowstep", anim = "cast" },
+	guard_ring = { type = "ring", wind = 1.3, k = 1.8, cd = 13, range = 90, r = 34, inner = 10, dt = "fire", fx = "fire", hp = 0.75, anim = "castup" },
+	guard_wheel = { type = "beam", wind = 1.2, k = 0.8, cd = 20, range = 90, n = 3, len = 50, w = 5, dur = 5, rot = 42, dt = "fire", fx = "sun", hp = 0.5, anim = "castup" },
+	guard_rain = { type = "barrage", wind = 1, k = 1.3, cd = 10, range = 90, n = 9, every = 0.2, scatter = 26, r = 7.5, dt = "light", fx = "thunder", hp = 0.6, anim = "castup" },
 }
 for id, s in S do s.id = id end
 return S

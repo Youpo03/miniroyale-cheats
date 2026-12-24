@@ -35,4 +35,9 @@ return {
 		desc = T("It has no bottom. We checked.", "Дна нет. Мы проверяли."),
 		mobs = { { "voidling", 6 }, { "void_knight", 5 }, { "shade", 6 }, { "horror", 3 }, { "devourer", 2 }, { "infernal_knight", 3 }, { "ice_wraith", 3 }, { "crystal_golem", 2 }, { "tomb_guard", 3 }, { "skeleton_mage", 2 } }, traps = { "spikes", "void", "fire" },
 		tilesets = { "void", "crypt", "tomb", "ice", "forge", "cave" }, light = { amb = "3c3060", fog = "140c28", tint = "e8dcff" }, torch = "a060ff" },
+	-- Испытание Очага: особая арена, где выбирают и усиливают путь (подкласс)
+	{ id = "trial", name = T("Trial of the Hearth", "Испытание Очага"), lvl = 30, tiles = "tomb", rooms = { 3, 3 }, boss = "boss_guardian", music = "dungeon3", bossMusic = "boss3", color = "ffd070", trial = true, hidden = true,
+		desc = T("The Hearth asks one question: who are you when nobody helps?", "Очаг задаёт один вопрос: кто ты, когда никто не помогает?"),
+		mobs = { { "shade", 5 }, { "skeleton_mage", 4 }, { "tomb_guard", 5 }, { "infernal_knight", 3 }, { "ice_wraith", 4 } }, traps = { "blades", "fire" },
+		light = { amb = "6a5640", fog = "2e2010", tint = "fff0d0" }, torch = "ffc060" },
 }

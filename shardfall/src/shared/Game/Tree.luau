@@ -79,7 +79,11 @@ for _, c in Data.list.classes do
 		local x, y = polar(205, c.angle)
 		local s = add("start_" .. c.id, x, y, "start", { { "life_inc", 3 } }, { class = c.id, sector = sectorOf(c.angle) })
 		Tree.starts[c.id] = s.id
-		-- от старта две ветки к первой дороге и тропинка к центру
+		-- от старта две ветки к первой дороге и тропинка к центру; чужой старт обходится стороной
+		local px0, py0 = polar(105, c.angle)
+		local core = add("core_" .. c.id, px0, py0, "road", { { "attr_all", 4 } }, { sector = sectorOf(c.angle), ring = 0 })
+		link(center, core)
+		link(core, s)
 		for j, d in { -7.5, 7.5 } do
 			local px, py = polar(268, c.angle + d * 1.5)
 			local main = c.attr
@@ -87,12 +91,9 @@ for _, c in Data.list.classes do
 			for _, k in { "dex", "int", "vit" } do if main[k] > main[best] then best = k end end
 			local n = add(`gate_{c.id}_{j}`, px, py, "road", { { best, 10 } }, { sector = sectorOf(c.angle), ring = 0 })
 			link(s, n)
+			link(core, n)
 			link(n, nearestRoad(1, c.angle + d))
 		end
-		local px, py = polar(105, c.angle)
-		local n = add("core_" .. c.id, px, py, "road", { { "attr_all", 4 } }, { sector = sectorOf(c.angle), ring = 0 })
-		link(center, n)
-		link(n, s)
 	end
 end
 

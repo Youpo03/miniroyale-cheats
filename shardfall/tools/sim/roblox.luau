@@ -1436,10 +1436,15 @@ function M.runScript(ctx, scr)
 	return spawnIn(ctx, fn)
 end
 function M.exec(ctx, f, ...) -- выполнить функцию в контексте и дождаться
-	local done, res = false, nil
-	spawnIn(ctx, function(...) res = table.pack(f(...)) done = true end, ...)
+	local done, res, failed = false, nil, nil
+	spawnIn(ctx, function(...)
+		local r = table.pack(xpcall(f, function(e) return tostring(e) .. "\n" .. debug.traceback() end, ...))
+		if r[1] then res = table.pack(table.unpack(r, 2, r.n)) else failed = r[2] end
+		done = true
+	end, ...)
 	local guard = 0
 	while not done do M.step(FRAME) guard += 1 if guard > 60 * 120 then error("M.exec: таймаут") end end
+	if failed then error(failed, 0) end
 	return table.unpack(res, 1, res.n)
 end
 M.server = M.newContext("server")
@@ -1490,7 +1495,7 @@ local function loadPath(path, name)
 			if fs.isFile(path .. "/" .. ini[1]) then o = newRaw(ini[2]) rawset(o, "_src", fs.readFile(path .. "/" .. ini[1])) break end
 		end
 		o = o or newRaw("Folder")
-		rawset(o, "_n", name)
+		rawset(o, "_n", name or string.match(path, "([^/]+)$"))
 		local names = fs.readDir(path)
 		table.sort(names)
 		for _, f in names do

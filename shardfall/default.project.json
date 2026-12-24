@@ -1,0 +1,20 @@
+{
+  "name": "Shardfall",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedFirst": { "First": { "$path": "src/first" } },
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Assets": { "$className": "Folder", "Overrides": { "$className": "Folder" } }
+    },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "ServerStorage": { "$className": "ServerStorage" },
+    "StarterPlayer": {
+      "$properties": { "CameraMaxZoomDistance": 60, "CharacterUseJumpPower": false, "LoadCharacterAppearance": true, "EnableMouseLockOption": false },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "Players": { "$properties": { "CharacterAutoLoads": false } },
+    "Workspace": { "$properties": { "StreamingEnabled": false, "Gravity": 120, "FallenPartsDestroyHeight": -2000 } },
+    "Lighting": { "$properties": { "ClockTime": 15, "GlobalShadows": true, "Brightness": 2.5 } }
+  }
+}
