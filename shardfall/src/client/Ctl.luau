@@ -16,6 +16,21 @@ Ctl.Data = require(Shared.Data)
 --- Серверное время в секундах: в нём приходят перезарядки, зоны, эффекты.
 function Ctl.now(): number return Workspace:GetServerTimeNow() end
 
+--[[ Боевые события сервера ("Ev") по видам: Ctl.ev("nova", function(fx, x, z, r, dt) … end). Подписчиков может быть несколько.
+Отсутствующие значения приходят как false или nil. Список видов — docs/CLIENT.md. ]]
+local evs = {}
+function Ctl.ev(kind: string, fn)
+	evs[kind] = evs[kind] or {}
+	table.insert(evs[kind], fn)
+end
+--- Разослать событие местным подписчикам (для предсказанных клиентом эффектов).
+function Ctl.emit(kind: string, ...)
+	for _, fn in evs[kind] or {} do Ctl.guard("событие " .. kind, fn, ...) end
+end
+Ctl.Net.on("Ev", function(list)
+	for _, e in list do Ctl.emit(e[1], table.unpack(e, 2, table.maxn(e))) end
+end)
+
 --- Папка для местных моделей (в мире видны только этому игроку).
 local folders = {}
 function Ctl.folder(name: string): Folder

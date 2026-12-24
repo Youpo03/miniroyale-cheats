@@ -866,6 +866,7 @@ function WS:GetServerTimeNow() return M.epoch + M.now end
 function WS:GetRealPhysicsFPS() return 60 end
 Getters.DistributedGameTime = function(self) if self._c == "Workspace" then return true, M.now end return false end
 Getters.Terrain = function(self) if self._c == "Workspace" then return true, self:FindFirstChildOfClass("Terrain") end return false end
+Getters.Workspace = function(self) if self._c == "DataModel" then return true, self:GetService("Workspace") end return false end
 
 local Te = {}
 Methods.Terrain = Te
@@ -879,9 +880,12 @@ local function voxSize(region, res)
 	if sx * sy * sz2 > 4194304 then error("Region is too large", 3) end
 	return lo, sx, sy, sz2
 end
--- Рельеф имитация помнит столбами: верх земли и воды (для лучей), число занятых клеток. M.terrainLift — насколько поверхность движка выше расчёта по заполненности.
+--[[ Рельеф имитация помнит столбами: верх земли и воды (для лучей), число занятых клеток. M.terrainLift — насколько поверхность движка выше расчёта по заполненности,
+M.terrainCurve(o) → доля клетки, на которой проходит поверхность при заполненности o (по умолчанию ровно o). M.voxelsOff — не разбирать воксели (чистый замер времени). ]]
 local function voxWrite(self, region, res, mats, occ, liq)
 	local lo, sx, sy, sz = voxSize(region, res)
+	if M.voxelsOff then return end
+	local curve = M.terrainCurve or function(o) return o end
 	for name, a in { SolidMaterial = mats, SolidOccupancy = occ, LiquidOccupancy = liq } do
 		assert(#a == sx and #a[1] == sy and #a[1][1] == sz and #a[sx][sy] == sz, `{name}: размеры {#a}x{#a[1]}x{#a[1][1]} != {sx}x{sy}x{sz}`)
 	end
@@ -902,8 +906,8 @@ local function voxWrite(self, region, res, mats, occ, liq)
 				local q = if liq then liq[i][j][k] elseif m == water then o else 0
 				assert(o >= 0 and o <= 1 and q >= 0 and q <= 1, "occupancy вне 0..1")
 				local y = lo.Y + (j - 1) * 4 + (M.terrainLift or 0)
-				if m ~= air and m ~= water and o > 0 then t = y + o * 4 n += 1 elseif q > 0 then n += 1 end
-				if q > 0 then w = y + q * 4 end
+				if m ~= air and m ~= water and o > 0 then t = y + curve(o) * 4 n += 1 elseif q > 0 then n += 1 end
+				if q > 0 then w = y + curve(q) * 4 end
 			end
 			local key = (math.round(lo.X / 4) + i - 1 + 4096) * 8192 + math.round(lo.Z / 4) + k - 1 + 4096
 			top[key], wat[key] = t, w
@@ -918,7 +922,9 @@ function Te:WriteVoxelChannels(region, res, ch)
 	assert(ch.SolidMaterial and ch.SolidOccupancy and ch.LiquidOccupancy, "имитация ждёт все три канала")
 	voxWrite(self, region, res, ch.SolidMaterial, ch.SolidOccupancy, ch.LiquidOccupancy)
 end
-for _, n in { "FillBlock", "FillBall", "FillCylinder", "FillWedge", "FillRegion", "ReplaceMaterial", "SetMaterialColor" } do Te[n] = function(self) rawset(self, "_vcount", (self._vcount or 0) + 1) end end
+for _, n in { "FillBlock", "FillBall", "FillCylinder", "FillWedge", "FillRegion" } do Te[n] = function(self) rawset(self, "_vcount", (self._vcount or 0) + 1) end end
+function Te:ReplaceMaterial() end
+function Te:SetMaterialColor(m, c) assert(rtype(m) == "EnumItem" and rtype(c) == "Color3", "SetMaterialColor: Material, Color3") rawset(self, "_paint", self._paint or {}) self._paint[m.Name] = c end
 function Te:GetMaterialColor() return Color3.new(0.5, 0.5, 0.5) end
 function Te:WorldToCell(p) return Vector3.new(p.X // 4, p.Y // 4, p.Z // 4) end
 Setters.Decoration = nil
@@ -1420,13 +1426,14 @@ local function makeEnv(ctx)
 		Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, UDim2 = UDim2, UDim = UDim, Color3 = Color3, BrickColor = roblox.BrickColor, NumberRange = roblox.NumberRange,
 		NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 		Rect = roblox.Rect, Ray = roblox.Ray, Region3 = roblox.Region3, PhysicalProperties = roblox.PhysicalProperties, Font = roblox.Font, Faces = roblox.Faces, Axes = roblox.Axes,
-		Vector3int16 = roblox.Vector3int16, Region3int16 = roblox.Region3int16, Vector2int16 = roblox.Vector2int16, Content = roblox.Content or { fromObject = function(o) return { _obj = o } end },
+		Vector3int16 = roblox.Vector3int16, Region3int16 = roblox.Region3int16, Vector2int16 = roblox.Vector2int16, Content = { fromObject = function(o) return { _obj = o } end, fromUri = roblox.Content and roblox.Content.fromUri, fromAssetId = roblox.Content and roblox.Content.fromAssetId, none = roblox.Content and roblox.Content.none },
 		TweenInfo = TweenInfo, RaycastParams = rparams("RaycastParams"), OverlapParams = rparams("OverlapParams"), Random = Random, DateTime = DateTime,
 		task = task, wait = function() error("wait() устарел — используй task.wait()", 2) end, spawn = function() error("spawn() устарел", 2) end, delay = function() error("delay() устарел", 2) end,
 		typeof = rtype, type = function(v) if isInst(v) then return "userdata" end return type(v) end, tick = function() return M.epoch + M.now end, time = function() return M.now end, elapsedTime = function() return M.now end,
 		print = function(...) if not M.quiet then print(`[{ctx.name}]`, ...) end end,
 		warn = function(...) local t = { ... } for i, v in t do t[i] = tostring(v) end local s = table.concat(t, " ") table.insert(M.warnings, `[{ctx.name}] {s}`) if not M.quiet then print("[WARN]", s) end end,
-		os = { clock = function() return M.now + (os.clock() % 1) * 1e-6 end, time = function(t) if t then return os.time(t) end return math.floor(M.epoch + M.now) end, date = function(f, t) return os.date(f, t or math.floor(M.epoch + M.now)) end, difftime = function(a, b) return a - b end },
+		os = { clock = function() return if M.realClock then os.clock() else M.now + (os.clock() % 1) * 1e-6 end, -- M.realClock — настоящее время процессора (проверка бюджета кадра)
+			time = function(t) if t then return os.time(t) end return math.floor(M.epoch + M.now) end, date = function(f, t) return os.date(f, t or math.floor(M.epoch + M.now)) end, difftime = function(a, b) return a - b end },
 		error = error, assert = assert, pcall = pcall, xpcall = xpcall, select = select, pairs = pairs, ipairs = ipairs, next = next, rawget = rawget, rawset = rawset, rawequal = rawequal, rawlen = rawlen,
 		setmetatable = setmetatable, getmetatable = getmetatable, tostring = tostring, tonumber = tonumber, unpack = table.unpack, newproxy = newproxy, gcinfo = gcinfo, collectgarbage = function() return 0 end,
 		math = math, table = table, string = string, bit32 = bit32, buffer = buffer, utf8 = utf8, vector = vector, debug = setmetatable({ profilebegin = function() end, profileend = function() end, setmemorycategory = function() end, resetmemorycategory = function() end }, { __index = debug }),

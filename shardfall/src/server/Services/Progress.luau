@@ -135,6 +135,7 @@ function Progress.init()
 end
 Progress.SETTINGS = {
 	lang = "string", music = "number", sfx = "number", ui = "number", shake = "boolean", dmg = "boolean", quality = "string", autoSalvage = "number", lootMin = "number", hideHelm = "boolean", hideCloak = "boolean",
+	scale = "number", master = "number", autoLoot = "boolean", mini = "number", tips = "boolean", blood = "boolean", outline = "boolean",
 	fps = "boolean", names = "boolean", autoTarget = "boolean", keys = "string", help = "boolean", tut = "number", zoom = "number", hold = "boolean", ambient = "number", compact = "boolean", gfx = "string",
 }
 -- раз в секунду отправляем накопленные счётчики: незачем слать каждый удар

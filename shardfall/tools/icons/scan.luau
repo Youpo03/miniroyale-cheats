@@ -1,5 +1,5 @@
 --!nocheck
--- Печатает имена значков, которые встречаются в данных игры: имя<TAB>где (по одному на строку). Запуск: lune run tools/icons/scan
+-- Печатает имена значков из данных игры: имя<TAB>где; строки «@stat|@region|@kind<TAB>id» — для производных имён. Запуск: lune run tools/icons/scan
 local M = require("../sim/roblox")
 M.loadProject("default.project.json", ".")
 local RS = M.game:GetService("ReplicatedStorage")
@@ -28,4 +28,11 @@ M.exec(M.server, function()
 	for n in found do table.insert(names, n) end
 	table.sort(names)
 	for _, n in names do print(n .. "\t" .. table.concat(found[n], " ")) end
+	for _, s in Data.list.stats do print("@stat\t" .. s.id) end
+	for _, r in Data.list.regions do print("@region\t" .. r.id) end
+	local kinds = {}
+	for _, p in Data.list.places do
+		local k = p.kind
+		if k and not kinds[k] then kinds[k] = true print("@kind\t" .. k) end
+	end
 end)

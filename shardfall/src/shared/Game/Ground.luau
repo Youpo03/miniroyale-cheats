@@ -4,9 +4,12 @@
 --[[ Рельеф открытого мира: переводит формулы WorldMap в воксели Terrain (официальные WriteVoxelChannels / WriteVoxels).
 Участок 64×64 студа — 16×16 столбов по 4 студа. Под поверхностью около 14 студов породы, у обрывов и летающих островов — до самого низа.
 Море продолжается за краем карты, чтобы горизонт не обрывался.
+	Ground.begin() — чистый лист и измерение поправки высоты;  build(cx, cz) — один участок;  need(x, z, r) — сразу всё вокруг точки;
+	step(стоп) — следующие участки по плану (от города к краям);  run(мс, точки, отчёт) — весь мир с бюджетом времени на кадр;
+	done(), progress(), baked(), seal(), paint().
 Сервер строит рельеф при запуске (служба Ground). Владелец может один раз запечь его в файл места из командной строки Studio:
   require(game.ServerScriptService.Server.Bake)()
-Тогда сервер увидит отметку GroundStamp и ничего строить не станет. ]]
+Тогда сервер увидит отпечаток GroundStamp и ничего строить не станет. ]]
 local Map = require(script.Parent.WorldMap)
 local Data = require(script.Parent.Parent.Data)
 
@@ -48,11 +51,15 @@ end
 local built: { [number]: boolean } = {}
 local blocks: { [number]: any } = {} -- посчитанные участки карты: нужны соседям для крутизны
 local pool: { [number]: any } = {} -- таблицы вокселей по высоте участка, чтобы не плодить мусор
+local rows: { [number]: any } = {} -- строки вокселей, общие для участков любой высоты
 local MAT: { [string]: any } = {}
 local plain = false -- WriteVoxelChannels недоступен
 local finished = false
-local cells, count = 0, 0
+local cells, count, failed = 0, 0, 0
 local lift = 1 -- насколько видимая поверхность выше расчёта по заполненности; уточняется в measure (1 — середина между возможными 0 и 2)
+local KNOT = 8
+local curve = table.create(KNOT + 1, 0) -- curve[i + 1] — на какой доле клетки проходит поверхность при заполненности i / KNOT
+for i = 0, KNOT do curve[i + 1] = i / KNOT end
 local wetY, wetO = 0, 1 -- верхняя клетка воды и её заполненность
 
 local function key(cx: number, cz: number): number return (cx + 64) * 256 + cz + 64 end
@@ -81,6 +88,26 @@ local function arrays(nx: number, ny: number, nz: number)
 	end
 	return { SolidMaterial = m, SolidOccupancy = s, LiquidOccupancy = l }
 end
+--- Таблицы участка 16×ny×16; содержимое каждый раз пишется заново, поэтому строки общие.
+local function slab(ny: number)
+	local ch = pool[ny]
+	if ch then return ch end
+	ch = { SolidMaterial = table.create(16), SolidOccupancy = table.create(16), LiquidOccupancy = table.create(16) }
+	for x = 1, 16 do
+		local m, s, l = table.create(ny), table.create(ny), table.create(ny)
+		for y = 1, ny do
+			local r = rows[x * 256 + y]
+			if not r then
+				r = { table.create(16, AIR), table.create(16, 0), table.create(16, 0) }
+				rows[x * 256 + y] = r
+			end
+			m[y], s[y], l[y] = r[1], r[2], r[3]
+		end
+		ch.SolidMaterial[x], ch.SolidOccupancy[x], ch.LiquidOccupancy[x] = m, s, l
+	end
+	pool[ny] = ch
+	return ch
+end
 local function write(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, ch)
 	local ter = workspace.Terrain
 	local region = Region3.new(Vector3.new(x0, y0, z0), Vector3.new(x1, y1, z1))
@@ -106,45 +133,58 @@ end
 
 ---------------------------------------------------------------- поправка высоты
 --[[ Где проходит поверхность в клетке с заполненностью 0.5, в документации не сказано (соседние клетки «перетекают» друг в друга).
-Поэтому измеряем: строим глубоко под картой ровную площадку, бросаем луч и запоминаем разницу. Возвращает замеры для журнала. ]]
+Поэтому измеряем: строим глубоко под картой ряд ровных площадок, бросаем на них лучи и запоминаем кривую. Замеры — в Ground.log. ]]
+local PY = -480
+local WETS = { 1, 0.9, 0.75, 0.5, 0.25 }
 function Ground.measure()
-	local PY = -480
 	local ter = workspace.Terrain
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { ter }
 	local rock = mat("Grass")
-	local function probe(o: number, wet: boolean): number?
+	local function pad(x0: number, o: number, wet: boolean)
 		local ch = arrays(8, 5, 8)
 		for x = 1, 8 do
 			for y = 1, 4 do
 				for z = 1, 8 do
-					local top = y == 4
-					local v = if y < 3 then 1 elseif top then o else 1
+					local v = if y == 4 then o else 1
 					if y < 3 or not wet then ch.SolidMaterial[x][y][z], ch.SolidOccupancy[x][y][z] = rock, v else ch.LiquidOccupancy[x][y][z] = v end
 				end
 			end
 		end
-		write(0, PY, 0, 32, PY + 20, 32, ch)
-		params.IgnoreWater = not wet
-		local hit = workspace:Raycast(Vector3.new(18, PY + 40, 18), Vector3.new(0, -60, 0), params)
-		return hit and hit.Position.Y - (PY + 12) -- высота над низом верхней клетки
+		write(x0, PY, 0, x0 + 32, PY + 20, 32, ch)
 	end
-	local log, sum, n = {}, 0, 0
-	for _, o in { 0.25, 0.5, 0.75, 1 } do
-		local y = probe(o, false)
-		if y then
-			sum += y - o * 4
-			n += 1
-			table.insert(log, string.format("%.2f→%.2f", o, y))
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { ter }
+	-- высота поверхности над низом верхней клетки площадки
+	local function look(x0: number, wet: boolean): number?
+		params.IgnoreWater = not wet
+		local hit = workspace:Raycast(Vector3.new(x0 + 18, PY + 40, 18), Vector3.new(0, -60, 0), params)
+		return hit and hit.Position.Y - (PY + 12)
+	end
+	for i = 1, KNOT do pad(i * 64, i / KNOT, false) end
+	for i, o in WETS do pad(-i * 64, o, true) end
+	local log = {}
+	-- суша: полная клетка даёт общую поправку, остальные — кривую внутри клетки
+	local full = look(KNOT * 64, false)
+	if not full then -- рельеф ещё не готов для лучей: ждём кадр
+		task.wait()
+		full = look(KNOT * 64, false)
+	end
+	if full then
+		lift = clamp(full - 4, -3, 3)
+		local last = 0
+		for i = 1, KNOT do
+			local y = look(i * 64, false)
+			local f = if i == KNOT then 1 elseif y then clamp((y - lift) / 4, 0, 1) else i / KNOT
+			last = max(last, f)
+			curve[i + 1] = last
+			table.insert(log, string.format("%.2f→%.2f", i / KNOT, y or -1))
 		end
 	end
-	if n > 0 then lift = clamp(sum / n, -3, 3) end
 	-- вода: подбираем клетку и заполненность, при которых уровень ближе всего к нужному
 	local best = 1e9
 	wetY, wetO = 0, 1
-	for _, o in { 1, 0.9, 0.75, 0.5, 0.25 } do
-		local y = probe(o, true)
+	for i, o in WETS do
+		local y = look(-i * 64, true)
 		if y then
 			for k = -3, 1 do
 				local d = abs(k * 4 + y - WATER)
@@ -153,9 +193,17 @@ function Ground.measure()
 			table.insert(log, string.format("вода %.2f→%.2f", o, y))
 		end
 	end
-	write(0, PY, 0, 32, PY + 20, 32, arrays(8, 5, 8))
+	local air = arrays(8, 5, 8)
+	for i = -#WETS, KNOT do if i ~= 0 then write(i * 64, PY, 0, i * 64 + 32, PY + 20, 32, air) end end
 	Ground.lift, Ground.log = lift, table.concat(log, " ")
 	return lift, wetY, wetO, Ground.log
+end
+--- Заполненность верхней клетки, при которой поверхность пройдёт на доле f её высоты.
+local function fill(f: number): number
+	local i = 1
+	while i < KNOT and curve[i + 1] < f do i += 1 end
+	local a, b = curve[i], curve[i + 1]
+	return (i - 1 + (if b > a then (f - a) / (b - a) else 1)) / KNOT
 end
 
 ---------------------------------------------------------------- участок
@@ -256,11 +304,7 @@ local function buildLand(cx: number, cz: number)
 	local y1 = floor(hi / 4) * 4 + 8
 	if lo < SEA + 3 then y1 = max(y1, wetY + 4) end
 	local ny = (y1 - y0) // 4
-	local ch = pool[ny]
-	if not ch then
-		ch = arrays(16, ny, 16)
-		pool[ny] = ch
-	end
+	local ch = slab(ny)
 	local used = 0
 	for i = 1, 16 do
 		local mx, sx, lx = ch.SolidMaterial[i], ch.SolidOccupancy[i], ch.LiquidOccupancy[i]
@@ -271,7 +315,7 @@ local function buildLand(cx: number, cz: number)
 			local k = i
 			for j = 1, 16 do
 				local o = (TOP[k] - yb) * 0.25
-				if o > 1 then o = 1 end
+				if o > 1 then o = 1 elseif o > 0 then o = fill(o) end
 				local bt = BOT[k]
 				if bt > yb then o = min(o, (yb + 4 - bt) * 0.25) end
 				if o > 0.004 then
@@ -292,10 +336,14 @@ end
 --- Построить участок (повторный вызов ничего не делает). Номера за пределами карты — море вокруг.
 function Ground.build(cx: number, cz: number): boolean
 	local k = key(cx, cz)
-	if built[k] then return false end
+	if finished or built[k] then return false end
 	built[k] = true
-	if cx >= 0 and cz >= 0 and cx < CX and cz < CZ then buildLand(cx, cz) else buildSea(cx, cz) end
 	count += 1
+	local ok, err = pcall(if cx >= 0 and cz >= 0 and cx < CX and cz < CZ then buildLand else buildSea, cx, cz)
+	if not ok then
+		failed += 1
+		if failed <= 3 then warn(`[Ground] участок {cx},{cz}: {err}`) end
+	end
 	return true
 end
 --- Немедленно построить участки вокруг точки, от ближних к дальним. stop — время os.clock(), после которого остановиться.
@@ -322,54 +370,76 @@ function Ground.need(x: number, z: number, r: number, stop: number?)
 end
 
 ---------------------------------------------------------------- весь мир
---- Отпечаток карты: по нему видно, что запечённый рельеф соответствует нынешним формулам.
-function Ground.stamp(): string
-	if Ground._stamp then return Ground._stamp end
+--[[ Отпечаток карты: по нему видно, что запечённый рельеф соответствует нынешним формулам. Места — точно, высоты — с допуском:
+Studio владельца и сервер могут чуть по-разному округлять. ]]
+local function sketch(): (string, { number }, { string })
 	local h = 7
-	for i = 0, 399 do
-		local x, z = (i * 0.6180339 % 1 * 2 - 1) * (SX - 4), (i * 0.7548776 % 1 * 2 - 1) * (SZ - 4)
-		local t = Map.column(x, z)
-		local v = if t then floor(t * 4 + 0.5) + 4096 else 1
-		if t then
-			local a = Map.surface(x, z, t, 0.3)
-			v = v * 31 + #a * 7 + string.byte(a, 1)
-		end
-		h = (h * 131 + v) % 2147483647
+	for _, p in Data.list.places do
+		for _, v in { p.x, p.z, p.r, Map.placeHeight[p.id] * 4 } do h = (h * 131 + floor(v + 0.5) + 5000) % 2147483647 end
 	end
-	Ground._stamp = `{VERSION}-{h}`
+	local tops, mats = {}, {}
+	for i = 0, 159 do
+		local x, z = ((i * 0.6180339 + 0.31) % 1 * 2 - 1) * (SX - 4), ((i * 0.7548776 + 0.17) % 1 * 2 - 1) * (SZ - 4)
+		local t = Map.column(x, z)
+		tops[i + 1] = if t then floor(t * 2 + 0.5) else -999
+		mats[i + 1] = if t then string.sub((Map.surface(x, z, t, 0.3)), 1, 2) else "--"
+	end
+	return `{VERSION}-{h}`, tops, mats
+end
+function Ground.stamp(): string
+	if not Ground._stamp then
+		local id, tops, mats = sketch()
+		Ground._stamp = `{id};{table.concat(tops, ",")};{table.concat(mats)}`
+	end
 	return Ground._stamp
 end
---- Рельеф уже лежит в файле места и соответствует карте?
+--- Отпечатки одной и той же карты?
+function Ground.same(a: string, b: string): boolean
+	local p, q = string.split(a, ";"), string.split(b, ";")
+	if #p ~= 3 or #q ~= 3 or p[1] ~= q[1] or #p[3] ~= #q[3] then return false end
+	local s, t = string.split(p[2], ","), string.split(q[2], ",")
+	if #s ~= #t then return false end
+	local off = 0
+	for i, v in s do if abs((tonumber(v) or 0) - (tonumber(t[i]) or 0)) > 1 then off += 1 end end
+	for i = 1, #p[3], 2 do if string.sub(p[3], i, i + 1) ~= string.sub(q[3], i, i + 1) then off += 1 end end
+	return off <= 4
+end
+--- Рельеф уже лежит в файле места и соответствует карте? Второе значение: "old" — запечён по старой карте, "foreign" — чужой, nil — пусто.
 function Ground.baked(): (boolean, string?)
 	local ter = workspace.Terrain
 	local s = ter:GetAttribute("GroundStamp")
 	local ok, n = pcall(function() return ter:CountCells() end)
 	n = if ok then n else 0
-	if s == Ground.stamp() and n > 0 then
+	if n > 0 and type(s) == "string" and Ground.same(s, Ground.stamp()) then
 		finished = true
 		return true, nil
 	end
 	return false, if n > 0 then (if s then "old" else "foreign") else nil
 end
+local order, at
+local run = 0 -- номер постройки: новая begin() останавливает прежний run
 --- Подготовка: чистый Terrain и поправка высоты.
 function Ground.begin()
+	run += 1
 	workspace.Terrain:Clear()
 	workspace.Terrain:SetAttribute("GroundStamp", nil)
 	table.clear(built)
 	table.clear(blocks)
 	table.clear(pool)
-	finished, plain, cells, count = false, false, 0, 0
+	table.clear(rows)
+	order, at = nil, 1
+	finished, plain, cells, count, failed = false, false, 0, 0, 0
 	Ground.measure()
 end
 function Ground.done(): boolean return finished end
 Ground.total = (CX + RING * 2) * (CZ + RING * 2)
---- Доля готового (0..1), занятых клеток, участков.
-function Ground.progress(): (number, number, number) return if finished then 1 else count / Ground.total, cells, count end
+--- Доля готового (0..1), занятых клеток, участков, из них с ошибкой.
+function Ground.progress(): (number, number, number, number) return if finished then 1 else count / Ground.total, cells, count, failed end
 
-local order
 local function plan()
 	if order then return order end
 	order = {}
+	at = 1
 	for cz = -RING, CZ + RING - 1 do
 		for cx = -RING, CX + RING - 1 do
 			local x, z = cx * 64 - SX + 32, cz * 64 - SZ + 32
@@ -380,31 +450,40 @@ local function plan()
 	table.sort(order, function(a, b) return a[3] < b[3] end)
 	return order
 end
---[[ Строит весь мир, уступая кадр каждые budgetMs миллисекунд: сначала вокруг игроков, затем от города к краям.
-near() — список точек { x, z }; report(доля) вызывается раз в кадр. ]]
-function Ground.run(budgetMs: number, near: (() -> { any })?, report: ((number) -> ())?)
-	if finished then return end
+--- Следующие участки по плану, пока os.clock() < stop. true — рельеф готов.
+function Ground.step(stop: number): boolean
+	if finished then return true end
 	local list = plan()
-	local i = 1
-	while i <= #list do
-		local stop = os.clock() + budgetMs / 1000
-		if near then
-			for _, p in near() do
-				Ground.need(p[1], p[2], 230, stop)
-				if os.clock() > stop then break end
-			end
-		end
-		while i <= #list and os.clock() < stop do
-			Ground.build(list[i][1], list[i][2])
-			i += 1
-		end
-		if report then report((i - 1) / #list) end
-		if i <= #list then task.wait() end
+	while at <= #list and os.clock() < stop do
+		Ground.build(list[at][1], list[at][2])
+		at += 1
 	end
+	if at <= #list then return false end
 	finished = true
 	order = nil
 	table.clear(blocks)
 	table.clear(pool)
+	table.clear(rows)
+	return true
+end
+--[[ Строит весь мир, уступая кадр каждые budgetMs миллисекунд: сначала вокруг точек near() → { {x, z} }, затем от города к краям.
+report(доля) вызывается раз в кадр. Возвращает true, когда всё готово. ]]
+function Ground.run(budgetMs: number, near: (() -> { any })?, report: ((number) -> ())?): boolean
+	local id = run
+	while true do
+		local stop = os.clock() + budgetMs / 1000
+		if near then
+			for _, p in near() do
+				if os.clock() >= stop then break end
+				Ground.need(p[1], p[2], 230, stop)
+			end
+		end
+		local ready = Ground.step(stop)
+		if report then report((Ground.progress())) end
+		if ready then return true end
+		task.wait()
+		if run ~= id then return false end
+	end
 end
 --- Отметить рельеф как готовый и соответствующий карте (после запекания).
 function Ground.seal() workspace.Terrain:SetAttribute("GroundStamp", Ground.stamp()) end

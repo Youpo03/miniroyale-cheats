@@ -67,11 +67,21 @@ const OWN = {
 	res_void: RES('{{vortex|256|250|.52}}'),
 	res_elem: RES('{{flame|256|160|.32}}{{snowflake-2|180|290|.32}}{{electric|334|290|.42}}'),
 	res_all: RES(p(star(150, 62, 256, 262))),
+	list: p('M36 72h72v72H36zM160 72h316v72H160zM36 220h72v72H36zM160 220h316v72H160zM36 368h72v72H36zM160 368h316v72H160z'),
+	grid: p('M36 36h196v196H36zM280 36h196v196H280zM36 280h196v196H36zM280 280h196v196H280z'),
+	zoom_in: `<circle cx="212" cy="212" r="150" ${S(52)}/><path d="M322 322 464 464" ${S(72, 'stroke-linecap="round"')}/><path d="M134 212h156M212 134v156" ${S(48)}/>`,
+	zoom_out: `<circle cx="212" cy="212" r="150" ${S(52)}/><path d="M322 322 464 464" ${S(72, 'stroke-linecap="round"')}/><path d="M134 212h156" ${S(48)}/>`,
+	ban: `<circle cx="256" cy="256" r="200" ${S(60)}/><path d="M116 116 396 396" ${S(60)}/>`,
+	eye: `<path d="M24 256C90 150 170 100 256 100s166 50 232 156c-66 106-146 156-232 156S90 362 24 256z" ${S(44, 'stroke-linejoin="round"')}/><circle cx="256" cy="256" r="84" fill="currentColor"/>`,
+	aspd: '{{broadsword|300|256|.92}}<path d="M24 196h120M40 286h150M24 376h100" ' + S(40, 'stroke-linecap="round"') + '/>',
+	drop_item: p('M200 24h112v168h88L256 340 112 192h88z') + `<path d="M48 318v150h416V318" ${S(52)}/>`,
+	staff: `<path d="M60 452 316 196" ${S(52, 'stroke-linecap="round"')}/><circle cx="374" cy="138" r="72" fill="currentColor"/><path d="M262 118a116 116 0 0 1 56-86M394 250a116 116 0 0 0 86-56" ${S(30, 'stroke-linecap="round"')}/>`,
+	clover: ['', 90, 180, 270].map(a => turn(a || 0, p('M256 240C210 200 130 170 130 106c0-40 30-66 62-66 30 0 54 22 64 50 10-28 34-50 64-50 32 0 62 26 62 66 0 64-80 94-126 134z'))).join('') ,
 	mana_down: CUT('{{water-drop|256|256|1}}', p('M212 190h88v130h70L256 440 142 320h70z')),
 	abyss_tear: CUT('{{water-drop|256|256|1}}', '{{vortex|256|322|.5}}'),
 }
 // рисуются как есть, без растягивания до краёв ячейки (чтобы плюс и минус были одной толщины)
-const RAW = new Set(['plus', 'minus', 'cross', 'check', 'up', 'down', 'left', 'right', 'chev_up', 'chev_down', 'chev_left', 'chev_right', 'menu', 'dots', 'dot', 'ring', 'diamond', 'diamond_empty', 'exclaim', 'question', 'clock', 'info', 'help', 'socket', 'socket_add', 'socket_gem', 'xp'])
+const RAW = new Set(['plus', 'minus', 'cross', 'check', 'up', 'down', 'left', 'right', 'chev_up', 'chev_down', 'chev_left', 'chev_right', 'menu', 'dots', 'dot', 'ring', 'diamond', 'diamond_empty', 'exclaim', 'question', 'clock', 'info', 'help', 'socket', 'socket_add', 'socket_gem', 'xp', 'list', 'grid', 'zoom_in', 'zoom_out', 'ban', 'eye', 'drop_item'])
 
 // ---------------------------------------------------------------- имена для интерфейса
 const own = {}
@@ -88,20 +98,32 @@ const NAMES = {
 		story: 'book-cover', event: 'falling-star', leaders: 'podium', friends: 'meeple-group', journal: 'notebook', emote: 'thumb-up', home: 'campfire', teleport: 'teleport',
 		market: 'price-tag', npc: 'talk', wardrobe: 'cape', power: 'polar-star', set: 'armor-upgrade', upgrade_item: 'anvil', reroll: 'cycle',
 	},
+	'Общие': {
+		trophy: 'trophy', anvil: 'anvil', hammer: 'claw-hammer', scales: 'scales', book: 'book-cover', scroll: 'tied-scroll', dice: 'rolling-dices', laurel: 'laurels',
+		warning: 'hazard-sign', interact: 'click', friend: 'meeple-group',
+	},
+	'Характеристики': {
+		str: 'biceps', dex: 'acrobatic', int: 'brain', vit: 'heart-beats', evasion: 'feather', block: 'shield-bounces', crit: 'bullseye', aspd: '@aspd', cspd: 'bolt-spell-cast',
+		walk: 'walk', regen: 'heart-plus', leech: 'fangs', cdr: 'backward-time', phys: 'punch-blast', fire: 'flame', cold: 'snowflake-2', light: 'electric', void: 'vortex',
+	},
+	'Виды мест': {
+		poi_town: 'village', poi_outpost: 'watchtower', poi_dungeon: 'dungeon-gate', poi_shrine: 'star-altar', poi_boss: 'crowned-skull', poi_camp: 'camping-tent', poi_ruin: 'castle-ruins', poi_secret: 'locked-chest',
+		poi_waypoint: 'obelisk', poi_quest: '@exclaim', poi_shop: 'shop', poi_event: 'falling-star', poi_portal: 'magic-portal',
+	},
 	'Действия и состояния': {
 		lock: 'padlock', unlock: 'padlock-open', trash: 'trash-can', salvage: 'hammer-break', filter: 'funnel', refresh: 'clockwise-rotation', undo: 'anticlockwise-rotation',
 		edit: 'quill', save: 'save-arrow', exit: 'exit-door', enter: 'entry-door', off: 'power-button', play: 'play-button', pause: 'pause-button', next: 'next-button', prev: 'previous-button',
-		warn: 'hazard-sign', eye: 'semi-closed-eye', eye_off: 'sight-disabled', hidden: 'hidden', pin: 'position-marker', flag: 'flying-flag', target: 'archery-target', path: 'path-distance',
+		warn: 'hazard-sign', eye: '@eye', eye_off: 'sight-disabled', hidden: 'hidden', pin: 'position-marker', flag: 'flying-flag', target: 'archery-target', path: 'path-distance',
 		sign: 'direction-sign', compass: 'compass', timer: 'stopwatch', hourglass: 'hourglass', cooldown: 'backward-time', bell: 'ringing-bell', music: 'musical-notes',
 		sound: 'speaker', sound_off: 'speaker-off', language: 'world', graphics: 'photo-camera', brightness: 'sun', gamepad: 'gamepad', touch: 'smartphone', keyboard: 'keyboard', signal: 'network-bars',
 		hand: 'hand', click: 'click', grab: 'grab', chat: 'chat-bubble', talk: 'talk', say: 'megaphone', person: 'character', leader: 'crown', leave: 'exit-door', like: 'thumb-up', dislike: 'thumb-down',
-		link: 'linked-rings', bound: 'chained-heart', compare: 'scales', put_on: 'armor-upgrade', take_off: 'armor-downgrade', drop_item: 'fall-down', move: 'move', resize: 'resize', stack: 'stack',
+		link: 'linked-rings', bound: 'chained-heart', compare: 'scales', put_on: 'armor-upgrade', take_off: 'armor-downgrade', drop_item: '@drop_item', move: 'move', resize: 'resize', stack: 'stack',
 		sealed: 'wax-seal', corrupt: '@abyss_tear', quality: 'stone-block', magnet: 'magnet', attack: 'crossed-swords', dodge: 'dodging', sprint: 'sprint', jump: 'jump-across', auto: 'cycle',
 		sparkle: 'sparkles', dead: 'tombstone', revive: 'angel-wings', key: 'key', door_locked: 'locked-door', secret: 'locked-chest', stairs: 'stairs', progress: 'progression',
 	},
 	'Ресурсы и герой': {
 		gold: 'two-coins', gold_pile: 'coins-pile', level: 'upgrade', point: 'polar-star', life: 'hearts', heart: 'hearts', mana: 'water-drop', barrier: 'shieldcomb', shield: 'shield', sword: 'broadsword',
-		armour: 'breastplate', damage: 'crossed-swords', speed: 'run', luck: 'clover', fury: 'enrage', food: 'meal', potion: 'potion-ball', crown: 'crown', laurels: 'laurels', laurel_crown: 'laurel-crown',
+		armour: 'breastplate', damage: 'crossed-swords', speed: 'run', luck: '@clover', fury: 'enrage', food: 'meal', potion: 'potion-ball', crown: 'crown', laurels: 'laurels', laurel_crown: 'laurel-crown',
 		medal: 'medal', ribbon: 'ribbon-medal', place_1: 'podium-winner', place_2: 'podium-second', place_3: 'podium-third', rank_leader: 'crown', rank_officer: 'rank-3', rank_member: 'rank-1',
 		skull: 'death-skull', skull_elite: 'horned-skull', skull_boss: 'crowned-skull', skull_many: 'triple-skulls', tier: 'stack',
 	},
@@ -116,7 +138,7 @@ const NAMES = {
 	},
 	'Виды предметов': {
 		kind_sword: 'broadsword', kind_axe: 'wood-axe', kind_greataxe: 'battle-axe', kind_greatsword: 'two-handed-sword', kind_mace: 'flanged-mace', kind_hammer: 'thor-hammer', kind_dagger: 'plain-dagger',
-		kind_bow: 'high-shot', kind_staff: 'wizard-staff', kind_wand: 'crystal-wand', kind_spear: 'barbed-spear', kind_scythe: 'scythe', kind_quiver: 'quiver', kind_shield: 'viking-shield', kind_tome: 'secret-book',
+		kind_bow: 'high-shot', kind_staff: '@staff', kind_wand: 'crystal-wand', kind_spear: 'barbed-spear', kind_scythe: 'scythe', kind_quiver: 'quiver', kind_shield: 'viking-shield', kind_tome: 'secret-book',
 		kind_plate: 'breastplate', kind_leather: 'leather-armor', kind_cloth: 'robe', kind_scale: 'scale-mail', kind_shadow: 'hood', kind_templar: 'crested-helmet',
 		kind_amulet: 'gem-pendant', kind_belt: 'belt', kind_cloak: 'cape', kind_jewel: 'emerald', kind_relic: 'jeweled-chalice', kind_ring: 'diamond-ring',
 		cat_all: 'cubes', cat_weapon: 'crossed-swords', cat_armor: 'breastplate', cat_jewelry: 'diamond-ring', cat_gem: 'cut-diamond', cat_rune: 'rune-stone', cat_mat: 'ore', cat_orb: 'concentration-orb', cat_use: 'potion-ball', cat_key: 'key', cat_pet: 'paw', cat_quest: 'scroll-unfurled',
@@ -158,12 +180,12 @@ const NAMES = {
 
 // ---------------------------------------------------------------- характеристики: stat_<id>
 const STAT = {
-	str: 'biceps', dex: 'body-balance', int: 'brain', vit: 'heart-beats', attr_all: 'star-formation', life: 'hearts', mana: 'water-drop', barrier: 'shieldcomb', armour: 'breastplate', evasion: 'feather', def_inc: 'armor-upgrade', block: 'shield-bounces', block_eff: 'shield-bounces',
+	str: 'biceps', dex: 'acrobatic', int: 'brain', vit: 'heart-beats', attr_all: 'star-formation', life: 'hearts', mana: 'water-drop', barrier: 'shieldcomb', armour: 'breastplate', evasion: 'feather', def_inc: 'armor-upgrade', block: 'shield-bounces', block_eff: 'shield-bounces',
 	res_fire: '@res_fire', res_cold: '@res_cold', res_light: '@res_light', res_void: '@res_void', res_elem: '@res_elem', resmax_all: '@res_all', dr: 'bordered-shield', dr_dot: 'heart-shield', dmg_taken: 'cracked-shield', thorns: 'porcupine', ail_avoid: 'healing-shield', stun_res: 'rock',
 	life_regen: 'heart-plus', mana_regen: 'droplets', barrier_rate: 'shield-echoes', barrier_delay: 'shield-echoes', leech: 'fangs', mana_leech: 'droplet-splash', loh: 'heart-drop', moh: 'bolt-drop', lok: 'death-juice', mok: 'soul', heal_inc: 'healing', potion_eff: 'potion-ball', potion_gain: 'round-potion',
 	dmg: 'crossed-swords', attack: 'broadsword', spell: 'magic-swirl', melee: 'saber-slash', proj: 'arrow-flights', area: 'explosion-rays', dot: 'death-juice', phys: 'punch-blast', fire: 'flame', cold: 'snowflake-2', light: 'electric', void: 'vortex', elem: '@elements', trap: 'wolf-trap',
-	w_sword: 'broadsword', w_axe: 'wood-axe', w_mace: 'flanged-mace', w_dagger: 'plain-dagger', w_bow: 'high-shot', w_staff: 'wizard-staff', w_spear: 'barbed-spear', w_2h: 'two-handed-sword', w_dual: 'crossed-sabres', w_shield: 'shield-bash',
-	l_aspd: 'quick-slash', l_crit: 'bullseye', l_def: 'armor-upgrade', aspd: 'quick-slash', cspd: 'bolt-spell-cast', speed_more: 'fast-forward-button', mspd: 'run', cdr: 'backward-time', dodge_cd: 'dodging', crit_inc: 'bullseye', crit_flat: 'bullseye', crit_mult: 'deadly-strike',
+	w_sword: 'broadsword', w_axe: 'wood-axe', w_mace: 'flanged-mace', w_dagger: 'plain-dagger', w_bow: 'high-shot', w_staff: '@staff', w_spear: 'barbed-spear', w_2h: 'two-handed-sword', w_dual: 'crossed-sabres', w_shield: 'shield-bash',
+	l_aspd: '@aspd', l_crit: 'bullseye', l_def: 'armor-upgrade', aspd: '@aspd', cspd: 'bolt-spell-cast', speed_more: 'fast-forward-button', mspd: 'run', cdr: 'backward-time', dodge_cd: 'dodging', crit_inc: 'bullseye', crit_flat: 'bullseye', crit_mult: 'deadly-strike',
 	aoe: 'expand', proj_n: 'arrow-cluster', proj_spd: 'supersonic-arrow', pierce: 'arrowhead', chain: 'chain-lightning', dur: 'duration', mana_cost: '@mana_down',
 	ignite: 'small-fire', freeze: 'ice-cube', shock: 'lightning-arc', bleed: 'bleeding-wound', poison: 'poison-bottle', stun: 'knocked-out-stars', chill_eff: 'snowing', ail_dur: 'sands-of-time',
 	pen_fire: 'flaming-arrow', pen_cold: 'frozen-arrow', pen_light: 'charged-arrow', pen_void: 'barbed-arrow', pen_elem: 'energy-arrow', pen_arm: 'broken-shield',
@@ -171,7 +193,7 @@ const STAT = {
 	cv_phys_fire: 'flame', cv_phys_cold: 'snowflake-2', cv_phys_light: 'electric', cv_phys_void: 'vortex', gx_fire: 'flame', gx_cold: 'snowflake-2', gx_light: 'electric', gx_void: 'vortex',
 	minion_dmg: 'evil-minion', minion_life: 'raise-skeleton', minion_spd: 'raise-skeleton', minion_n: 'minions', totem_n: 'totem', lvl_all: 'book-aura', lvl_attack: 'book-aura', lvl_spell: 'book-aura', lvl_phys: 'book-aura', lvl_fire: 'burning-book', lvl_cold: 'book-aura', lvl_light: 'book-storm', lvl_void: 'evil-book', lvl_minion: 'skull-staff',
 	rarity: 'crystal-shine', quantity: 'swap-bag', gold: 'two-coins', xp: '@xp', skill_xp: 'spell-book', pickup: 'magnet',
-	x_str_dmg: 'biceps', x_dex_dmg: 'body-balance', x_int_dmg: 'brain', x_arm_dmg: 'breastplate', x_eva_crit: 'feather', x_bar_dmg: 'shieldcomb', x_mana_dmg: 'water-drop', x_mspd_dmg: 'run', x_life_arm: 'hearts', x_mana_bar: 'water-drop', aura_eff: 'aura', charge_max: 'enrage',
+	x_str_dmg: 'biceps', x_dex_dmg: 'acrobatic', x_int_dmg: 'brain', x_arm_dmg: 'breastplate', x_eva_crit: 'feather', x_bar_dmg: 'shieldcomb', x_mana_dmg: 'water-drop', x_mspd_dmg: 'run', x_life_arm: 'hearts', x_mana_bar: 'water-drop', aura_eff: 'aura', charge_max: 'enrage',
 }
 // правило для семейств: res/resmax, *_inc, *_more, add_*, l_*, *_ch, *_dmg, *_eff
 function statArt(id) {
@@ -183,6 +205,8 @@ function statArt(id) {
 
 // ---------------------------------------------------------------- имена из данных, чей рисунок читается плохо, → другой рисунок
 const FIX = {
+	'clover': '@clover',
+	'wizard-staff': 'wizard-face', // Маг: посох на значке не читается
 	'nothing-to-say': 'ink-swirl', // Сфера забвения: пустой круг вместо облачка речи
 	'back-forth': 'anticlockwise-rotation', // Сфера сожаления: «отменить»
 	'fluffy-swirl': 'rolling-energy', // Эссенция
@@ -202,12 +226,12 @@ const FIX = {
 	'fire-ray': '@elements', // Элементалист
 }
 // тонкие рисунки: добавить обводку (в единицах поля 512), чтобы читались на 24 px
-const BOLD = { crosshair: 14, compass: 6, 'diamond-ring': 10, 'big-diamond-ring': 8, scythe: 8, 'spider-web': 6, 'high-shot': 6, belt: 6, 'laurels': 6, 'path-distance': 8, 'chain-lightning': 6, 'crossed-sabres': 6, 'two-handed-sword': 10, 'fall-down': 8, 'ink-swirl': 10, 'chained-heart': 6, 'body-balance': 6, 'quick-slash': 14, 'network-bars': 6 }
+const BOLD = { crosshair: 14, compass: 6, 'diamond-ring': 10, 'big-diamond-ring': 8, scythe: 8, 'spider-web': 6, 'high-shot': 6, belt: 6, 'laurels': 6, 'path-distance': 8, 'chain-lightning': 6, 'crossed-sabres': 6, 'two-handed-sword': 10, 'ink-swirl': 10, 'chained-heart': 6, 'body-balance': 6, 'quick-slash': 14, obelisk: 18, watchtower: 8, 'network-bars': 6 }
 
 // ---------------------------------------------------------------- запасные знаки, если картинки недоступны: первое подходящее правило
 const EMOJI = [
 	[/^@(plus|socket_add)/, '➕'], [/^@minus/, '➖'], [/^@cross/, '✖️'], [/^@check/, '✔️'], [/^@(chev_)?up/, '🔼'], [/^@(chev_)?down/, '🔽'], [/^@(chev_)?left/, '◀️'], [/^@(chev_)?right/, '▶️'], [/^@search/, '🔍'], [/^@(sort|swap)/, '🔃'], [/^@menu/, '☰'], [/^@dots/, '…'],
-	[/^@info/, 'ℹ️'], [/^@(help|question)/, '❓'], [/^@exclaim/, '❗'], [/^@(dot|ring|socket)/, '⭕'], [/^@diamond/, '🔷'], [/^@star/, '⭐'], [/^@clock/, '🕒'], [/^@mouse/, '🖱️'], [/^@pointer/, '🔺'], [/^@xp/, '✨'], [/^@person/, '👤'], [/^@elements/, '🌈'], [/^@res_/, '🛡️'], [/^@(mana|abyss)/, '💧'],
+	[/^@info/, 'ℹ️'], [/^@(help|question)/, '❓'], [/^@exclaim/, '❗'], [/^@(dot|ring|socket)/, '⭕'], [/^@diamond/, '🔷'], [/^@star/, '⭐'], [/^@clock/, '🕒'], [/^@mouse/, '🖱️'], [/^@pointer/, '🔺'], [/^@xp/, '✨'], [/^@clover/, '🍀'], [/^@eye/, '👁️'], [/^@aspd/, '⚔️'], [/^@drop_item/, '📥'], [/^@staff/, '🪄'], [/^@person/, '👤'], [/^@elements/, '🌈'], [/^@res_/, '🛡️'], [/^@(mana|abyss)/, '💧'],
 	[/crowned-skull|crown/, '👑'], [/burning-skull|flame|fire|burn|meteor|ember|heartburn|furnace/, '🔥'], [/skull|dead|death|bones|skelet|grim|half-dead/, '💀'], [/tombstone|coffin/, '🪦'], [/ice|snow|frozen|frost/, '❄️'], [/lightning|thunder|electric|charged|bolt/, '⚡'],
 	[/broken-heart/, '💔'], [/heart|healing/, '❤️'], [/drop|water|wave|steam|swamp/, '💧'], [/poison|acid|snake/, '🐍'], [/potion|flask|bottle|drink|cauldron/, '🧪'], [/shield/, '🛡️'], [/bow|arrow|quiver|ballista/, '🏹'], [/sword|saber|sabre|blade|gladius|slash|battle-gear/, '⚔️'], [/dagger|knife|sickle|scythe/, '🔪'],
 	[/evil-book|spell-book|book/, '📖'], [/scroll|note|quill/, '📜'], [/diamond|gem|crystal|emerald|saphir|topaz|amethyst|rupee|ore|jewel/, '💎'], [/coin|gold|price/, '💰'], [/star|sparkle|spark/, '⭐'], [/sun/, '☀️'], [/eclipse|moon/, '🌙'], [/wolf|dog/, '🐺'], [/paw|claw/, '🐾'], [/bear/, '🐻'], [/eagle|hawk|owl/, '🦅'], [/feather|wing/, '🪽'],

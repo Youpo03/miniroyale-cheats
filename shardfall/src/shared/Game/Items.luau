@@ -430,6 +430,17 @@ function Items.trinketGender(b): string
 	return "m"
 end
 
+--- Внешний вид предмета для моделей: { b, r, u, st, up, tm, g = {["1"] = камень} }.
+function Items.look(item)
+	local gems
+	for i, id in item.s or {} do
+		if id ~= "" then
+			gems = gems or {}
+			gems[tostring(i)] = id
+		end
+	end
+	return { b = item.b, r = item.r, u = item.u, st = item.st, up = item.up, tm = item.tm, g = gems }
+end
 function Items.color(item): Color3
 	if item.u then return Color3.fromHex("d98a3a") end
 	if item.st then return Color3.fromHex("4fd68a") end

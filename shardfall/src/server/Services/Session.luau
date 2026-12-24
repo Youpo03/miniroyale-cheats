@@ -34,21 +34,14 @@ function Session.filter(player, text: string, n: number): (boolean, string?)
 end
 
 ---------------------------------------------------------------- облик и объявления
-local SHOWN = { "main", "off", "helm", "chest", "gloves", "boots", "cloak", "belt", "amulet" }
+local SHOWN = { "main", "off", "helm", "chest", "gloves", "boots", "cloak", "belt", "amulet", "ring1", "ring2", "relic" }
 --- Как герой выглядит: краткое описание вещей для всех клиентов.
 function Session.lookOf(char, settings): string
 	local out: any = { c = char.class }
 	for _, slot in SHOWN do
 		local it = char.equip[slot]
 		if it and not (slot == "helm" and settings and settings.hideHelm) and not (slot == "cloak" and settings and settings.hideCloak) then
-			local gems
-			for i, s in it.s or {} do
-				if s ~= "" then
-					gems = gems or {}
-					gems[tostring(i)] = s
-				end
-			end
-			out[slot] = { b = it.b, r = it.r, u = it.u, st = it.st, up = it.up, tm = it.tm, g = gems }
+			out[slot] = Items.look(it)
 		end
 	end
 	return HttpService:JSONEncode(out)

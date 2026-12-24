@@ -148,7 +148,7 @@ function State.sets()
 end
 
 ---------------------------------------------------------------- сеть
-local function apply(list)
+function State.apply(list)
 	for _, p in list do
 		local path, value = p[1], p[2]
 		local root, rest = string.match(path, "^(%a+)/(.+)$")
@@ -160,7 +160,7 @@ local function apply(list)
 	end
 end
 function State.init()
-	Net.on("Patch", apply)
+	Net.on("Patch", State.apply)
 	Net.on("Guild", function(v)
 		State.guild = v
 		stale()
