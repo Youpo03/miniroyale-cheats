@@ -837,8 +837,12 @@ function WR:Raycast(o, d, params)
 			local t = i / steps
 			if t > best then break end
 			local p = o + d * t
-			local h = ter._hf(p.X, p.Z)
-			if h and p.Y <= h then best, hit, nrm = t, ter, Vector3.yAxis break end
+			local h = ter._hf(p.X, p.Z, params and params.IgnoreWater)
+			if h and p.Y <= h then
+				if d.Y < 0 and math.abs(d.X) + math.abs(d.Z) < 1e-4 then t = math.clamp((o.Y - h) / -d.Y, 0, 1) end -- отвесный луч считаем точно
+				best, hit, nrm = t, ter, Vector3.yAxis
+				break
+			end
 		end
 	end
 	if not hit then return nil end
@@ -865,15 +869,54 @@ Getters.Terrain = function(self) if self._c == "Workspace" then return true, sel
 
 local Te = {}
 Methods.Terrain = Te
-function Te:Clear() rawset(self, "_vox", {}) rawset(self, "_vcount", 0) end
-function Te:WriteVoxels(region, res, mats, occ)
-	assert(res == 4, "WriteVoxels: resolution must be 4")
-	local sx, sy, sz = region.Size.X / 4, region.Size.Y / 4, region.Size.Z / 4
-	assert(#mats == sx and #mats[1] == sy and #mats[1][1] == sz, `WriteVoxels: размеры {#mats}x{#mats[1]}x{#mats[1][1]} != {sx}x{sy}x{sz}`)
-	if sx * sy * sz > 4194304 then error("Region is too large", 2) end
-	if not self._vox then rawset(self, "_vox", {}) end
-	rawset(self, "_vcount", (self._vcount or 0) + sx * sy * sz)
-	if M.onVoxels then M.onVoxels(region, mats, occ) end
+function Te:Clear() rawset(self, "_top", nil) rawset(self, "_wat", nil) rawset(self, "_vcount", 0) end
+function Te:CountCells() return self._vcount or 0 end
+local function voxSize(region, res)
+	assert(res == 4, "Resolution must be 4")
+	local lo, sz = region.CFrame.Position - region.Size / 2, region.Size
+	for _, v in { lo.X, lo.Y, lo.Z, sz.X, sz.Y, sz.Z } do assert(math.abs(v / 4 - math.round(v / 4)) < 1e-4, "Region has to be aligned to the grid (use Region3:ExpandToGrid)") end
+	local sx, sy, sz2 = math.round(sz.X / 4), math.round(sz.Y / 4), math.round(sz.Z / 4)
+	if sx * sy * sz2 > 4194304 then error("Region is too large", 3) end
+	return lo, sx, sy, sz2
+end
+-- Рельеф имитация помнит столбами: верх земли и воды (для лучей), число занятых клеток. M.terrainLift — насколько поверхность движка выше расчёта по заполненности.
+local function voxWrite(self, region, res, mats, occ, liq)
+	local lo, sx, sy, sz = voxSize(region, res)
+	for name, a in { SolidMaterial = mats, SolidOccupancy = occ, LiquidOccupancy = liq } do
+		assert(#a == sx and #a[1] == sy and #a[1][1] == sz and #a[sx][sy] == sz, `{name}: размеры {#a}x{#a[1]}x{#a[1][1]} != {sx}x{sy}x{sz}`)
+	end
+	local top, wat = self._top or {}, self._wat or {}
+	rawset(self, "_top", top)
+	rawset(self, "_wat", wat)
+	if not self._hf then rawset(self, "_hf", function(x, z, noWater)
+		local k = (x // 4 + 4096) * 8192 + z // 4 + 4096
+		local a, b = self._top and self._top[k], self._wat and self._wat[k]
+		return if noWater or not b then a elseif a then math.max(a, b) else b
+	end) end
+	local air, water, n = Enum.Material.Air, Enum.Material.Water, 0
+	for i = 1, sx do
+		for k = 1, sz do
+			local t, w
+			for j = 1, sy do
+				local m, o = mats[i][j][k], occ[i][j][k]
+				local q = if liq then liq[i][j][k] elseif m == water then o else 0
+				assert(o >= 0 and o <= 1 and q >= 0 and q <= 1, "occupancy вне 0..1")
+				local y = lo.Y + (j - 1) * 4 + (M.terrainLift or 0)
+				if m ~= air and m ~= water and o > 0 then t = y + o * 4 n += 1 elseif q > 0 then n += 1 end
+				if q > 0 then w = y + q * 4 end
+			end
+			local key = (math.round(lo.X / 4) + i - 1 + 4096) * 8192 + math.round(lo.Z / 4) + k - 1 + 4096
+			top[key], wat[key] = t, w
+		end
+	end
+	rawset(self, "_vcount", (self._vcount or 0) + n)
+	if M.onVoxels then M.onVoxels(region, mats, occ, liq) end
+end
+function Te:WriteVoxels(region, res, mats, occ) voxWrite(self, region, res, mats, occ, nil) end
+function Te:WriteVoxelChannels(region, res, ch)
+	for id in ch do assert(id == "SolidMaterial" or id == "SolidOccupancy" or id == "LiquidOccupancy", "Invalid channel " .. tostring(id)) end
+	assert(ch.SolidMaterial and ch.SolidOccupancy and ch.LiquidOccupancy, "имитация ждёт все три канала")
+	voxWrite(self, region, res, ch.SolidMaterial, ch.SolidOccupancy, ch.LiquidOccupancy)
 end
 for _, n in { "FillBlock", "FillBall", "FillCylinder", "FillWedge", "FillRegion", "ReplaceMaterial", "SetMaterialColor" } do Te[n] = function(self) rawset(self, "_vcount", (self._vcount or 0) + 1) end end
 function Te:GetMaterialColor() return Color3.new(0.5, 0.5, 0.5) end
@@ -1540,7 +1583,7 @@ function M.loadProject(file, root)
 			end
 		end
 		for name, child in node do
-			if string.sub(name, 1, 1) ~= "$" then
+			if string.sub(name, 1, 1) ~= "$" and not (name == "World" and inst ~= game and not M.withWorld) then -- запечённые постройки грузим только по просьбе (M.withWorld)
 				local c
 				if inst == game then c = svc(child["$className"] or name)
 				elseif rawChild(inst, name) then c = rawChild(inst, name)
@@ -1557,6 +1600,7 @@ function M.loadProject(file, root)
 		end
 	end
 	walk(proj.tree, game)
+	if not M.withGround then rawChild(game, "Workspace"):SetAttribute("NoGround", true) end -- проверкам и картинкам рельеф и постройки не нужны; M.withGround включает
 end
 
 ---------------------------------------------------------------- мир и игроки
