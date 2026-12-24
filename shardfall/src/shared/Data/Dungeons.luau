@@ -1,0 +1,38 @@
+--!nonstrict
+--[[ Подземелья. Планировку строит Game/DungeonGen по зерну; tiles — набор стен и пола (Models/Tiles).
+rooms — число обычных комнат; mobs — {id, вес}; boss — монстр; special — особенности комнат ]]
+local function T(en, ru) return { en = en, ru = ru } end
+return {
+	{ id = "burrows", name = T("Goblin Burrows", "Гоблинские норы"), lvl = 5, tiles = "cave", rooms = { 7, 9 }, boss = "boss_gnash", music = "dungeon", bossMusic = "boss1", color = "8ac050",
+		desc = T("Tunnels full of stolen goods and people who stole them.", "Туннели, полные краденого и тех, кто его украл."),
+		mobs = { { "goblin_scout", 10 }, { "goblin_archer", 6 }, { "goblin_brute", 3 }, { "goblin_shaman", 2 }, { "bat", 4 }, { "slime", 3 } }, traps = { "spikes" },
+		light = { amb = "57503f", fog = "2c2a1e", tint = "fff0d0" }, torch = "ffa040" },
+	{ id = "mine", name = T("Abandoned Mine", "Заброшенная шахта"), lvl = 12, tiles = "mine", rooms = { 8, 10 }, boss = "boss_foreman", music = "dungeon", bossMusic = "boss1", color = "d0a060",
+		desc = T("They dug for shards of the Heart. They found the shift that never ends.", "Здесь искали осколки Сердца. А нашли смену, которая не кончается."),
+		mobs = { { "skeleton_miner", 10 }, { "bat", 6 }, { "forest_spider", 5 }, { "skeleton_archer", 5 }, { "shardling", 1 } }, traps = { "spikes", "gas" },
+		light = { amb = "4a4438", fog = "221e18", tint = "ffe6c0" }, torch = "ffb050" },
+	{ id = "crypt", name = T("Crypt of the Drowned", "Склеп утопленников"), lvl = 18, tiles = "crypt", rooms = { 8, 11 }, boss = "boss_morwen", music = "dungeon2", bossMusic = "boss2", color = "70c0b0",
+		desc = T("The wedding was to be held here.", "Свадьбу должны были сыграть здесь."),
+		mobs = { { "drowned", 9 }, { "ghost", 6 }, { "skeleton", 6 }, { "skeleton_mage", 3 }, { "bog_slime", 3 } }, traps = { "spikes", "gas" }, water = true,
+		light = { amb = "3c5050", fog = "16302e", tint = "d8fff4" }, torch = "60ffd0" },
+	{ id = "tomb", name = T("Tomb of the Sun", "Гробница Солнца"), lvl = 28, tiles = "tomb", rooms = { 9, 11 }, boss = "boss_sekhar", music = "dungeon3", bossMusic = "boss2", color = "f0c050",
+		desc = T("The brightest place under the ground.", "Самое светлое место под землёй."),
+		mobs = { { "tomb_guard", 8 }, { "scarab", 9 }, { "sun_cultist", 5 }, { "scorpion", 4 }, { "skeleton_archer", 4 } }, traps = { "spikes", "blades", "fire" },
+		light = { amb = "6a5a3c", fog = "3a2c14", tint = "fff0c8" }, torch = "ffc850" },
+	{ id = "citadel", name = T("Ice Citadel", "Ледяная цитадель"), lvl = 38, tiles = "ice", rooms = { 9, 12 }, boss = "boss_isgerd", music = "dungeon2", bossMusic = "boss3", color = "90d8ff",
+		desc = T("One perfect day, frozen forever.", "Один идеальный день, застывший навсегда."),
+		mobs = { { "frozen_soldier", 10 }, { "ice_wraith", 6 }, { "frost_shaman", 3 }, { "ice_golem", 2 }, { "frost_wolf", 5 } }, traps = { "spikes", "ice" },
+		light = { amb = "4c6478", fog = "2a4258", tint = "e0f4ff" }, torch = "80d8ff" },
+	{ id = "forge", name = T("Infernal Forge", "Адская кузня"), lvl = 48, tiles = "forge", rooms = { 10, 12 }, boss = "boss_maggaroth", music = "dungeon3", bossMusic = "boss3", color = "ff7040",
+		desc = T("Here the crown was made. The hammers still remember the rhythm.", "Здесь ковали корону. Молоты до сих пор помнят ритм."),
+		mobs = { { "forge_golem", 4 }, { "imp", 9 }, { "infernal_knight", 6 }, { "ash_cultist", 5 }, { "magma_slime", 5 }, { "hellhound", 5 } }, traps = { "spikes", "fire", "blades" }, lava = true,
+		light = { amb = "5a3628", fog = "34140c", tint = "ffdcc4" }, torch = "ff7a2a" },
+	{ id = "voidcitadel", name = T("Citadel of the Void", "Цитадель Пустоты"), lvl = 58, tiles = "void", rooms = { 11, 13 }, boss = "boss_valdrak", music = "void", bossMusic = "boss4", color = "a060ff",
+		desc = T("The palace is exactly as he left it. He never left.", "Дворец точно такой, каким он его оставил. Он его и не оставлял."),
+		mobs = { { "void_knight", 7 }, { "voidling", 8 }, { "shade", 7 }, { "horror", 3 }, { "crystal_golem", 2 }, { "renegade_mage", 3 } }, traps = { "spikes", "void", "blades" },
+		light = { amb = "42346a", fog = "1a1030", tint = "ecdcff" }, torch = "a060ff" },
+	{ id = "abyss", name = T("The Abyss", "Бездна"), lvl = 60, tiles = "void", rooms = { 7, 10 }, boss = "random", music = "void", bossMusic = "boss4", color = "8040e0", endless = true,
+		desc = T("It has no bottom. We checked.", "Дна нет. Мы проверяли."),
+		mobs = { { "voidling", 6 }, { "void_knight", 5 }, { "shade", 6 }, { "horror", 3 }, { "devourer", 2 }, { "infernal_knight", 3 }, { "ice_wraith", 3 }, { "crystal_golem", 2 }, { "tomb_guard", 3 }, { "skeleton_mage", 2 } }, traps = { "spikes", "void", "fire" },
+		tilesets = { "void", "crypt", "tomb", "ice", "forge", "cave" }, light = { amb = "3c3060", fog = "140c28", tint = "e8dcff" }, torch = "a060ff" },
+}

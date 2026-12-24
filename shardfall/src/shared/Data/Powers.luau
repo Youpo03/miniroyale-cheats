@@ -1,0 +1,47 @@
+--!nonstrict
+-- Легендарные силы: особые эффекты легендарных и уникальных предметов.
+-- eff: on — событие (hit crit kill hurt block cast dodge potion lowlife tick), ch — шанс %, cd — перезарядка,
+-- act — действие: nova bolt chain zone buff heal mana barrier cdr summon curse. k — доля урона удара либо «силы заклинаний» героя.
+-- on2 — куда падает: weapon armour jewelry any. {v} — бросок силы (lo..hi).
+local function W(id, on2, en, ru, den, dru, lo, hi, eff, mods)
+	return { id = id, on = on2, name = { en = en, ru = ru }, desc = { en = den, ru = dru }, lo = lo, hi = hi, eff = eff, mods = mods }
+end
+return {
+	W("ember_wake", "weapon", "Ember Wake", "Огненный след", "Kills ignite the ground for {v}% of the hit as Fire each second", "Убийства поджигают землю: {v}% удара огнём каждую секунду", 25, 45, { on = "kill", ch = 100, cd = 0.6, act = "zone", dt = "fire", kv = true, r = 9, dur = 4 }),
+	W("storm_echo", "weapon", "Storm Echo", "Эхо бури", "Critical Hits release chain lightning for {v}% damage", "Критические удары выпускают цепную молнию: {v}% урона", 45, 80, { on = "crit", ch = 100, cd = 0.7, act = "chain", dt = "light", kv = true, n = 5 }),
+	W("frost_nova", "any", "Heart of Frost", "Сердце стужи", "When hit, release a frost nova for {v}% spell power", "При получении удара выпускает ледяное кольцо: {v}% силы заклинаний", 120, 220, { on = "hurt", ch = 40, cd = 4, act = "nova", dt = "cold", sv = true, r = 14, ail = "freeze" }),
+	W("void_seekers", "weapon", "Void Seekers", "Искатели пустоты", "Hits have 15% chance to launch 3 void seekers for {v}% damage", "Удары с шансом 15% выпускают 3 искателя пустоты: {v}% урона", 40, 70, { on = "hit", ch = 15, cd = 0.4, act = "bolt", dt = "void", kv = true, n = 3 }),
+	W("blood_feast", "weapon", "Blood Feast", "Кровавый пир", "Kills restore {v}% of maximum Life", "Убийства восстанавливают {v}% максимума здоровья", 2, 4, { on = "kill", ch = 100, cd = 0, act = "heal", pctv = true }),
+	W("frenzy", "weapon", "Frenzy", "Исступление", "Hits grant Frenzy: +3% speed per stack, up to {v}", "Удары дают Исступление: +3% скорости за заряд, до {v}", 6, 12, { on = "hit", ch = 60, cd = 0.15, act = "buff", buff = "frenzy", dur = 4, stackv = true }),
+	W("bulwark", "armour", "Bulwark", "Оплот", "Blocking grants a barrier equal to {v}% of maximum Life", "Блок даёт барьер в {v}% максимума здоровья", 4, 8, { on = "block", ch = 100, cd = 1.5, act = "barrier", pctv = true }),
+	W("second_wind", "armour", "Second Wind", "Второе дыхание", "On low Life heal {v}% of maximum Life. 45 s cooldown", "При низком здоровье исцеляет {v}% максимума здоровья. Раз в 45 с", 30, 55, { on = "lowlife", ch = 100, cd = 45, act = "heal", pctv = true }),
+	W("blink_strike", "armour", "Phantom Step", "Призрачный шаг", "Dodging leaves a blast dealing {v}% spell power as Void", "Рывок оставляет взрыв: {v}% силы заклинаний пустотой", 90, 170, { on = "dodge", ch = 100, cd = 1, act = "nova", dt = "void", sv = true, r = 11 }),
+	W("arcane_surge", "jewelry", "Arcane Surge", "Чародейский прилив", "Using a skill has 15% chance to grant {v}% more Spell Damage for 5 s", "Навык с шансом 15% даёт на {v}% больше урона заклинаниями на 5 с", 15, 28, { on = "cast", ch = 15, cd = 5, act = "buff", buff = "surge", dur = 5, valv = true }),
+	W("chrono", "jewelry", "Chronoshift", "Сдвиг времени", "Kills have {v}% chance to reset a random skill cooldown", "Убийства с шансом {v}% сбрасывают перезарядку случайного навыка", 8, 18, { on = "kill", chv = true, cd = 0.5, act = "cdr" }),
+	W("grave_call", "any", "Grave Call", "Зов могил", "Kills have {v}% chance to raise a spectral ally for 12 s", "Убийства с шансом {v}% поднимают призрачного союзника на 12 с", 12, 25, { on = "kill", chv = true, cd = 2, act = "summon", mob = "spirit", dur = 12, max = 4 }),
+	W("titan", "weapon", "Titan's Weight", "Тяжесть титана", "Stunning blows shake the earth for {v}% damage around", "Оглушающие удары сотрясают землю: {v}% урона вокруг", 60, 110, { on = "stun", ch = 100, cd = 0.8, act = "nova", dt = "phys", kv = true, r = 13 }),
+	W("venom_burst", "weapon", "Venom Burst", "Ядовитый взрыв", "Poisoned enemies burst on death for {v}% damage and spread poison", "Отравленные враги взрываются при гибели: {v}% урона и яд вокруг", 50, 90, { on = "kill", ch = 100, cd = 0.3, act = "nova", dt = "void", kv = true, r = 11, need = "poison", ail = "poison" }),
+	W("alchemy", "jewelry", "Living Alchemy", "Живая алхимия", "Drinking a potion grants {v}% increased Damage for 6 s", "Выпитое зелье даёт {v}% увеличение урона на 6 с", 25, 50, { on = "potion", ch = 100, cd = 0, act = "buff", buff = "alchemy", dur = 6, valv = true }),
+	W("mirror", "jewelry", "Mirror Soul", "Зеркальная душа", "{v}% chance to repeat a spell for free", "С шансом {v}% заклинание повторяется бесплатно", 8, 16, { on = "cast", chv = true, cd = 0.5, act = "echo", tag = "spell" }),
+	W("double_strike", "weapon", "Twin Fang", "Парный клык", "{v}% chance to repeat an attack skill", "С шансом {v}% навык атаки повторяется", 8, 16, { on = "cast", chv = true, cd = 0.5, act = "echo", tag = "attack" }),
+	W("glass", "jewelry", "Glass Heart", "Стеклянное сердце", "{v}% more Damage, but 15% increased Damage taken", "На {v}% больше урона, но получаемый урон увеличен на 15%", 16, 26, nil, { { "dmg_more", "v" }, { "dmg_taken", 15 } }),
+	W("colossus", "armour", "Colossus", "Колосс", "{v}% more maximum Life, 8% reduced Movement Speed", "На {v}% больше максимума здоровья, скорость передвижения ниже на 8%", 10, 18, nil, { { "life_more", "v" }, { "mspd", -8 } }),
+	W("windrunner", "armour", "Windrunner", "Бегущий по ветру", "{v}% increased Damage per 10% increased Movement Speed", "{v}% увеличение урона за каждые 10% скорости передвижения", 5, 10, nil, { { "x_mspd_dmg", "v" } }),
+	W("iron_soul", "armour", "Iron Soul", "Железная душа", "{v}% increased Damage per 200 Armour", "{v}% увеличение урона за каждые 200 брони", 2, 5, nil, { { "x_arm_dmg", "v" } }),
+	W("deadeye", "weapon", "Deadeye", "Меткий глаз", "Projectiles pierce 2 more targets and deal {v}% more Damage", "Снаряды пронзают ещё 2 цели и наносят на {v}% больше урона", 10, 20, nil, { { "pierce", 2 }, { "proj_more", "v" } }),
+	W("splinter", "weapon", "Splintering", "Дробление", "+1 Projectile and {v}% increased Projectile Damage", "+1 к числу снарядов и {v}% увеличение урона снарядами", 10, 30, nil, { { "proj_n", 1 }, { "proj_inc", "v" } }),
+	W("lingering", "any", "Lingering Doom", "Медленный рок", "{v}% more Damage over Time", "На {v}% больше периодического урона", 14, 26, nil, { { "dot_more", "v" } }),
+	W("warden", "armour", "Elemental Warden", "Страж стихий", "+{v}% to all maximum Resistances", "+{v}% ко всем максимумам сопротивлений", 1, 3, nil, { { "resmax_all", "v" } }),
+	W("legion", "any", "Legion", "Легион", "+1 to maximum Minions and {v}% increased Minion Damage", "+1 к максимуму приспешников и {v}% увеличение их урона", 20, 45, nil, { { "minion_n", 1 }, { "minion_dmg", "v" } }),
+	W("battery", "jewelry", "Living Battery", "Живая батарея", "{v}% increased Damage per 100 maximum Mana", "{v}% увеличение урона за каждые 100 маны", 4, 9, nil, { { "x_mana_dmg", "v" } }),
+	W("executioner", "weapon", "Executioner", "Палач", "Enemies below 15% Life die at once (bosses: {v}% more damage instead)", "Враги ниже 15% здоровья гибнут сразу (по боссам — на {v}% больше урона)", 15, 30, { on = "cull", ch = 100, cd = 0, act = "cull", valv = true }),
+	W("aurabearer", "jewelry", "Aurabearer", "Несущий ауру", "{v}% increased Aura and Buff Effect", "{v}% увеличение эффекта аур и усилений", 12, 24, nil, { { "aura_eff", "v" } }),
+	W("treasure", "any", "Dragon's Hoard", "Клад дракона", "{v}% increased Rarity, kills have 3% chance to drop a gem", "{v}% увеличение редкости, убийства с шансом 3% дают самоцвет", 20, 45, { on = "kill", ch = 3, cd = 1, act = "gemdrop" }, { { "rarity", "v" } }),
+	-- только у уникальных предметов
+	W("phoenix", "none", "Rebirth", "Возрождение", "Upon death, revive with {v}% Life. 180 s cooldown", "При гибели воскрешает с {v}% здоровья. Раз в 180 с", 40, 70, { on = "death", ch = 100, cd = 180, act = "revive", pctv = true }),
+	W("hourglass", "none", "Stolen Hour", "Украденный час", "Skills have {v}% chance to not trigger their cooldown", "Навык с шансом {v}% не уходит на перезарядку", 15, 25, { on = "cast", chv = true, cd = 0, act = "nocd" }),
+	W("king_edge", "none", "King's Edge", "Кромка короля", "Every fourth hit deals {v}% more damage as Void", "Каждый четвёртый удар наносит дополнительно {v}% урона пустотой", 100, 160, { on = "hit", every = 4, act = "extra", dt = "void", kv = true }),
+	W("meteor", "none", "Skyfall", "Звездопад", "Hits have 10% chance to call a meteor for {v}% damage", "Удары с шансом 10% призывают метеор: {v}% урона", 180, 300, { on = "hit", ch = 10, cd = 1.5, act = "meteor", dt = "fire", kv = true, r = 12 }),
+	W("tidecaller", "none", "Tidecaller", "Зовущая прилив", "Casting releases a wave of water for {v}% spell power", "Сотворение чар выпускает волну: {v}% силы заклинаний", 60, 110, { on = "cast", ch = 35, cd = 1.2, act = "bolt", dt = "cold", sv = true, n = 5, wave = true }),
+	W("sun_judgement", "none", "Judgement of the Sun", "Суд солнца", "Critical Hits brand enemies: they explode for {v}% damage after 1.5 s", "Критические удары клеймят врага: через 1.5 с взрыв на {v}% урона", 120, 200, { on = "crit", ch = 100, cd = 1, act = "meteor", dt = "fire", kv = true, r = 11, delay = 1.5 }),
+}

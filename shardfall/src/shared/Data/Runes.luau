@@ -1,0 +1,48 @@
+--!nonstrict
+-- Руны поддержки: вставляются в навык (до 5) и меняют его. need — нужен хотя бы один из тегов; not — запрещающие теги.
+-- mods: {стат, на I ступени, на V ступени}; set — особые правила движка; cost — множитель расхода маны.
+local function R(id, icon, color, en, ru, den, dru, need, cost, mods, set, ban)
+	return { id = id, icon = icon, color = color, name = { en = en, ru = ru }, desc = { en = den, ru = dru }, need = need ~= "" and string.split(need, " ") or nil, cost = cost, mods = mods, set = set, ban = ban and string.split(ban, " ") or nil }
+end
+return {
+	R("might", "biceps", "ff7a5a", "Might", "Мощь", "More damage", "Больше урона", "attack spell", 1.3, { { "dmg_more", 12, 30 } }),
+	R("haste", "sprint", "a0ffa0", "Haste", "Спешка", "Faster attacks and casts", "Быстрее атаки и чары", "attack spell", 1.15, { { "speed_more", 10, 25 } }),
+	R("precision", "bullseye", "ffe06a", "Precision", "Точность", "More critical chance", "Выше шанс крита", "attack spell", 1.15, { { "crit_inc", 40, 110 } }),
+	R("brutality", "wolverine-claws", "ff4a4a", "Savagery", "Свирепость", "Critical hits hurt more", "Критические удары сильнее", "attack spell", 1.2, { { "crit_mult", 25, 65 } }),
+	R("multishot", "triple-corn", "ffe0a0", "Splitting", "Расщепление", "More projectiles, less damage", "Больше снарядов, меньше урона", "proj", 1.4, { { "proj_n", 2, 4 }, { "dmg_more", -28, -22 } }),
+	R("pierce", "arrowhead", "e0e0ff", "Piercing", "Пробитие", "Projectiles pierce", "Снаряды пронзают цели", "proj", 1.1, { { "pierce", 2, 6 }, { "proj_inc", 5, 25 } }),
+	R("chaining", "linked-rings", "a0d0ff", "Chaining", "Отскок", "Leaps to further enemies", "Перескакивает на новых врагов", "proj light", 1.35, { { "chain", 1, 3 }, { "dmg_more", -20, -10 } }),
+	R("homing", "eyeball", "d0a0ff", "Seeking", "Поиск цели", "Projectiles seek enemies", "Снаряды сами находят врагов", "proj", 1.2, { { "proj_inc", 5, 20 } }, { homing = 3 }),
+	R("velocity", "fast-arrow", "c0ffe0", "Velocity", "Полёт", "Faster and further projectiles", "Снаряды летят быстрее и дальше", "proj", 1.05, { { "proj_spd", 40, 90 }, { "proj_more", 6, 18 } }),
+	R("returning", "boomerang", "ffd0a0", "Returning", "Возвращение", "Projectiles come back", "Снаряды возвращаются", "proj", 1.35, { { "dmg_more", -15, -5 } }, { ret = true }),
+	R("expanse", "expand", "b0e0ff", "Expanse", "Простор", "Larger area", "Больше область действия", "area", 1.2, { { "aoe", 30, 70 } }),
+	R("focus", "contract", "ffb0a0", "Concentration", "Сосредоточение", "Smaller area, much more damage", "Меньше область, намного больше урона", "area", 1.35, { { "aoe", -30, -20 }, { "area_more", 25, 50 } }),
+	R("echo", "echo-ripples", "e0b0ff", "Echo", "Эхо", "The skill repeats, weaker", "Навык повторяется, слабее", "attack spell", 1.5, { { "dmg_more", -38, -25 } }, { echo = 1 }, "channel minion totem trap aura buff ultimate move"),
+	R("cascade", "wave-crest", "c0c0ff", "Cascade", "Каскад", "The area also strikes ahead and behind", "Область бьёт также впереди и позади", "area", 1.5, { { "dmg_more", -40, -28 } }, { cascade = true }, "melee channel minion totem buff aura proj"),
+	R("fire", "flame", "ff6a2a", "Flame", "Пламя", "Adds Fire Damage and Ignite", "Добавляет урон огнём и поджог", "attack spell", 1.2, { { "gx_fire", 18, 40 }, { "ignite_ch", 20, 45 }, { "fire_inc", 10, 30 } }),
+	R("cold", "snowflake-1", "7ac8ff", "Frost", "Стужа", "Adds Cold Damage and Freeze", "Добавляет урон холодом и заморозку", "attack spell", 1.2, { { "gx_cold", 16, 36 }, { "freeze_ch", 6, 16 }, { "cold_inc", 10, 30 } }),
+	R("lightning", "lightning-frequency", "ffe64a", "Spark", "Искра", "Adds Lightning Damage and Shock", "Добавляет урон молнией и шок", "attack spell", 1.2, { { "gx_light", 18, 40 }, { "shock_ch", 18, 40 }, { "light_inc", 10, 30 } }),
+	R("void", "concentric-crescents", "a04aff", "Hollow", "Пустота", "Gain extra Void Damage", "Добавляет урон пустотой", "attack spell", 1.3, { { "gx_void", 10, 24 }, { "void_inc", 10, 30 } }),
+	R("bloodletting", "droplets", "e02a3a", "Bloodletting", "Кровопускание", "Causes Bleeding", "Вызывает кровотечение", "attack phys", 1.1, { { "bleed_ch", 35, 80 }, { "bleed_dmg", 20, 60 } }),
+	R("venom", "poison-bottle", "80d04a", "Venom", "Яд", "Poisons enemies", "Отравляет врагов", "attack spell", 1.15, { { "poison_ch", 35, 80 }, { "poison_dmg", 20, 60 } }),
+	R("lingering", "sands-of-time", "d0c090", "Lingering", "Стойкость", "Longer duration", "Дольше длится", "dot minion totem buff trap curse area", 1.1, { { "dur", 25, 60 } }),
+	R("decay", "decapitation", "90a060", "Decay", "Тлен", "More Damage over Time", "Больше периодического урона", "dot spell attack", 1.25, { { "dot_more", 20, 45 } }),
+	R("leeching", "vampire-dracula", "d03a5a", "Leeching", "Похищение жизни", "Steals Life", "Похищает здоровье", "attack spell", 1.2, { { "leech", 1, 2.6 } }),
+	R("siphon", "drop", "5a9aff", "Siphon", "Вытягивание маны", "Steals Mana", "Похищает ману", "attack spell", 1, { { "mana_leech", 0.6, 1.8 } }),
+	R("efficiency", "water-drop", "8ac8ff", "Efficiency", "Бережливость", "Costs less Mana", "Тратит меньше маны", "", 0.6, { { "dmg_more", 0, 6 } }),
+	R("alacrity", "clockwork", "ffe0b0", "Alacrity", "Рвение", "Shorter cooldown", "Короче перезарядка", "", 1.15, { { "cdr", 18, 45 } }),
+	R("impact", "fist", "ffb070", "Impact", "Сокрушение", "Stuns enemies", "Оглушает врагов", "attack area", 1.15, { { "stun_ch", 15, 35 }, { "c_stun", 15, 40 } }),
+	R("penetration", "drill", "d0d0d0", "Penetration", "Прорыв", "Ignores resistances and armour", "Игнорирует сопротивления и броню", "attack spell", 1.25, { { "pen_elem", 8, 20 }, { "pen_void", 6, 16 }, { "pen_arm", 15, 40 } }),
+	R("slayer", "crowned-skull", "ffa0a0", "Slayer", "Истребитель", "More damage to Elites and Bosses", "Больше урона элите и боссам", "attack spell", 1.25, { { "c_boss", 30, 75 } }),
+	R("command", "flag-objective", "b0ffb0", "Command", "Приказ", "Minions hit harder", "Приспешники бьют сильнее", "minion", 1.25, { { "minion_dmg", 35, 90 } }),
+	R("vitality", "heart-plus", "ff9aa0", "Endurance", "Живучесть", "Minions are tougher", "Приспешники крепче", "minion totem", 1.15, { { "minion_life", 40, 110 } }),
+	R("swarm", "bee", "e0e080", "Swarm", "Рой", "More minions", "Больше приспешников", "minion", 1.45, { { "minion_n", 1, 2 }, { "minion_dmg", -20, -5 } }),
+	R("twin_totem", "totem", "e0b0a0", "Twin Totems", "Парные тотемы", "One more totem", "Ещё один тотем", "totem", 1.35, { { "totem_n", 1, 1 }, { "trap_inc", 0, 30 } }),
+	R("cluster", "cluster-bomb", "ffb050", "Cluster", "Гроздь", "Throws several traps at once", "Бросает сразу несколько ловушек", "trap", 1.4, { { "dmg_more", -35, -20 } }, { traps = 2 }),
+	R("aftershock", "quake-stomp", "c8a080", "Aftershock", "Отголосок", "A second, delayed blast", "Второй взрыв с задержкой", "area", 1.4, { { "dmg_more", -30, -18 } }, { after = 1 }, "channel minion totem buff aura proj melee"),
+	R("culling", "sickle", "ff5a7a", "Culling", "Жнец", "Finishes off weakened enemies (10% Life)", "Добивает ослабленных врагов (10% здоровья)", "attack spell", 1.2, { { "c_kill", 15, 40 } }, { cull = 10 }),
+	R("fortify", "stone-tower", "c0c0b0", "Fortify", "Укрепление", "Hits grant protection for a while", "Удары дают защиту на время", "melee", 1.15, { { "melee_inc", 10, 30 } }, { onhit = "fortify" }),
+	R("momentum", "running-ninja", "b0ffd0", "Momentum", "Разгон", "Using the skill speeds you up", "Навык ускоряет вас", "attack spell move", 1.05, { { "dmg_more", 2, 8 } }, { oncast = "momentum" }),
+	R("generosity", "three-friends", "ffe0c0", "Generosity", "Щедрость", "Stronger auras and buffs", "Ауры и усиления сильнее", "buff aura guard heal", 1.15, { { "aura_eff", 20, 50 } }),
+	R("overcharge", "battery-pack", "fff06a", "Overcharge", "Перегрузка", "Much more damage, long cooldown", "Намного больше урона, но дольше перезарядка", "attack spell", 1.6, { { "dmg_more", 45, 90 }, { "cdr", -45, -35 } }, { mincd = 3 }, "basic channel"),
+}
