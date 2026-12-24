@@ -226,7 +226,7 @@ end
 
 ---------------------------------------------------------------- отметки и удары
 local function tele(m, kind: string, x: number, z: number, a: number, b: number, yaw: number, delay: number, sk)
-	if m.team == 2 then Relay.near(m.space, x, z, { "tele", kind, r1(x), r1(z), r1(a), r1(b), r2(yaw), r2(delay), sk.dt or "phys", sk.fx, m.id }) end
+	if m.team == 2 then Relay.near(m.space, x, z, { "tele", kind, r1(x), r1(z), r1(a), r1(b), r2(yaw), r2(delay), sk.dt or "phys", sk.fx or false, m.id }) end
 end
 local function alive(m, sp): boolean return not m.dead and m.space == sp and not sp.gone end
 local function later(m, sec: number, fn)
@@ -234,7 +234,7 @@ local function later(m, sec: number, fn)
 	Clock.after(sec, function() if alive(m, sp) then fn() end end)
 end
 local function blast(m, x: number, z: number, r: number, sk, k: number?)
-	Relay.near(m.space, x, z, { "blast", sk.fx or "hit", r1(x), r1(z), r1(r), sk.dt or "phys", nil, m.id })
+	Relay.near(m.space, x, z, { "blast", sk.fx or "hit", r1(x), r1(z), r1(r), sk.dt or "phys", false, m.id })
 	Combat.circle(m.space, m.team, x, z, r, m, packet(m, sk, k))
 end
 
@@ -421,6 +421,7 @@ START.barrage = function(m, sk, a)
 	end
 	m.gcd = max(m.gcd, Clock.now + sk.n * sk.every * 0.6 + 0.3)
 end
+FIN.barrage = function() end -- всё уже запущено в начале приёма
 START.beam = function(m, sk, a)
 	for i = 1, sk.n do tele(m, "l", m.x, m.z, sk.len, sk.w, a.yaw + rad((i - 1) * 360 / sk.n), a.wind, sk) end
 end

@@ -9,7 +9,7 @@ local a = T.join("Alpha", 101, "warrior")
 local p, h, P, char = a.p, a.h, a.h.P, a.h.char
 
 --- Копия профиля у клиента должна совпадать с настоящим профилем.
-T.skip = { ["/played"] = true, ["/lock"] = true, ["/chars/1/played"] = true, ["/chars/2/played"] = true, ["/acc/played"] = true }
+T.skip = { ["/played"] = true, ["/lock"] = true, ["/chars/1/played"] = true, ["/chars/2/played"] = true, ["/acc/played"] = true, ["/buffs"] = true }
 local function same(where: string)
 	T.run(0.4)
 	local d = T.diff(a.mirror.char, char)

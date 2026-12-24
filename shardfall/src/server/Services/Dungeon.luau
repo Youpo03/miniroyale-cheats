@@ -531,7 +531,7 @@ function Dungeon.bossDown(I, _m)
 	I.reward = {}
 	I.objs.reward, I.objs.home = "ready", "ready"
 	all(I, "reward", r1(room.x), r1(room.z + 12), r1(room.x), r1(room.z - 14))
-	I.closeT = Clock.now + 240
+	I.closeT = Clock.now + 300
 end
 
 local function fail(I, why: string)
@@ -837,10 +837,11 @@ local function tick()
 				end
 			end
 		end
-		if I.state == "run" then
+		if I.state ~= "fail" then
+			-- загадки и проклятия работают и после победы: можно спокойно доисследовать
 			for id in I.puzzles do puzzleTick(I, id, inRoom[id] or {}) end
 			for id, st in I.rooms do if st.waves and st.tEnd and now > st.tEnd then Dungeon.curseEnd(I, id, false) end end
-			rules(I)
+			if I.state == "run" then rules(I) end
 		end
 	end
 	for lead, a in table.clone(asks) do if now > a.till then begin(a) end end
@@ -939,6 +940,6 @@ end
 Dungeon.tick, Dungeon.traps = tick, traps
 function Dungeon.start()
 	Clock.every(0.2, tick)
-	Clock.every(0.1, function() for _, I in Dungeon.list do if I.state == "run" then traps(I) end end end)
+	Clock.every(0.1, function() for _, I in Dungeon.list do if I.state ~= "fail" then traps(I) end end end)
 end
 return Dungeon

@@ -168,7 +168,9 @@ function T.finish(name: string)
 	local w = 0
 	local seenW = {}
 	for _, e in M.warnings do
-		local key = string.sub(tostring(e), 1, 100)
+		-- ошибки, пойманные внутри служб
+		if string.find(e, "[Clock]", 1, true) or string.find(e, "[Net]", 1, true) then errs += 1 end
+		local key = string.sub(tostring(e), 1, 180)
 		if not seenW[key] then
 			seenW[key] = true
 			w += 1

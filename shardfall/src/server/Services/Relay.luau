@@ -61,7 +61,7 @@ end
 
 ---------------------------------------------------------------- кто кого видит
 local function info(a)
-	return { a.id, a.def.id, a.lvl, math.floor(a.x * 10) / 10, math.floor((a.y or 0) * 10) / 10, math.floor(a.z * 10) / 10, math.floor((a.yaw or 0) * 100) / 100, math.floor(a.hp / a.maxHp * 1000) / 1000, a.size, a.team, a.traits, a.owner and a.owner.player and a.owner.player.UserId or nil, a.tag }
+	return { a.id, a.def.id, a.lvl, math.floor(a.x * 10) / 10, math.floor((a.y or 0) * 10) / 10, math.floor(a.z * 10) / 10, math.floor((a.yaw or 0) * 100) / 100, math.floor(a.hp / a.maxHp * 1000) / 1000, a.size, a.team, a.traits or false, a.owner and a.owner.player and a.owner.player.UserId or false, a.tag or false }
 end
 Relay.info = info
 function Relay.interest(only)
@@ -99,7 +99,7 @@ function Relay.died(a, killer)
 	for _, h in a.space.heroes do
 		if h.seen[a.id] then
 			h.seen[a.id] = nil
-			push(h, { "die", a.id, killer and killer.player.UserId or nil, math.floor(a.x * 10) / 10, math.floor(a.z * 10) / 10 })
+			push(h, { "die", a.id, killer and killer.player.UserId or false, math.floor(a.x * 10) / 10, math.floor(a.z * 10) / 10 })
 		end
 	end
 end

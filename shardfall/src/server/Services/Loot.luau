@@ -38,7 +38,7 @@ function Loot.drop(h, d, x: number, z: number)
 	local info
 	if d.item then
 		local it = d.item
-		info = { it.b, it.r, it.u or it.st, it.il }
+		info = { it.b, it.r, it.u or it.st or false, it.il }
 	else info = { d.stack, d.n } end
 	Relay.to(h, { "drop", id, info, floor(tx * 10) / 10, floor(sp:height(tx, tz) * 10) / 10, floor(tz * 10) / 10, floor(x * 10) / 10, floor(z * 10) / 10, d.item ~= nil })
 	return id

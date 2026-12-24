@@ -13,7 +13,7 @@ local S = {}
 S.__index = S
 local CELL = 4
 Space.CELL = CELL
-local floor, abs, sqrt, max, min = math.floor, math.abs, math.sqrt, math.max, math.min
+local floor, abs, sqrt, max, min, clamp = math.floor, math.abs, math.sqrt, math.max, math.min, math.clamp
 local HASH = 24
 local nextId = 0
 
@@ -156,7 +156,8 @@ function S:cell(x: number, z: number): number
 	if self.kind == "world" then
 		local c = chunkAt(self, x, z)
 		if not c then return 0 end
-		return buffer.readu8(c.cells, floor((z - c.z0) / CELL) * CH + floor((x - c.x0) / CELL))
+		-- clamp: у самой границы участка вычитание может дать -1e-15
+		return buffer.readu8(c.cells, clamp((z - c.z0) // CELL, 0, CH - 1) * CH + clamp((x - c.x0) // CELL, 0, CH - 1))
 	end
 	local gx, gz = floor((x - self.ox) / CELL) - self.gx, floor((z - self.oz) / CELL) - self.gz
 	if gx < 0 or gz < 0 or gx >= self.gw or gz >= self.gh then return 0 end
@@ -167,7 +168,7 @@ function S:height(x: number, z: number): number
 	local c = chunkAt(self, x, z)
 	if not c then return 0 end
 	local fx, fz = (x - c.x0) / CELL, (z - c.z0) / CELL
-	local i, j = min(CH - 1, floor(fx)), min(CH - 1, floor(fz))
+	local i, j = clamp(fx // 1, 0, CH - 1), clamp(fz // 1, 0, CH - 1)
 	local tx, tz = fx - i, fz - j
 	local k = (j * N1 + i) * 4
 	local hs = c.hs

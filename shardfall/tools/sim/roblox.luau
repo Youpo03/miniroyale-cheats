@@ -990,6 +990,8 @@ local function deepCopy(v, path, seen)
 		local o = {}
 		local n = #v
 		local hasNum, hasStr = n > 0, false
+		-- { 1, nil, 3 }: в Roblox всё после дыры может потеряться
+		for i = 1, n do if v[i] == nil then error(`дыра в массиве на месте {i} из {n} в аргументах RemoteEvent ({path} "{tostring(v[1])}")`, 0) end end
 		for k, x in v do
 			local tk = type(k)
 			if tk == "string" then hasStr = true

@@ -443,7 +443,7 @@ function Combat.shoot(o)
 	o.hit = {}
 	o.pierce, o.chain = o.pierce or 0, o.chain or 0
 	table.insert(shots, o)
-	Relay.near(o.space, o.x, o.z, { "proj", o.sid, o.fx or "bolt", floor(o.x * 10) / 10, floor((o.y or 0) * 10) / 10, floor(o.z * 10) / 10, floor(o.dx * 1000) / 1000, floor(o.dz * 1000) / 1000, floor(o.speed), floor(o.range), o.r, o.dt, o.aim and o.aim.id or nil, o.color, o.who })
+	Relay.near(o.space, o.x, o.z, { "proj", o.sid, o.fx or "bolt", floor(o.x * 10) / 10, floor((o.y or 0) * 10) / 10, floor(o.z * 10) / 10, floor(o.dx * 1000) / 1000, floor(o.dz * 1000) / 1000, floor(o.speed), floor(o.range), o.r, o.dt or "phys", o.aim and o.aim.id or false, o.color or false, o.who })
 	return o
 end
 local function enemyOf(team: number): number return if team == 1 then 2 else 1 end
@@ -581,7 +581,7 @@ function Combat.zone(o)
 	o.ends = Clock.now + o.dur
 	o.nextT = Clock.now + (o.first or o.tick)
 	table.insert(zones, o)
-	if not o.quiet then Relay.near(o.space, o.x, o.z, { "zone", o.zid, o.fx or "fire", floor(o.x * 10) / 10, floor(o.z * 10) / 10, floor(o.r * 10) / 10, floor(o.dur * 10) / 10, o.dt, o.follow and o.follow.id or nil, o.team }) end
+	if not o.quiet then Relay.near(o.space, o.x, o.z, { "zone", o.zid, o.fx or "fire", floor(o.x * 10) / 10, floor(o.z * 10) / 10, floor(o.r * 10) / 10, floor(o.dur * 10) / 10, o.dt or "phys", o.follow and o.follow.id or false, o.team }) end
 	return o
 end
 function Combat.endZone(o)
