@@ -1,4 +1,4 @@
--- место мира с рельефом и природой: args 3 — id, 4 — охват, 5 — высота камеры, 6 — поворот, 7 — дальность камеры
+-- место мира с рельефом и природой: args 3 — id, 4 — охват, 5 — высота камеры, 6 — поворот от дороги, 7 — дальность камеры, 8 — ширина картинки
 return function(env)
 	local L, Kit, Layout, W, Flora, Data, Mon, Rig = env.req("Models/Landmarks"), env.req("Models/Kit"), env.req("Game/Layout"), env.req("Game/WorldMap"), env.req("Models/Flora"), env.req("Data"), env.req("Models/Monsters"), env.req("Models/Rig")
 	local Anim = env.req("Models/Anim")
@@ -31,8 +31,8 @@ return function(env)
 	local reg = Data.regions[p.region]
 	local l = reg.light
 	local y = W.height(p.x, p.z) or 0
-	local yaw, ch, far = math.rad(tonumber(env.args[6]) or 200), tonumber(env.args[5]) or 60, tonumber(env.args[7]) or r * 0.95
+	local yaw, ch, far = Layout.rot(p.id) + math.rad(tonumber(env.args[6]) or 24), tonumber(env.args[5]) or 60, tonumber(env.args[7]) or r * 0.95
 	print(n, "построек", fl, "растений")
 	local function rgb(h, k) local c = Color3.fromHex(h) return { c.R * k, c.G * k, c.B * k } end
-	return root, { labels = labels, terrain = T, w = 1700, h = 950, maxLights = 26, maxParticles = 14, exposure = 1.08, camera = { pos = { p.x + math.sin(yaw) * far, y + ch, p.z + math.cos(yaw) * far }, target = { p.x, y + 6, p.z }, fov = 46 }, fog = { color = "#" .. l.fog, near = 200, far = 1100 }, ambient = { sky = rgb(l.out, 1.1), ground = rgb(l.amb, 0.8), k = 1.1 }, sun = { dir = { 0.6, -0.8, 0.5 }, color = rgb(l.tint, 1), k = l.bright * 0.8 }, sky = { top = "#6a94c4", bottom = "#" .. l.fog } }
+	return root, { labels = labels, terrain = T, w = tonumber(env.args[8]) or 1700, h = math.floor((tonumber(env.args[8]) or 1700) * 0.56), maxLights = 26, maxParticles = 14, exposure = 1.08, camera = { pos = { p.x + math.sin(yaw) * far, y + ch, p.z + math.cos(yaw) * far }, target = { p.x, y + 6, p.z }, fov = 46 }, fog = { color = "#" .. l.fog, near = 200, far = 1100 }, ambient = { sky = rgb(l.out, 1.1), ground = rgb(l.amb, 0.8), k = 1.1 }, sun = { dir = { 0.6, -0.8, 0.5 }, color = rgb(l.tint, 1), k = l.bright * 0.8 }, sky = { top = "#6a94c4", bottom = "#" .. l.fog } }
 end

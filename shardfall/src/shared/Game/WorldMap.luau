@@ -1,4 +1,6 @@
 --!nonstrict
+--!native
+--!optimize 2
 --[[ Открытый мир в формулах: высота, материал, регион, уровень, проходимость, расстановка деревьев, лагерей и находок.
 Один и тот же результат на сервере, клиенте и при запекании карты (tools/bake). Сетка грубых полей — 16 студов, дорог — 8. ]]
 local Data = require(script.Parent.Parent.Data)
@@ -255,10 +257,10 @@ function Map.levelAt(x: number, z: number): number
 	return clamp(floor(sample(fLvl, x, z) + 0.5), r.lvl[1], r.lvl[2])
 end
 
-local function islandColumn(x: number, z: number): (number?, number?)
+local function islandColumn(x: number, z: number, list): (number?, number?)
 	-- летающие острова: у каждого места свой, толщина убывает к краю
 	local top, bottom
-	for _, q in near(x, z) do
+	for _, q in list do
 		if q.isle then
 			local dx, dz = x - q.x, z - q.z
 			local d = sqrt(dx * dx + dz * dz)
@@ -275,16 +277,36 @@ local function islandColumn(x: number, z: number): (number?, number?)
 	return top, bottom
 end
 
---- Верх земли, низ столба, уровень воды (или nil). Верх nil — пустота.
-function Map.column(x: number, z: number): (number?, number?, number?)
-	if abs(x) > SX or abs(z) > SZ then return nil, nil, nil end
-	local it, ib = islandColumn(x, z)
-	if it then return it, ib, nil end
-	local wi = sample(fReg[ISLES], x, z)
-	local rd, rh = roadAt(x, z)
+-- Веса регионов в точке складываются в W; заодно главный регион, общая высота и даль от дорог — всё с одной сетки за один проход.
+local W = table.create(NREG, 0)
+local ALL = {}
+for i = 1, NREG do ALL[i] = i end
+local function fields(x: number, z: number, act): (number, number, number)
+	local gx, gz = clamp((x + SX) / CS, 0, CW - 1.001), clamp((z + SZ) / CS, 0, CH - 1.001)
+	local ix, iz = floor(gx), floor(gz)
+	local tx, tz = gx - ix, gz - iz
+	local uz = 1 - tz
+	local i = (iz * CW + ix) * 4
+	local j = i + CW * 4
+	local b, bv = 1, -1
+	for _, r in act do
+		local f = fReg[r]
+		local p, q = rf(f, i), rf(f, j)
+		local v = (p + (rf(f, i + 4) - p) * tx) * uz + (q + (rf(f, j + 4) - q) * tx) * tz
+		W[r] = v
+		if v > bv then b, bv = r, v end
+	end
+	local p, q = rf(fMacro, i), rf(fMacro, j)
+	local macro = (p + (rf(fMacro, i + 4) - p) * tx) * uz + (q + (rf(fMacro, j + 4) - q) * tx) * tz
+	p, q = rf(fRoad, i), rf(fRoad, j)
+	return b, macro, (p + (rf(fRoad, i + 4) - p) * tx) * uz + (q + (rf(fRoad, j + 4) - q) * tx) * tz
+end
+-- Высота материка; веса регионов уже лежат в W. nil — обрыв над пустотой.
+local function land(x: number, z: number, list, act, main: number, macro: number, far: number, rd: number, rh: number): number?
+	local wi = W[ISLES]
 	local roadW = smooth(30, 9, rd)
 	local pw, ph = 0, 0
-	for _, q in near(x, z) do
+	for _, q in list do
 		if not q.isle then
 			local dx, dz = x - q.x, z - q.z
 			local d = sqrt(dx * dx + dz * dz)
@@ -292,18 +314,17 @@ function Map.column(x: number, z: number): (number?, number?, number?)
 			if w > pw then pw, ph = w, q.h end
 		end
 	end
-	if wi > 0.5 and roadW < 0.6 and pw < 0.5 then return nil, nil, nil end -- обрыв над пустотой
-	local h = sample(fMacro, x, z)
+	if wi > 0.5 and roadW < 0.6 and pw < 0.5 then return nil end
+	local h = macro
 	local relief, edge = 0, 0
-	for i = 1, NREG do
+	for _, i in act do
 		if i ~= ISLES then
-			local w = sample(fReg[i], x, z)
+			local w = W[i]
 			if w > 0.02 then relief += RF[i](x, z) * w end
 			edge += EDGEV[i] * w
 		end
 	end
 	-- у дорог горы расступаются
-	local far = sample(fRoad, x, z)
 	relief *= 0.18 + 0.82 * smooth(16, 95, far)
 	h += relief
 	-- края мира
@@ -312,14 +333,24 @@ function Map.column(x: number, z: number): (number?, number?, number?)
 	h = h + (rh - h) * roadW
 	h = h + (ph - h) * pw
 	if wi > 0.3 then h -= smooth(0.3, 0.5, wi) * 3 * (1 - max(roadW, pw)) end
-	local ri = mainRegion(x, z)
-	if REG[ri] == "ash" and pw < 0.05 and roadW < 0.1 then
+	if REG[main] == "ash" and pw < 0.05 and roadW < 0.1 then
 		local l = lavaAt(x, z)
 		if l > 0 then h -= l * 4 end
 	end
-	local water = nil
-	if h < SEA then water = SEA end
-	return h, Map.FLOOR, water
+	return h
+end
+
+--- Верх земли, низ столба, уровень воды (или nil). Верх nil — пустота.
+function Map.column(x: number, z: number): (number?, number?, number?)
+	if abs(x) > SX or abs(z) > SZ then return nil, nil, nil end
+	local list = near(x, z)
+	local it, ib = islandColumn(x, z, list)
+	if it then return it, ib, nil end
+	local main, macro, far = fields(x, z, ALL)
+	local rd, rh = roadAt(x, z)
+	local h = land(x, z, list, ALL, main, macro, far, rd, rh)
+	if not h then return nil, nil, nil end
+	return h, Map.FLOOR, if h < SEA then SEA else nil
 end
 
 --- Высота поверхности для существ: земля, мосты и лёд. nil — пустота.
@@ -367,12 +398,8 @@ function Map.slope(x: number, z: number): number
 	return sqrt((b - a) ^ 2 + (d - c) ^ 2) / 4
 end
 
---- Материал поверхности: верхний слой и основа (имена Enum.Material).
-function Map.surface(x: number, z: number, h: number, slope: number): (string, string)
-	local rd = roadAt(x, z)
-	local n = noise(x / 24, z / 24, 1.1)
-	local p = Map.placeAt(x, z, 6 + n * 8)
-	local reg = if p then p.region else REG[(mainRegion(x + n * 12, z - n * 12))]
+-- rd — до дороги, n — пятна, p — место, reg — регион
+local function skin(x: number, z: number, h: number, slope: number, rd: number, n: number, p, reg: string): (string, string)
 	local onRoad = rd < 7.5 + n * 2.5
 	if reg == "town" then
 		if p then
@@ -409,6 +436,85 @@ function Map.surface(x: number, z: number, h: number, slope: number): (string, s
 	if slope > 0.9 then return "Limestone", "Limestone" end
 	if p and n > 0.2 then return "Limestone", "Limestone" end
 	return "LeafyGrass", "Limestone"
+end
+--- Материал поверхности: верхний слой и основа (имена Enum.Material).
+function Map.surface(x: number, z: number, h: number, slope: number): (string, string)
+	local rd = roadAt(x, z)
+	local n = noise(x / 24, z / 24, 1.1)
+	local p = Map.placeAt(x, z, 6 + n * 8)
+	return skin(x, z, h, slope, rd, n, p, if p then p.region else REG[(mainRegion(x + n * 12, z - n * 12))])
+end
+
+---------------------------------------------------------------- участки рельефа
+local VOID = -1e9
+Map.VOID = VOID
+--[[ Участок 64×64 сразу: 16×16 столбов, середина столба (i, j) — x0 + 2 + i*4, z0 + 2 + j*4, номер j*16 + i.
+Общее для участка (дороги, места, регионы) ищется один раз, поэтому это в несколько раз быстрее, чем column по одному.
+top — верх (VOID — пустота), bot — низ, isle — столб летающего острова. ]]
+function Map.block(cx: number, cz: number)
+	local x0, z0 = cx * 64 - SX, cz * 64 - SZ
+	local list, isles = {}, false
+	for _, q in PL do
+		local R = q.r + 62
+		if q.x > x0 - R and q.x < x0 + 64 + R and q.z > z0 - R and q.z < z0 + 64 + R then
+			table.insert(list, q)
+			if q.isle then isles = true end
+		end
+	end
+	local road = false
+	for iz = (z0 + SZ) // RS, min(RH - 1, (z0 + SZ) // RS + 8) do
+		for ix = (x0 + SX) // RS, min(RW - 1, (x0 + SX) // RS + 8) do
+			if rf(fRD, (iz * RW + ix) * 4) < 46 then road = true break end
+		end
+		if road then break end
+	end
+	-- какие регионы вообще есть рядом и нет ли среди них бесспорного
+	local act, sure = {}, nil
+	for r = 1, NREG do
+		local lo, hi = 1, 0
+		for iz = max(0, (z0 + SZ) // CS - 1), min(CH - 1, (z0 + SZ) // CS + 5) do
+			for ix = max(0, (x0 + SX) // CS - 1), min(CW - 1, (x0 + SX) // CS + 5) do
+				local v = rf(fReg[r], (iz * CW + ix) * 4)
+				lo, hi = min(lo, v), max(hi, v)
+			end
+		end
+		W[r] = 0
+		if hi > 1e-5 then table.insert(act, r) end
+		if lo > 0.5 then sure = REG[r] end
+	end
+	local top, bot, isle = f32(256), f32(256), if isles then buffer.create(256) else nil
+	for j = 0, 15 do
+		local z = z0 + 2 + j * 4
+		for i = 0, 15 do
+			local x = x0 + 2 + i * 4
+			local k = j * 16 + i
+			local t, b
+			if isles then t, b = islandColumn(x, z, list) end
+			if t then
+				buffer.writeu8(isle :: buffer, k, 1)
+			else
+				local main, macro, far = fields(x, z, act)
+				local rd, rh = 99, 0
+				if road then rd, rh = roadAt(x, z) end
+				t, b = land(x, z, list, act, main, macro, far, rd, rh), Map.FLOOR
+			end
+			wf(top, k * 4, t or VOID)
+			wf(bot, k * 4, b)
+		end
+	end
+	return { x0 = x0, z0 = z0, top = top, bot = bot, isle = isle, list = list, road = road, sure = sure }
+end
+--- Материал столба участка: то же, что surface, но с готовыми данными участка.
+function Map.blockSkin(b, x: number, z: number, h: number, slope: number): (string, string)
+	local rd = if b.road then (roadAt(x, z)) else 99
+	local n = noise(x / 24, z / 24, 1.1)
+	local p
+	local extra = 6 + n * 8
+	for _, q in b.list do
+		local dx, dz, R = x - q.x, z - q.z, q.r + extra
+		if dx * dx + dz * dz <= R * R then p = q.p break end
+	end
+	return skin(x, z, h, slope, rd, n, p, if p then p.region else b.sure or REG[(mainRegion(x + n * 12, z - n * 12))])
 end
 
 ---------------------------------------------------------------- расстановка
