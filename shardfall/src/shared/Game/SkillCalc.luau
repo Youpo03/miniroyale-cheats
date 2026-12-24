@@ -297,9 +297,9 @@ function SkillCalc.dps(c): number
 	local hit = c.sum * critF * (c.hits or 1)
 	local t = sk.type
 	if t == "summon" then return c.sum * c.max * 0.8 end
-	if t == "totem" then return c.sum * critF * c.max / (sk.rate or 1) end
+	if t == "totem" then return c.sum * critF * c.max / (sk.rate or 1) * math.max(0.4, c.rate * (sk.cast or 0.6)) end
 	if t == "zone" or t == "orbit" then return hit / (sk.tick or 0.5) * (if t == "orbit" then 1.5 else 1) end
-	if t == "spin" or t == "beam" then return hit / (sk.tick or 0.3) * (1 + (c.rate - 1) * 0.5) end
+	if t == "spin" or t == "beam" then return hit / (sk.tick or 0.3) * (1 + (c.rate * (sk.cast or 0.2) - 1) * 0.5) end
 	if t == "curse" then return hit / (sk.tick or 0.5) end
 	local per = math.max(c.cast, c.cd)
 	local n = if t == "target" or t == "nova" or t == "flicker" then sk.count or 1 elseif t == "proj" and not sk.ring then math.max(1, 1 + (c.n - 1) * 0.45) else 1

@@ -348,7 +348,10 @@ function Anim.pose(r, a, t0, _)
 		a = s
 	end
 	local b = a.buf
-	if not b then
+	if b then
+		-- поза считается заново: иначе вздрагивания копятся, а кости прошлого приёма застывают
+		for _, c in b do c[1], c[2], c[3], c[4], c[5], c[6] = 0, 0, 0, 0, 0, 0 end
+	else
 		b = {}
 		a.buf, a.cf = b, {}
 	end

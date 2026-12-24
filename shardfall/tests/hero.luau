@@ -1,6 +1,6 @@
 --!nocheck
 --[[ Средний герой: собирается сам на любой уровень — атрибуты, вещи, самоцветы, древо, умения. Для расчётов и пробных боёв.
-quality 0..1 — насколько хорошо игрок одет для своего уровня (0.5 — обычный игрок, 1 — старательный). ]]
+quality 0..1 — насколько хорошо игрок одет для своего уровня (0.5 — обычный: вещи отстают до 6 уровней, заточка к сотому +8; 1 — старательный). ]]
 local WANT = {
 	warrior = { "life", "attack", "phys", "melee", "armour", "w_axe", "w_2h", "dmg" }, paladin = { "life", "fire", "armour", "block", "attack", "melee", "dmg" },
 	mage = { "spell", "fire", "cspd", "mana", "elem", "crit", "dmg" }, assassin = { "crit", "attack", "void", "poison", "w_dagger", "aspd", "dmg" },
@@ -30,7 +30,7 @@ return function(D, Items, Tree, Sheet, SC, Rng)
 					kind = cd.gear.off and D.bases[cd.gear.off].kind
 					if not kind then break end
 				end
-				local it = Items.make(r, { il = math.max(1, lvl - r:int(0, 3)), r = Items.rollRarity(r, lvl, 0, 1 + quality * 3), want = kind or want, class = class })
+				local it = Items.make(r, { il = math.max(1, lvl - r:int(0, math.floor(2 + (1 - quality) * 9))), r = Items.rollRarity(r, lvl, 0, 1 + quality * 3), want = kind or want, class = class })
 				if it then
 					local sc = Items.score(it)
 					if sc > bs then bs = sc char.equip[slot] = it end
@@ -38,9 +38,9 @@ return function(D, Items, Tree, Sheet, SC, Rng)
 			end
 			local it = char.equip[slot]
 			if it then
-				it.up = math.min(10, lvl // 9)
+				it.up = math.min(12, math.floor(lvl / (15 - 6 * quality)))
 				local k = if slot == "main" or slot == "off" then 1 elseif string.find(slot, "ring") or slot == "amulet" or slot == "relic" then 3 else 2
-				if it.s then for i = 1, #it.s do it.s[i] = Items.gemId(GEMS[class][k], math.clamp(1 + lvl // 16, 1, 6)) end end
+				if it.s then for i = 1, #it.s do it.s[i] = Items.gemId(GEMS[class][k], math.clamp(1 + math.floor(lvl / (22 - 8 * quality)), 1, 7)) end end
 			end
 		end
 		-- древо: ближайшие звёзды, подходящие классу (жадно)

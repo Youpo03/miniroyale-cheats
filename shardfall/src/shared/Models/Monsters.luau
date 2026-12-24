@@ -38,6 +38,7 @@ end
 local WEAPON_H = 0
 local function weapon(r, look, s)
 	local n = look.weapon
+	WEAPON_H = 0
 	if not n then return end
 	r:bone("weapon", "handR", C(0, -0.1, -0.1, -90))
 	if n == "bow" then

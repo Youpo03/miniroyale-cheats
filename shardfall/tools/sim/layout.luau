@@ -690,36 +690,36 @@ return function(M, In)
 			local w, h = measure(c, C, W, H, k, lw, lh)
 			local e = { c = c, C = C, m = if hz then w else h, x = if hz then h else w, g = C.fg or (if mf == "Fill" then 1 else 0), sh = C.fs or (if mf == "Fill" then 1 else 0) }
 			if A.wraps and #row > 0 and used + gap + e.m > bound + EPS then
-				table.insert(rows, row)
+				table.insert(rows, { it = row, sum = 0, x = 0 })
 				row, used = {}, 0
 			end
 			used += e.m + if #row > 0 then gap else 0
 			table.insert(row, e)
 		end
-		if #row > 0 then table.insert(rows, row) end
+		if #row > 0 then table.insert(rows, { it = row, sum = 0, x = 0 }) end
 		if #rows == 0 then
 			L.acw, L.ach = 0, 0
 			return 0, 0
 		end
 		local tm, tx = 0, gap * (#rows - 1)
 		for _, r in rows do
-			local sum = gap * (#r - 1)
-			for _, e in r do sum += e.m end
+			local sum = gap * (#r.it - 1)
+			for _, e in r.it do sum += e.m end
 			local free = (if autoM and not place then (if sum > bound then bound else sum) else M0) - sum
-			if math.abs(free) > 1e-3 and not (free < 0 and A.wraps and #r > 1) then
-				flex(r, free, hz, k)
-				for _, e in r do
+			if math.abs(free) > 1e-3 and not (free < 0 and A.wraps and #r.it > 1) then
+				flex(r.it, free, hz, k)
+				for _, e in r.it do
 					if e.ch then
 						-- поперечный размер мог измениться (перенос текста, соотношение сторон)
 						local w, h = measure(e.c, e.C, W, H, k, lw, lh, if hz then e.m else nil, if hz then nil else e.m)
 						e.m, e.x = if hz then w else h, if hz then h else w
 					end
 				end
-				sum = gap * (#r - 1)
-				for _, e in r do sum += e.m end
+				sum = gap * (#r.it - 1)
+				for _, e in r.it do sum += e.m end
 			end
 			local x = 0
-			for _, e in r do x = max(x, e.x) end
+			for _, e in r.it do x = max(x, e.x) end
 			r.sum, r.x = sum, x
 			tm = max(tm, sum)
 			tx += x
@@ -746,11 +746,11 @@ return function(M, In)
 			local free = M0 - r.sum
 			local pos, g = free * ma, gap
 			if free > 1e-3 then
-				if mf == "SpaceBetween" and #r > 1 then pos, g, tm = 0, gap + free / (#r - 1), M0
-				elseif mf == "SpaceAround" then pos, g, tm = free / #r / 2, gap + free / #r, M0
-				elseif mf == "SpaceEvenly" then pos, g, tm = free / (#r + 1), gap + free / (#r + 1), M0 end
+				if mf == "SpaceBetween" and #r.it > 1 then pos, g, tm = 0, gap + free / (#r.it - 1), M0
+				elseif mf == "SpaceAround" then pos, g, tm = free / #r.it / 2, gap + free / #r.it, M0
+				elseif mf == "SpaceEvenly" then pos, g, tm = free / (#r.it + 1), gap + free / (#r.it + 1), M0 end
 			end
-			for _, e in r do
+			for _, e in r.it do
 				local al = e.C.fa or A.ila
 				if xf == "Fill" and not e.C.fa then al = "fill" end
 				if al == "fill" then

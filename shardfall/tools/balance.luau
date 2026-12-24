@@ -1,6 +1,6 @@
 --!nocheck
 --[[ Пробные бои на живом сервере: бот средней руки ведёт каждый класс через стаи, элиту и босса своего уровня.
-lune run tools/balance <класс[,класс]|all> [уровни через запятую] [качество вещей 0..1] [подкласс 0|1]
+lune run tools/balance <класс[,класс]|all> [уровни через запятую] [качество вещей 0..1] [подкласс 0|1] [debug] — каждый уровень считается по SEEDS разным сборкам, в таблице среднее
 Столбцы: стая — секунд на одного монстра; урон — % здоровья, потерянный за стаю; фл — фляг за бой; элита и босс — секунд до победы (! — время вышло); гиб — гибелей за все бои. ]]
 local T = require("../tests/lib")
 local args = require("@lune/process").args
@@ -31,6 +31,17 @@ Svc.Relay.near = function(space, x, z, ev, except)
 	elseif ev[1] == "fall" then table.insert(teles, { k = "c", x = ev[3], z = ev[4], a = ev[5], b = 0, yaw = 0, t = Svc.Clock.now + ev[6], seen = Svc.Clock.now, roll = math.random() }) end
 	return near(space, x, z, ev, except)
 end
+-- откуда берётся урон по боссу (показывает режим debug)
+local by
+local lose = Svc.Combat.lose
+Svc.Combat.lose = function(t, amount, src, pk, kind)
+	if by and t.boss and amount > 0 then
+		local id = if pk and pk.c and pk.c.sk then pk.c.sk.id elseif src and src.owner then "слуга " .. src.def.id elseif pk and pk.name then pk.name else "прочее"
+		if pk and pk.dot then id ..= "~" elseif pk and pk.proc then id ..= "*" end
+		by[id] = (by[id] or 0) + math.min(amount, math.max(0, t.hp))
+	end
+	return lose(t, amount, src, pk, kind)
+end
 local function inside(q, x, z, pad)
 	local dx, dz = x - q.x, z - q.z
 	local d = math.sqrt(dx * dx + dz * dz)
@@ -44,9 +55,10 @@ end
 
 ---------------------------------------------------------------- бот
 local bot = {}
-local function setup(a, class, lvl)
+local SEEDS = 3
+local function setup(a, class, lvl, seed)
 	local h, P = a.h, a.h.P
-	local b = make(class, lvl, quality)
+	local b = make(class, lvl, quality, seed)
 	T.srv(function()
 		P:set("char/lvl", lvl)
 		P:set("char/attr", b.attr)
@@ -137,10 +149,15 @@ local function think(a, now, dt)
 		if q.t < now then table.remove(teles, i)
 		elseif q.roll < 0.72 and now - q.seen > 0.32 and inside(q, px, pz, 1.2) then danger = if not danger or q.t < danger.t then q else danger end
 	end
-	local function move(tx, tz, sp_)
+	local function move(tx, tz, sp_, to)
 		local dx, dz = tx - px, tz - pz
 		local d = math.sqrt(dx * dx + dz * dz)
 		if d < 0.05 then return end
+		if to and not sp:clear(px, pz, tx, tz) then
+			-- в обход препятствий
+			local fx, fz = sp:flowDir(sp:flow(to), px, pz)
+			if fx then dx, dz, d = fx, fz, math.max(0.01, math.sqrt(fx * fx + fz * fz)) end
+		end
 		local k = math.min(1, sp_ / d)
 		local nx, nz = sp:cast(px, pz, px + dx * k, pz + dz * k, false)
 		h.root.CFrame = CFrame.new(nx, h.root.Position.Y, nz)
@@ -175,9 +192,10 @@ local function think(a, now, dt)
 		end
 	end
 	if not best then return end
-	local range = RANGED[h.char.class] or 5
+	local q1 = bot.bar[1] and bot.bar[1].sk
+	local range = if q1 and (q1.tag.melee or q1.type == "slam" and not q1.line or q1.type == "nova" or q1.type == "spin") then 4 else RANGED[h.char.class] or 16
 	local busy = (h.busy or 0) > now + 0.03 or now < bot.wait
-	if bd > range then move(best.x, best.z, if busy and range > 6 then 0 else walk)
+	if bd > range or range > 10 and not sp:los(px, pz, best.x, best.z) then move(best.x, best.z, if busy and range > 6 then 0 else walk, best)
 	elseif range > 10 and bd < range * 0.45 and not busy then move(px + (px - best.x), pz + (pz - best.z), walk * 0.9) end
 	if h.channel then
 		if now > bot.hold or bd > (h.channel.sk.r or 40) + 4 then Svc.Skills.interrupt(h) else h.channel.yaw = math.atan2(-(best.x - px), -(best.z - pz)) end
@@ -241,7 +259,7 @@ local function fight(a, spawn, limit)
 		-- добавки (разделение, призванные) тоже считаются, кроме босса
 		if live == 0 then return M.now - t0, true end
 	end
-	if args[5] == "debug" then for _, m in mobs do if not m.dead then print(`   жив: {m.def.id} hp {math.floor(m.hp / m.maxHp * 100)}% в {math.floor(m.x - h.x)},{math.floor(m.z - h.z)} от героя, спрятан {m.hidden} неуязвим {m.untargetable} дом {math.floor(m.home[1] - m.x)},{math.floor(m.home[2] - m.z)} клетка героя {sp:cell(h.x, h.z)} монстра {sp:cell(m.x, m.z)} цель {m.target ~= nil} сост {m.state} тело {math.floor(h.root.Position.X - h.x)},{math.floor(h.root.Position.Z - h.z)} герой {math.floor(h.x)},{math.floor(h.z)}`) end end end
+	if args[5] == "debug" then for _, m in mobs do if not m.dead then print(`   жив: {m.def.id} hp {math.floor(m.hp / m.maxHp * 100)}% в {math.floor(m.x - h.x)},{math.floor(m.z - h.z)} от героя, спрятан {m.hidden} неуязвим {m.untargetable} дом {math.floor(m.home[1] - m.x)},{math.floor(m.home[2] - m.z)} клетка героя {sp:cell(h.x, h.z)} монстра {sp:cell(m.x, m.z)} цель {m.target ~= nil} сост {m.state} тело {math.floor(h.root.Position.X - h.x)},{math.floor(h.root.Position.Z - h.z)} герой {math.floor(h.x)},{math.floor(h.z)} занят {(h.busy or 0) > Svc.Clock.now} канал {h.channel ~= nil} опасно {#teles} мана {math.floor(h.mp)} оглушён {Svc.Combat.has(h, 'stun')} корни {Svc.Combat.has(h, 'root')} бег {h.sheet.walk} бюджет {math.floor(h.budget or -1)}`) end end end
 	return M.now - t0, false
 end
 local function spawnAt(id, lvl, ang, r, o)
@@ -250,48 +268,65 @@ local function spawnAt(id, lvl, ang, r, o)
 	o.noloot, o.leash, o.sight = true, 200, 90
 	return Svc.Mobs.spawn(sp, id, math.clamp(lvl, 1, 130), x or X, z or Z + r, o)
 end
-print(string.format("%-12s %4s %7s %7s | %6s %6s %5s | %6s | %7s | %4s | %s", "класс", "ур", "жизнь", "ур/с", "стая", "урон", "фл", "элита", "босс", "гиб", "панель"))
+print("класс         ур   жизнь     ур/с |   стая   урон    фл |  элита |   босс поб  урон/сек |  гиб | панель")
 for _, class in classes do
 	local a = T.join("B" .. class, 100 + #class * 7 + string.byte(class), class)
 	for _, lvl in levels do
-		setup(a, class, lvl)
-		local h = a.h
-		stat = { deaths = 0, lost = 0, flasks = 0 }
-		-- стаи: монстры области подходящего уровня
-		local pool, bp
-		for _, r in D.list.regions do
-			if r.mobs and r.lvl then
-				local lo, hi = r.lvl[1], r.lvl[2]
-				local d = if lvl < lo then lo - lvl elseif lvl > hi then lvl - hi else 0
-				if not bp or d < bp then pool, bp = r.mobs, d end
+		local sum = { life = 0, dps = 0, pack = 0, lost = 0, flasks = 0, elite = 0, boss = 0, bdps = 0, deaths = 0, won = 0 }
+		local names
+		for seed = 1, SEEDS do
+			setup(a, class, lvl, seed)
+			local h = a.h
+			stat = { deaths = 0, lost = 0, flasks = 0 }
+			-- стаи: монстры области подходящего уровня
+			local pool, bp
+			for _, r in D.list.regions do
+				if r.mobs and r.lvl then
+					local lo, hi = r.lvl[1], r.lvl[2]
+					local d = if lvl < lo then lo - lvl elseif lvl > hi then lvl - hi else 0
+					if not bp or d < bp then pool, bp = r.mobs, d end
+				end
 			end
+			local PACKS = 3
+			for p = 1, PACKS do
+				sum.pack += fight(a, function()
+					local l = {}
+					local base = math.random() * 6.28
+					for i = 1, 5 do table.insert(l, spawnAt(pool[(seed + p * 3 + i * 2) % #pool + 1][1], lvl, base + i * 0.22, 24)) end
+					return l
+				end, 60) / PACKS / 5
+			end
+			sum.lost += stat.lost / PACKS * 100
+			sum.flasks += stat.flasks / PACKS
+			sum.elite += fight(a, function() return { spawnAt(pool[seed % 3 + 1][1], lvl, 0, 22, { elite = Svc.Dungeon.traits(if lvl >= 34 then 2 else 1, lvl) }) } end, 90)
+			-- босс ближайшего подземелья
+			local boss, bb
+			for _, q in D.list.dungeons do if not q.endless and not q.trial and D.monsters[q.boss] then local d = math.abs(q.lvl - lvl) if not bb or d < bb then boss, bb = q.boss, d end end end
+			if lvl >= 5 then
+				T.srv(function() Svc.Hero.fillFlasks(h) end)
+				local hp
+				by = {}
+				local bt, won = fight(a, function() local m = spawnAt(boss, lvl, 0, 26) hp = m.maxHp return { m } end, 240)
+				sum.boss += bt
+				if args[5] == "debug" then
+					local l, all = {}, 0
+					for k, v in by do table.insert(l, { k, v }) all += v end
+					table.sort(l, function(a, b) return a[2] > b[2] end)
+					local o = {}
+					for i = 1, math.min(9, #l) do table.insert(o, `{l[i][1]} {math.floor(l[i][2] / all * 100)}%`) end
+					print(`   {lvl}/{seed}: {math.floor(bt)} с — ` .. table.concat(o, ", "))
+				end
+				by = nil
+				if won then sum.won += 1 sum.bdps += hp / bt end
+			end
+			sum.deaths += stat.deaths
+			sum.life += h.maxHp + h.maxBarrier
+			sum.dps += bot.bar[1] and T.srv(function() return SC.dps(Svc.Hero.calc(h, bot.bar[1].id)) end) or 0
+			names = {}
+			for i = 1, 6 do if bot.bar[i] then table.insert(names, bot.bar[i].id) end end
 		end
-		local packT, n = 0, 0
-		local PACKS = 4
-		for p = 1, PACKS do
-			local t = fight(a, function()
-				local l = {}
-				local base = math.random() * 6.28
-				for i = 1, 5 do table.insert(l, spawnAt(pool[(p * 3 + i * 2) % #pool + 1][1], lvl, base + i * 0.22, 24)) end
-				return l
-			end, 60)
-			packT += t
-			n += 5
-		end
-		local lost, flasks = stat.lost / PACKS * 100, stat.flasks
-		local et = fight(a, function() return { spawnAt(pool[1][1], lvl, 0, 22, { elite = Svc.Dungeon.traits(if lvl >= 34 then 2 else 1, lvl) }) } end, 60)
-		-- босс ближайшего подземелья
-		local boss, bb
-		for _, q in D.list.dungeons do if not q.endless and not q.trial and D.monsters[q.boss] then local d = math.abs(q.lvl - lvl) if not bb or d < bb then boss, bb = q.boss, d end end end
-		local bt, won = 0, true
-		if lvl >= 5 then
-			T.srv(function() Svc.Hero.fillFlasks(h) end)
-			bt, won = fight(a, function() return { spawnAt(boss, lvl, 0, 26) } end, 180)
-		end
-		local names = {}
-		for i = 1, 6 do if bot.bar[i] then table.insert(names, bot.bar[i].id) end end
-		local c = bot.bar[1] and T.srv(function() return SC.dps(Svc.Hero.calc(h, bot.bar[1].id)) end) or 0
-		print(string.format("%-12s %4d %7d %7d | %6.2f %5d%% %5.1f | %6.1f | %6.1f%s | %4d | %s", class, lvl, h.maxHp + h.maxBarrier, c, packT / n, lost, flasks / PACKS, et, bt, if won then " " else "!", stat.deaths, table.concat(names, " ")))
+		for k, v in sum do sum[k] = v / SEEDS end
+		print(string.format("%-12s %4d %7d %8d | %6.2f %5d%% %5.1f | %6.1f | %6.1f %3d%% %8d | %4.1f | %s", class, lvl, sum.life, sum.dps, sum.pack, sum.lost, sum.flasks, sum.elite, sum.boss, sum.won * 100, sum.bdps, sum.deaths, table.concat(names, " ")))
 	end
 	clean(a.h)
 	M.removePlayer(a.p)

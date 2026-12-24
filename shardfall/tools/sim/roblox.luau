@@ -401,7 +401,9 @@ local function newRaw(class)
 	if not i then error(`Unable to create an Instance of type "{class}"`, 3) end
 	seqId += 1
 	M.instanceCount += 1
-	return setmetatable({ _c = class, _i = i, _n = class, _p = {}, _ch = {}, _sig = {}, _cb = {}, _attr = {}, _tags = {}, _m = methodsFor(class), _id = seqId }, InstMT)
+	local o = setmetatable({ _c = class, _i = i, _n = class, _p = {}, _ch = {}, _sig = {}, _cb = {}, _attr = {}, _tags = {}, _m = methodsFor(class), _id = seqId }, InstMT)
+	if M.fxLive and (class == "ParticleEmitter" or class == "Trail") then table.insert(M.fxLive, o) end
+	return o
 end
 M.newRaw = newRaw
 
@@ -1013,9 +1015,57 @@ function An:GetPlayingAnimationTracks() return {} end
 Methods.AnimationController = An
 local PE = {}
 Methods.ParticleEmitter = PE
-function PE:Emit(n) assert(n == nil or type(n) == "number") M.emitted = (M.emitted or 0) + (n or 16) end
-function PE:Clear() end
-Methods.Trail = { Clear = function() end }
+--- Где излучатель: положение родителя и его размер (у вложения — nil).
+local function fxHome(e)
+	local pr = e._par
+	if not pr or not inGame(pr) then return nil end
+	if pr._i.anc.Attachment then return pr.WorldCFrame, nil end
+	if pr._i.anc.BasePart then return pr._p.CFrame, pr.Size end
+	return nil
+end
+function PE:Emit(n)
+	assert(n == nil or type(n) == "number")
+	M.emitted = (M.emitted or 0) + (n or 16)
+	if M.fxLive then
+		local cf, size = fxHome(self)
+		self._em = self._em or {}
+		if cf then table.insert(self._em, { t = M.now, n = n or 16, cf = cf, size = size }) end
+	end
+end
+function PE:Clear() self._em, self._hist = nil, nil end
+Methods.Trail = { Clear = function(self) self._hist = nil end }
+--[[ История излучателей и следов: M.recordFx() один раз до создания эффектов — и exportScene покажет вспышки Emit,
+шлейфы движущихся излучателей и следы Trail такими, какие они в этот миг. Без неё — только включённые излучатели в установившемся виде. ]]
+function M.recordFx() M.fxLive = M.fxLive or {} end
+local function fxStep(dt)
+	for i = #M.fxLive, 1, -1 do
+		local e = M.fxLive[i]
+		if e._dead then
+			table.remove(M.fxLive, i)
+		elseif e._c == "ParticleEmitter" then
+			local h = e._hist
+			if e.Enabled then
+				local cf, size = fxHome(e)
+				if cf then
+					if not h then h = {} e._hist = h end
+					table.insert(h, { t = M.now, n = e.Rate * dt, cf = cf, size = size })
+				end
+			end
+			local old = M.now - e.Lifetime.Max / math.max(e.TimeScale, 0.01)
+			while h and h[1] and h[1].t < old do table.remove(h, 1) end
+			while e._em and e._em[1] and e._em[1].t < old do table.remove(e._em, 1) end
+		else
+			local h, a, b = e._hist, e.Attachment0, e.Attachment1
+			if e.Enabled and a and b and inGame(a) and inGame(b) then
+				if not h then h = {} e._hist = h end
+				local p, q, z = a.WorldPosition, b.WorldPosition, h[#h]
+				if z and not z.cut and math.max((z.a - p).Magnitude, (z.b - q).Magnitude) < e.MinLength then z.t = if #h > 1 then z.t else M.now
+				else table.insert(h, { t = M.now, a = p, b = q }) end
+			elseif h and h[#h] then h[#h].cut = true end
+			while h and h[1] and h[1].t < M.now - e.Lifetime do table.remove(h, 1) end
+		end
+	end
+end
 Methods.Beam = { SetTextureOffset = function() end }
 local So = {}
 Methods.Sound = So
@@ -1764,6 +1814,7 @@ function M.step(dt)
 	M.layout.flush()
 	fire(rs._sig.Heartbeat, nil, dt)
 	runDeferred()
+	if M.fxLive then fxStep(dt) end
 end
 function M.run(seconds, dt)
 	local n = math.ceil(seconds / (dt or FRAME))
@@ -1808,9 +1859,149 @@ end
 
 local function digits(s) return s and string.match(tostring(s), "(%d+)%D*$") or nil end
 --- список деталей для рендера картинки
+-- Частицы, лучи и следы в том виде, как они есть сейчас (формат — для tools/preview/viewer.html).
+local fx = {}
+local function seqAt(s, q, u) -- значение NumberSequence в q, u — случайное −1..1 для разброса
+	local k = s.Keypoints
+	for i = 2, #k do
+		if q <= k[i].Time or i == #k then
+			local a, b = k[i - 1], k[i]
+			local f = if b.Time > a.Time then math.clamp((q - a.Time) / (b.Time - a.Time), 0, 1) else 1
+			return a.Value + (b.Value - a.Value) * f + (u or 0) * (a.Envelope + (b.Envelope - a.Envelope) * f)
+		end
+	end
+	return k[1].Value
+end
+local function colAt(s, q)
+	local k = s.Keypoints
+	for i = 2, #k do
+		if q <= k[i].Time or i == #k then
+			local a, b = k[i - 1], k[i]
+			return a.Value:Lerp(b.Value, if b.Time > a.Time then math.clamp((q - a.Time) / (b.Time - a.Time), 0, 1) else 1)
+		end
+	end
+	return k[1].Value
+end
+local function texUrl(t)
+	t = tostring(t or "")
+	local n = string.match(t, "textures/particles/([%w_]+)")
+	if n then return `/preview/ptx/{n}.png` end
+	n = string.match(t, "^rbxasset://textures/(.+)$")
+	if n then return "/rbx/content-textures2/" .. n end
+	n = digits(t)
+	return n and "/textures/" .. n or ""
+end
+local FACE = { Top = Vector3.yAxis, Bottom = -Vector3.yAxis, Front = -Vector3.zAxis, Back = Vector3.zAxis, Right = Vector3.xAxis, Left = -Vector3.xAxis }
+function fx.ParticleEmitter(e, sprites, _, opts)
+	local rng = Random.new(e._id)
+	local function rnd(a, b) return a + (b - a) * rng:NextNumber() end
+	local tex, face, cap, now = texUrl(e.Texture), e.Orientation.Name, opts.maxParticles or 14, M.now
+	local dir0, life, drag = FACE[e.EmissionDirection.Name], e.Lifetime, e.Drag * 0.6931
+	local shape, inn, surf = e.Shape.Name, e.ShapeInOut.Name, e.ShapeStyle.Name == "Surface"
+	local function one(t0, cf, size)
+		local L, u1, u2, sp = rnd(life.Min, life.Max), rnd(-1, 1), rnd(-1, 1), rnd(e.Speed.Min, e.Speed.Max)
+		local ax, az, r1, r2, r3v, rot, spin = rnd(-1, 1) * e.SpreadAngle.X, rnd(-1, 1) * e.SpreadAngle.Y, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(), rnd(e.Rotation.Min, e.Rotation.Max), rnd(e.RotSpeed.Min, e.RotSpeed.Max)
+		local t = (now - t0) * e.TimeScale
+		if t < 0 or t >= L then return end
+		local q = t / L
+		local at, dir = Vector3.zero, dir0
+		if size then
+			local h = size / 2
+			if shape == "Box" then
+				at = Vector3.new(r1 * 2 - 1, r2 * 2 - 1, r3v * 2 - 1)
+				if surf then at = at * (Vector3.one - dir0:Abs()) + dir0 end
+			else
+				local an, k = r1 * 2 * math.pi, if surf then 1 else r2 ^ (if shape == "Sphere" then 1 / 3 else 0.5)
+				if shape == "Sphere" then
+					local y = r3v * 2 - 1
+					local c = math.sqrt(1 - y * y)
+					dir = Vector3.new(math.cos(an) * c, y, math.sin(an) * c)
+					at = dir * k
+				elseif shape == "Cylinder" then
+					dir = Vector3.new(math.cos(an), 0, math.sin(an))
+					at = dir * k + Vector3.yAxis * (r3v * 2 - 1)
+				else at = Vector3.new(math.cos(an) * k, 0, math.sin(an) * k) end
+				if inn == "Inward" or inn == "InAndOut" and u1 > 0 then dir = -dir end
+			end
+			at *= h
+		end
+		-- разброс — поворот вокруг осей, поперечных направлению
+		local side = if math.abs(dir.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis
+		local w = dir:Cross(side).Unit
+		dir = CFrame.fromAxisAngle(side, math.rad(ax)) * CFrame.fromAxisAngle(w, math.rad(az)) * dir
+		if e.LockedToPart then cf = fxHome(e) or cf end
+		local v, acc = cf:VectorToWorldSpace(dir) * sp, e.Acceleration
+		local p, vel = cf * at, v
+		if drag > 0.001 then
+			local k = (1 - math.exp(-drag * t)) / drag
+			p += v * k + acc * ((t - k) / drag)
+			vel = v * math.exp(-drag * t) + acc * k
+		else
+			p += v * t + acc * (t * t / 2)
+			vel = v + acc * t
+		end
+		local s, c = math.max(seqAt(e.Size, q, u1), 0), colAt(e.Color, q)
+		local a, sq = 1 - math.clamp(seqAt(e.Transparency, q, u2), 0, 1), 2 ^ seqAt(e.Squash, q, u1)
+		if s < 0.01 or a < 0.004 then return end
+		table.insert(sprites, { tex = tex, face = face, v = {
+			p.X, p.Y, p.Z, s / sq, s * sq, math.rad(rot + spin * t), c.R, c.G, c.B, a, e.LightEmission, e.Brightness, e.LightInfluence, vel.X, vel.Y, vel.Z, e.ZOffset } })
+	end
+	for _, b in e._em or {} do for _ = 1, b.n do one(b.t, b.cf, b.size) end end
+	if M.fxLive then
+		local sum, last = 0, nil
+		for _, b in e._hist or {} do
+			sum += b.n
+			while sum >= 1 do
+				sum -= 1
+				one(b.t - (if last then (b.t - last.t) * sum / math.max(b.n, 1) else 0), if last then last.cf:Lerp(b.cf, 1 - math.min(1, sum / math.max(b.n, 1))) else b.cf, b.size)
+			end
+			last = b
+		end
+	elseif e.Enabled then
+		local cf, size = fxHome(e)
+		if cf then for _ = 1, math.clamp(math.floor(e.Rate * (life.Min + life.Max) / 2 + 0.5), 1, cap) do one(now - rng:NextNumber() * life.Max, cf, size) end end
+	end
+end
+local function put(l, ...) for i = 1, select("#", ...) do local x = select(i, ...) table.insert(l, math.round(x * 1000) / 1000) end end
+function fx.Beam(b, _, ribbons)
+	local a0, a1 = b.Attachment0, b.Attachment1
+	if not b.Enabled or not a0 or not a1 or not inGame(a0) or not inGame(a1) then return end
+	local c0, c1 = a0.WorldCFrame, a1.WorldCFrame
+	local p0, p3 = c0.Position, c1.Position
+	local p1, p2 = p0 + c0.RightVector * b.CurveSize0, p3 - c1.RightVector * b.CurveSize1
+	local n, v, len, last = math.max(b.Segments, 1), {}, 0, p0
+	local stretch, off = b.TextureMode.Name == "Stretch", M.now * b.TextureSpeed
+	for i = 0, n do
+		local t = i / n
+		local s = 1 - t
+		local p = p0 * (s * s * s) + p1 * (3 * s * s * t) + p2 * (3 * s * t * t) + p3 * (t * t * t)
+		len += (p - last).Magnitude
+		last = p
+		local c, w = colAt(b.Color, t), c0.ZVector:Lerp(c1.ZVector, t)
+		put(v, p.X, p.Y, p.Z, w.X, w.Y, w.Z, b.Width0 + (b.Width1 - b.Width0) * t, c.R, c.G, c.B, 1 - seqAt(b.Transparency, t), (if stretch then t * b.TextureLength else len / b.TextureLength) - off)
+	end
+	table.insert(ribbons, { v = v, face = b.FaceCamera, le = b.LightEmission, br = b.Brightness, li = b.LightInfluence, z = b.ZOffset, tex = texUrl(b.Texture) })
+end
+function fx.Trail(e, _, ribbons)
+	local h = e._hist
+	if not h or #h < 2 then return end
+	local v = {}
+	local function flush()
+		if #v > 24 then table.insert(ribbons, { v = v, face = e.FaceCamera, le = e.LightEmission, br = e.Brightness, li = e.LightInfluence, z = 0, tex = texUrl(e.Texture) }) end
+		v = {}
+	end
+	for i, k in h do
+		local q = math.clamp((M.now - k.t) / e.Lifetime, 0, 1)
+		local c, d, m = colAt(e.Color, q), k.b - k.a, (k.a + k.b) / 2
+		put(v, m.X, m.Y, m.Z, d.X, d.Y, d.Z, d.Magnitude * seqAt(e.WidthScale, q), c.R, c.G, c.B, 1 - seqAt(e.Transparency, q), 1 - (i - 1) / (#h - 1))
+		if k.cut then flush() end
+	end
+	flush()
+end
+--- Снимок сцены: детали, огни, частицы (sprites), ленты (ribbons).
 function M.exportScene(root, opts)
 	opts = opts or {}
-	local parts, lights, particles = {}, {}, {}
+	local parts, lights, sprites, ribbons = {}, {}, {}, {}
 	local function r3(v) return { math.round(v.X * 1000) / 1000, math.round(v.Y * 1000) / 1000, math.round(v.Z * 1000) / 1000 } end
 	local function visit(p)
 		if p._i.anc.BasePart and p._c ~= "Terrain" and p.Transparency < 0.98 then
@@ -1854,30 +2045,12 @@ function M.exportScene(root, opts)
 			local pr = p._par
 			local pos = pr._i.anc.Attachment and pr.WorldPosition or (pr._i.anc.BasePart and pr.Position)
 			if pos then table.insert(lights, { pos = r3(pos), color = { p.Color.R, p.Color.G, p.Color.B }, range = p.Range, brightness = p.Brightness }) end
-		elseif p._c == "ParticleEmitter" and p.Enabled and opts.particles ~= false and p._par then
-			local pr = p._par
-			local cf = pr._i.anc.Attachment and pr.WorldCFrame or (pr._i.anc.BasePart and pr._p.CFrame)
-			if cf then
-				local sz = pr._i.anc.BasePart and pr.Size or Vector3.one * 0.3
-				local rng = Random.new(p._id)
-				local c = p.Color.Keypoints[1].Value
-				local n = math.clamp(math.floor(p.Rate * p.Lifetime.Max * 0.7), 2, opts.maxParticles or 14)
-				for _ = 1, n do
-					local a = rng:NextNumber()
-					local life = a * p.Lifetime.Max
-					local dir = CFrame.Angles(math.rad(rng:NextNumber(-1, 1) * p.SpreadAngle.X), 0, math.rad(rng:NextNumber(-1, 1) * p.SpreadAngle.Y)):VectorToWorldSpace(Vector3.yAxis)
-					local pos = cf * Vector3.new(rng:NextNumber(-0.5, 0.5) * sz.X, rng:NextNumber(-0.5, 0.5) * sz.Y, rng:NextNumber(-0.5, 0.5) * sz.Z) + cf:VectorToWorldSpace(dir) * p.Speed.Max * life + p.Acceleration * life * life / 2
-					local ks = p.Size.Keypoints
-					local s = ks[1].Value + (ks[#ks].Value - ks[1].Value) * a
-					local tn = string.match(p.Texture, "particles/([%w_]+)")
-					table.insert(particles, { pos = r3(pos), color = { c.R, c.G, c.B }, size = math.max(s, 0.05), op = 0.55 * (1 - a), add = p.LightEmission > 0.3, tex = tn and `/preview/ptx/{tn}.png` or "/preview/ptx/sparkles_main.png" })
-				end
-			end
+		elseif opts.particles ~= false and p._par and (p._c == "ParticleEmitter" or p._c == "Beam" or p._c == "Trail") then fx[p._c](p, sprites, ribbons, opts)
 		end
 		for _, c in p._ch do visit(c) end
 	end
 	visit(root)
-	return { parts = parts, lights = lights, particles = particles }
+	return { parts = parts, lights = lights, sprites = sprites, ribbons = ribbons }
 end
 
 M.layout = require("./layout")(M, { Getters = Getters, Setters = Setters, Methods = Methods, methodCache = methodCache, classInfo = classInfo, defaultOf = function(c, k, p) return defaultOf(c, k, p) end, fireProp = fireProp, svc = svc, current = function() return current end })

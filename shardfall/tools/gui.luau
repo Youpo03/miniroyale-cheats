@@ -1,6 +1,6 @@
 --!nocheck
 --[[ Картинка интерфейса без Studio. Запуск через tools/gui.sh <сценарий> <выход.png> [ширина высота] [аргументы].
-Сценарий (tools/gui/имя.luau) возвращает function(env) и, если нужно, настройки второй таблицей:
+Сценарий (tools/gui/имя.luau) возвращает function(env) и, если нужно, настройки второй таблицей (или function(args) → таблица):
   full = true | {class = "mage", lvl = 40, name =, locale =, x =, z =, hero = false — без входа героя} — запустить сервер и настоящий клиент
   w, h — размер экрана · mobile — телефон · back — картинка мира под интерфейсом (png) · bg — цвет фона hex · wait — сколько секунд дать на анимации (0.6)
   billboards = false — не рисовать таблички над героями · zoom — во сколько раз крупнее · crop = {x, y, w, h} — вырезать кусок
@@ -213,14 +213,14 @@ local function dump(n, N, x, y)
 	if paths then
 		q.pa = {}
 		for _, p in paths do
-			if p.Visible ~= false and p.Transparency < 1 then
+			if p.Visible ~= false then
 				local seg = {}
 				for i, s in L.path(p) do
 					local e = {}
 					for j, v in s do e[j * 2 - 1], e[j * 2] = n2(v.X), n2(v.Y) end
 					seg[i] = e
 				end
-				if #seg > 0 then table.insert(q.pa, { s = seg, t = n2(p.Thickness * k), c = rgb(p.Color3), a = n2(1 - p.Transparency), z = p.Closed or nil, g = gradOf(p:FindFirstChildOfClass("UIGradient")) }) end
+				if #seg > 0 then table.insert(q.pa, { s = seg, t = n2(p.Thickness * k), c = rgb(p.Color3), a = 1, z = p.Closed or nil, g = gradOf(p:FindFirstChildOfClass("UIGradient")) }) end
 			end
 		end
 	end
@@ -298,6 +298,7 @@ local ok, fn, opts = pcall(M.loadChunk, src, file, probe)
 if not ok then print("сценарий не загрузился: " .. tostring(fn)) process.exit(1) end
 assert(type(fn) == "function", "сценарий должен вернуть function(env)")
 M.contexts.probe = nil
+if type(opts) == "function" then opts = opts(args) end
 opts = opts or {}
 W, H = W or opts.w or 1280, H or opts.h or 720
 M.viewport = roblox.Vector2.new(W, H)
@@ -362,6 +363,9 @@ local atlas = {}
 pcall(function() for id in string.gmatch(M.exec(M.server, function() return M.require(M.server, RS.Shared.Config) end).ICON_ATLAS or "", "[^,%s]+") do table.insert(atlas, id) end end)
 for i, id in atlas do if images[id] then images[id] = { file = `assets/icons/icons_{i}.png` } end end
 for _, f in M.pendingFiles do fs.writeFile(`{dir}/{f[1]}`, f[2]) end
+local E = process.env
+if E.CROP then opts.crop = {} for v in string.gmatch(E.CROP, "[%d%.]+") do table.insert(opts.crop, tonumber(v)) end end
+opts.zoom, opts.back = tonumber(E.ZOOM) or opts.zoom, E.BACK or opts.back
 fs.writeFile(`{dir}/ui.json`, serde.encode("json", { w = W, h = H, back = opts.back, bg = opts.bg, zoom = opts.zoom, crop = opts.crop, shots = shots, images = images, scenes = scenes, fonts = fontsUsed }))
 local seen, left = {}, 0
 for _, e in M.errors do
