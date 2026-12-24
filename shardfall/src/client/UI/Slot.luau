@@ -8,7 +8,8 @@
   Slot.stack(parent, id, число, o) → ячейка материала/камня/руны; o.click(id), o.on выделена
   Slot.grid(parent, "inv", 1, 48, {size, cols}) → сетка ячеек по ссылкам
 Быстрое действие — правая кнопка или двойное касание: надеть/снять либо то, что задал контекст окна.
-  Slot.push{ id, quick = fn(ref, item) → true, actions = fn(ref, item) → { {текст, значок, fn, вид?}, … } } / Slot.pop(id) ]]
+  Slot.push{ id, quick = fn(ref, item) → true, actions = fn(ref, item) → { {текст, значок, fn, вид?}, … }, stack = fn(id) → { … } } / Slot.pop(id)
+Меню: Slot.menu(ячейка), Slot.stackMenu(id, рамка), Slot.popup(рамка, описание, действия, добавка). Поиск: Slot.matches(предмет, текст). ]]
 local UserInput = game:GetService("UserInputService")
 local Ctl = require(script.Parent.Parent.Ctl)
 local Ui = require(script.Parent.Ui)
@@ -21,6 +22,7 @@ local Icon3d = require(S.Models.Icon3d)
 local Gems = require(S.Models.Gems)
 local Text = require(S.Game.Text)
 local Format = require(S.Core.Format)
+local Util = require(S.Core.Util)
 local Loc = Ctl.Loc
 local U, V2 = Ui.U, Ui.V2
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
@@ -180,47 +182,67 @@ function Slot.closeMenu()
 		menu = nil
 	end
 end
---- Подсказка с кнопками действий: левый щелчок или касание.
-function Slot.menu(api)
+--[[ Подсказка с кнопками рядом с элементом: слева описание (info(рамка)), справа действия { {текст, значок, fn, вид?}, … }.
+extra(рамка) — что добавить под кнопками. ]]
+function Slot.popup(frame, info, list, extra)
 	Slot.closeMenu()
-	local item, ref = api.item, api.ref
-	if not item then return end
 	if Ctl.Tip then Ctl.Tip.hide() end
 	local layer = Ui.screen("ItemMenu", 55)
 	menu = layer.Parent
 	local shade = Ui.press(layer, { s = U(1, 0, 1, 200), p = U(0, 0, 0, -100), sound = false }, Slot.closeMenu)
-	local f = Comp.panel(shade, { s = U(0, 512, 0, 0), auto = "y", active = true, corner = 7 })
+	local wide = if #list > 0 or extra then 512 else 340
+	local f = Comp.panel(shade, { s = U(0, wide, 0, 0), auto = "y", active = true, corner = 7 })
 	local max = Ui.size.Y - 16
 	local body = Ui.frame(f, { s = U(1, 0, 0, 0), auto = "y", list = "x", gap = 10, ay = "t", pad = 10, z = 4 })
-	local info: any = Comp.scroll(body, { s = U(0, 318, 0, 200), gap = 5, o = 1, pad = 0 })
-	Ctl.Tip.fill.item(info, item, { diff = ref == nil or string.sub(ref, 1, 6) ~= "equip/", detail = true, worn = ref ~= nil and string.sub(ref, 1, 6) == "equip/" })
+	local box: any = Comp.scroll(body, { s = U(0, 318, 0, 200), gap = 5, o = 1, pad = 0 })
+	info(box)
 	local acts: any = Ui.frame(body, { s = U(0, 164, 0, 0), auto = "y", list = "y", gap = 6, o = 2 })
+	for i, q in list do
+		Comp.button(acts, q[1], { s = U(1, 0, 0, 36), icon = q[2], kind = q[4], o = i, x = "l", size = 13, off = q[3] == nil }, function()
+			Slot.closeMenu()
+			q[3]()
+		end)
+	end
+	if extra then extra(acts) end
+	-- высота по содержимому, но не больше экрана; рядом с ячейкой
+	local function fit()
+		if not f.Parent or not frame.Parent then return end
+		local h = math.min(max - 24, math.max(box.AbsoluteCanvasSize.Y, acts.AbsoluteSize.Y) / Ui.scale + 2)
+		box.Size = U(0, 318, 0, h)
+		local p = (frame.AbsolutePosition - layer.AbsolutePosition) / Ui.scale
+		local w = frame.AbsoluteSize.X / Ui.scale
+		local x = if p.X + w + wide + 8 < Ui.size.X then p.X + w + 8 elseif p.X > wide + 14 then p.X - wide - 8 else (Ui.size.X - wide) / 2
+		f.Position = U(0, x, 0, 100 + math.clamp(p.Y - 40, 8, math.max(8, Ui.size.Y - h - 28)))
+	end
+	fit()
+	box:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(fit)
+	acts:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	Ui.pop(f, 0.96, 0.12)
+	if Ctl.Audio then Ctl.Audio.ui("item_take") end
+end
+--- Меню предмета: описание, сравнение и действия (свои добавляет контекст окна).
+function Slot.menu(api)
+	local item, ref = api.item, api.ref
+	if not item then return end
 	local list = {}
 	local function add(t: string, icon: string, fn, kind: string?) table.insert(list, { t, icon, fn, kind }) end
 	for i = #ctx, 1, -1 do
 		if ctx[i].actions then for _, q in ctx[i].actions(ref, item) or {} do table.insert(list, q) end end
 	end
-	if ref then
+	local worn = ref ~= nil and string.sub(ref, 1, 6) == "equip/"
+	if ref and Ctl.State.item(ref) == item then
 		local place = string.match(ref, "^%a+")
 		local jewel = Items.base(item).slot == "jewel"
 		if place == "inv" then
 			if jewel then add(L("Place in the tree", "Вставить в древо"), "tree", function() Ctl.Win.open("tree", { jewel = ref }) end, "gold")
-			else add(L("Equip", "Надеть"), "equip", function() Slot.equip(ref) end, "gold") end
-		elseif place == "equip" then add(L("Unequip", "Снять"), "bag", function() Slot.unequip(string.sub(ref, 7)) end) end
-		if place == "inv" or place == "equip" then
-			if not jewel then add(L("Sockets and craft", "Гнёзда и ремесло"), "anvil", function() Ctl.Win.open("craft", { ref = ref }) end) end
-		end
+			else add(L("Equip", "Надеть"), "equip", function() Slot.equip(ref) end, if #list == 0 then "gold" else nil) end
+		elseif worn then add(L("Unequip", "Снять"), "bag", function() Slot.unequip(string.sub(ref, 7)) end) end
+		if (place == "inv" or worn) and not jewel and not Ctl.Win.isOpen("craft") then add(L("Sockets, craft", "Гнёзда, ремесло"), "anvil", function() Ctl.Win.open("craft", { ref = ref }) end) end
 		add(if item.lk then L("Unlock", "Снять замок") else L("Lock", "На замок"), if item.lk then "unlock" else "lock", function() Slot.lock(ref) end)
 		if place == "inv" and not item.lk then add(L("Salvage", "Разобрать"), "salvage", function() Slot.salvage({ ref }) end, "red") end
 	end
-	for i, q in list do
-		Comp.button(acts, q[1], { s = U(1, 0, 0, 36), icon = q[2], kind = q[4], o = i, x = "l", pad = true, size = 13 }, function()
-			Slot.closeMenu()
-			q[3]()
-		end)
-	end
-	-- что даст разбор
-	if ref and string.sub(ref, 1, 4) == "inv/" and not item.lk then
+	Slot.popup(api.frame, function(box) Ctl.Tip.fill.item(box, item, { diff = not worn, detail = true, worn = worn }) end, list, if ref and string.sub(ref, 1, 4) == "inv/" and not item.lk then function(acts)
+		-- что даст разбор
 		Ui.text(acts, L("Salvage yields", "Разбор даст"), { size = 11, color = "faint", o = 90 })
 		local r = Ui.frame(acts, { s = U(1, 0, 0, 0), auto = "y", list = "x", gap = 4, wrap = true, o = 91 })
 		for i, q in Costs.scrap(item) do
@@ -228,22 +250,42 @@ function Slot.menu(api)
 			Slot.icon(c, q[1], { s = U(0, 22, 0, 22), o = 1 })
 			Ui.text(c, if q[4] < 1 then math.floor(q[4] * 100) .. "%" elseif q[2] == q[3] then "×" .. q[2] else q[2] .. "–" .. q[3], { size = 11, color = "dim", o = 2 })
 		end
+	end else nil)
+end
+--- Меню стопки: описание и что с ней можно сделать. Контекст окна добавляет свои действия через stack(id).
+function Slot.stackMenu(id: string, frame)
+	local list = {}
+	local function add(t: string, icon: string, fn, kind: string?) table.insert(list, { t, icon, fn, kind }) end
+	for i = #ctx, 1, -1 do
+		if ctx[i].stack then for _, q in ctx[i].stack(id) or {} do table.insert(list, q) end end
 	end
-	-- высота по содержимому, но не больше экрана; рядом с ячейкой
-	local function fit()
-		if not f.Parent then return end
-		local h = math.min(max - 24, math.max(info.AbsoluteCanvasSize.Y, acts.AbsoluteSize.Y) / Ui.scale + 2)
-		info.Size = U(0, 318, 0, h)
-		local p = (api.frame.AbsolutePosition - layer.AbsolutePosition) / Ui.scale
-		local w = api.frame.AbsoluteSize.X / Ui.scale
-		local x = if p.X + w + 520 < Ui.size.X then p.X + w + 8 elseif p.X > 526 then p.X - 520 else (Ui.size.X - 512) / 2
-		f.Position = U(0, x, 0, 100 + math.clamp(p.Y - 40, 8, math.max(8, Ui.size.Y - h - 28)))
+	local m = Data.materials[id]
+	local first = if #list == 0 then "gold" else nil
+	if m then
+		if m.act == "regret" or m.use and not m.use.skillxp then
+			local function go() task.spawn(function() if Ctl.ask("Inv.use", id) and Ctl.Audio then Ctl.Audio.ui("drink") end end) end
+			add(L("Use", "Применить"), "check", if m.use and m.use.respec then function() Comp.confirm(Loc.t(m.name), L("All tree nodes and attributes will be returned as points.", "Все узлы древа и атрибуты вернутся очками."), { yes = L("Reset", "Сбросить") }, go) end else go, first)
+		elseif m.use and m.use.skillxp then add(L("Choose a skill", "Выбрать навык"), "skills", function() Ctl.Win.open("skills", { book = id }) end, first)
+		elseif m.act then add(L("Use on an item", "К предмету"), "anvil", function() Ctl.Win.open("craft", { orb = id }) end, first) end
+	elseif Items.parseGem(id) then
+		add(L("Set into an item", "Вставить в вещь"), "socket_gem", function() Ctl.Win.open("craft", { tab = "gems", gem = id }) end, first)
+	elseif Items.parseRune(id) then
+		add(L("Put into a skill", "Вложить в навык"), "skills", function() Ctl.Win.open("skills", { rune = id }) end, first)
 	end
-	fit()
-	info:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(fit)
-	acts:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	Ui.pop(f, 0.96, 0.12)
-	if Ctl.Audio then Ctl.Audio.ui("item_take") end
+	Slot.popup(frame, function(box) Ctl.Tip.fill.stack(box, id) end, list)
+end
+--- Подходит ли предмет под строку поиска (имя, вид, свойства, редкость).
+local words = setmetatable({}, { __mode = "k" })
+function Slot.matches(item, text: string): boolean
+	local q = words[item]
+	if not q or q[1] ~= Loc.lang then
+		local t = { Loc.t(Data.Balance.RARITY[item.r].name) }
+		for _, e in Text.item(item, {}) do if e.t then table.insert(t, e.t) end end
+		q = { Loc.lang, Util.lower(table.concat(t, " ")) }
+		words[item] = q
+	end
+	for w in string.gmatch(Util.lower(text), "%S+") do if not string.find(q[2], w, 1, true) then return false end end
+	return true
 end
 
 ---------------------------------------------------------------- перенос мышью или пальцем

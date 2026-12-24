@@ -253,6 +253,7 @@ function Hero.allow(h, dist: number) h.budget = (h.budget or 0) + dist end
 --- Ставит героя в точку текущего пространства.
 function Hero.place(h, x: number, z: number, yaw: number?)
 	local sp = h.space
+	if sp.kind == "world" then Svc.Ground.need(x, z, 90) end -- земля под ногами должна быть раньше героя
 	local y = sp:height(x, z)
 	h.x, h.y, h.z = x, y, z
 	sp:move(h, x, z)
@@ -281,6 +282,7 @@ function Hero.move(h, space, x: number, z: number, yaw: number?)
 		if m.space ~= space then Svc.Mobs.remove(m) end
 	end
 	if space.kind == "world" then
+		Svc.Ground.need(x, z, 230)
 		for _ = 1, 9 do if not Svc.Space.warm(space, x, z) then break end end
 		task.spawn(function() pcall(function() h.player:RequestStreamAroundAsync(Vector3.new(x, h.y, z), 4) end) end)
 	end

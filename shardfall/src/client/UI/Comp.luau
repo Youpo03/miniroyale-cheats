@@ -114,24 +114,25 @@ function Comp.lively(b, bg)
 	return glow
 end
 --[[ Кнопка. o.kind gold|slate|red|green|blue|ghost · o.icon · o.size размер текста · o.key подпись клавиши · o.off выключена.
-Без o.s ширина по тексту, высота 34. Текст меняется через Comp.label(кнопка, "…"). ]]
+Без o.s ширина по тексту, высота 34 (o.h). o.x = "l" — содержимое слева. Текст меняется через Comp.label(кнопка, "…"). ]]
 function Comp.button(parent, t: string?, o, fn)
 	o = o or {}
 	local k = KIND[o.kind or "slate"]
+	local side = if not o.s and t and t ~= "" then 14 elseif o.x == "l" then 11 else 0
 	local b = Ui.press(parent, merge(o, { s = U(0, 0, 0, o.h or 34), auto = if o.s then nil else "x" }), fn)
 	local bg = Ui.frame(b, { name = "Bg", s = U(1, 0, 1, 0), bg = if k.bg then "ffffff" else nil, corner = Theme.corner, z = 0 })
 	if k.bg then
 		Ui.grad(bg, k.bg, 90)
 		Ui.stroke(bg, k.stroke, 1, 0.35)
 	end
-	local row = Ui.frame(b, { name = "Row", s = if o.s then U(1, 0, 1, 0) else U(0, 0, 1, 0), auto = if o.s then nil else "x", list = "x", gap = 7, ax = o.x or "c", pad = { o.pad and 0 or (if t and t ~= "" then 14 else 0), 0 }, z = 2 })
+	local row = Ui.frame(b, { name = "Row", s = if o.s then U(1, 0, 1, 0) else U(0, 0, 1, 0), auto = if o.s then nil else "x", list = "x", gap = 7, ax = o.x or "c", pad = { side, 0 }, z = 2 })
 	if o.icon then Comp.icon(row, o.icon, { size = o.isize or 18, color = o.icolor or k.text, o = 1 }) end
 	if t and t ~= "" then
 		local tx = Ui.text(row, t, { name = "Label", size = o.size or 14, font = o.font or k.font, color = o.color or k.text, o = 2, rich = o.rich })
 		if o.s then
 			-- длинный текст в кнопке заданной ширины сжимается, а не вылезает
 			tx.AutomaticSize = Enum.AutomaticSize.X
-			Ui.new("UISizeConstraint", tx, nil, { MaxSize = V2(math.max(20, (o.s.X.Offset > 0 and o.s.X.Offset or 400) - (if o.icon then 40 else 16)), 100) })
+			Ui.add(tx, "UISizeConstraint", { MaxSize = V2(math.max(20, (o.s.X.Offset > 0 and o.s.X.Offset or 400) - (if o.icon then 40 else 16)), 100) })
 			tx.TextTruncate = Enum.TextTruncate.AtEnd
 		end
 	end

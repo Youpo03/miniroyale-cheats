@@ -7,8 +7,8 @@ local root = script.Parent
 
 -- порядок важен только для init; step() вызывается в этом же порядке каждый кадр
 local ORDER = {
-	{ "Controllers", { "State", "Input", "Audio", "Cam", "Avatars", "Hero", "Skill", "Entities", "Drops", "Vfx", "Floaters", "World", "Dungeon", "Flow" } },
-	{ "UI", { "Theme", "Ui", "Icons", "Comp", "Tip", "Slot", "Toast", "Win", "Hud", "Touch", "Map", "Guide" } },
+	{ "Controllers", { "State", "Input", "Audio", "Cam", "Avatars", "Hero", "Skill", "Entities", "Plates", "Drops", "Vfx", "Floaters", "Interact", "World", "Dungeon", "Flow" } },
+	{ "UI", { "Theme", "Ui", "Icons", "Comp", "Tip", "Slot", "Doll", "Stats", "Pack", "Toast", "Win", "Hud", "Touch", "Map", "Guide" } },
 }
 local mods = {}
 for _, g in ORDER do

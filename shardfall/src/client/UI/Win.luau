@@ -73,7 +73,7 @@ local function drawStrip()
 		for i, q in Win.NAV do
 			if not Win.defs[q[1]] then continue end
 			local b = Ui.press(f, { name = q[1], s = if compact then U(1, 0, 0, 40) else U(0, 0, 1, 0), auto = if compact then nil else "x", o = i, sound = "tab", max = V2(200, 60) }, function() Win.open(q[1]) end)
-			if compact then Ui.new("UIFlexItem", b, nil, { FlexMode = Enum.UIFlexMode.Shrink }) end
+			if compact then Ui.add(b, "UIFlexItem", { FlexMode = Enum.UIFlexMode.Shrink }) end
 			local bg = Ui.frame(b, { name = "Bg", s = U(1, 0, 1, 0), bg = "ffffff", tr = 1, corner = 6, z = 0 })
 			Ui.grad(bg, { "e8bf78", "8a6434" }, 90)
 			local row = Ui.frame(b, { name = "Row", s = if compact then U(1, 0, 1, 0) else U(0, 0, 1, 0), auto = if compact then nil else "x", list = "x", gap = 7, ax = "c", pad = if compact then nil else { 11, 0 }, z = 2 })
@@ -224,7 +224,7 @@ local function pickTop()
 end
 local function drop(w)
 	Win.live[w.id] = nil
-	if w.trove then w.trove:destroy() end
+	if w.trove then w.trove:clean() end
 	if w.frame then w.frame:Destroy() end
 end
 function Win.def(def)

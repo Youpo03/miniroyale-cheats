@@ -36,6 +36,7 @@ rojo sourcemap default.project.json -o $S/sourcemap.json; $S/tools/luau-lsp anal
 - `M.makeRig(имя)` — тело R15, `M.solve(model)`, `M.exportScene(root, opts)`, `M.toNative` (в экземпляры Lune для записи rbxm), `M.loadModel(path, parent)`.
 - Имитация строгая: неизвестное свойство, неверный тип, дыра в сетевом массиве — ошибка. Если чего-то из реального API не хватает — добавь туда аккуратно, как в Roblox.
 `tests/lib.luau`: `T.start()`, `T.join(имя, id, класс) → Player{p, h, ev, call, must, no, send, tp}`, `T.srv(f)`, `T.req(module)`, `T.run(сек)`, `T.wait(f, сек)`, `T.ok(условие, текст, подробность)`, `T.finish(имя)`.
+**Игрок с настоящим клиентом**: `local c = T.client("Имя", id, "mage", {lvl=40, x=, z=})` → `c.Ctl` (таблица клиента), `c.h` (герой на сервере), `c:run(function() … end)` — выполнить от имени клиента, `c:open("bag", arg)` — открыть окно, `c:admin("item")` — команда администратора (`level gold bag item unique set tp wp dungeon abyss trial win boss rift eclipse spawn god heal kill quest skills pet points unlock`). `M.setViewport(812, 375)` — сменить экран. Образец — `tests/client.luau` (весь клиент запускается за ~6 с).
 
 ## Общие модули (`ReplicatedStorage.Shared`)
 - `Core/Loc`: `t(строка|{en,ru})`, `f(ключ, …)`, `plural(n, "очко", "очка", "очков")`, `lang`, `changed`. `Core/Format`: `int`, `short` (12.3K), `num(x, знаков)`, `time(сек)`. `Core/Util`: `copy get set lower hex lerp damp round yawOf dirOf angleDiff`. `Core/Signal`, `Core/Trove`, `Core/Rng`.

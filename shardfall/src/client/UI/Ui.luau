@@ -40,6 +40,8 @@ local function sub(parent, class: string, props)
 	i.Parent = parent
 	return i
 end
+--- Добавить вспомогательный объект (UISizeConstraint, UIFlexItem …): Ui.add(parent, "UIFlexItem", {FlexMode = …})
+Ui.add = sub
 function Ui.corner(inst, r: number?) return sub(inst, "UICorner", { CornerRadius = UDim.new(0, r or Theme.corner) }) end
 function Ui.stroke(inst, c, t: number?, tr: number?)
 	return sub(inst, "UIStroke", { Color = color(c or "line"), Thickness = t or 1, Transparency = tr or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round })

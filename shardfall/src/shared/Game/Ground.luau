@@ -20,7 +20,7 @@ local CX, CZ = SX // 32, SZ // 32 -- участков по сторонам
 local RING = 7 -- участков моря за краем карты
 local THICK = 14 -- порода под самой низкой точкой участка
 local WATER = SEA - 0.4 -- желаемый уровень воды
-local floor, min, max, sqrt, abs, clamp = math.floor, math.min, math.max, math.sqrt, math.abs, math.clamp
+local floor, min, max, sqrt, abs, clamp, noise = math.floor, math.min, math.max, math.sqrt, math.abs, math.clamp, math.noise
 local rf, wf, u8 = buffer.readf32, buffer.writef32, buffer.readu8
 local AIR = Enum.Material.Air
 
@@ -212,6 +212,9 @@ local TOP, BOT, THR = table.create(256, 0), table.create(256, 0), table.create(2
 local M1, M2, WET = table.create(256), table.create(256), table.create(256, false)
 local GX, GZ = Data.places.hearth.x, Data.places.hearth.z
 
+-- Рваный низ материка: виден с летающих островов у обрыва.
+local function ragged(x: number, z: number): number return noise(x / 31, z / 31, 3.3) * 22 + noise(x / 9, z / 9, 6.1) * 9 - 6 end
+
 -- Море за краем: есть, если у ближайшего края карты вода.
 local function seaBeyond(cx: number, cz: number): boolean
 	for s = 0, 2 do
@@ -292,10 +295,15 @@ local function buildLand(cx: number, cz: number)
 				TOP[k + 1] = t - lift
 				-- верхний материал тем толще, чем круче склон: иначе на откосе проступят пятна основы
 				THR[k + 1] = t - lift - 3.6 - min(slope, 1.6) * 5
-				local bt = if deep then rf(b.bot, k * 4) else -1e8
+				local on = b.isle ~= nil and u8(b.isle, k) == 1
+				local bt = -1e8
+				if deep then
+					bt = rf(b.bot, k * 4)
+					if not on then bt = min(bt + ragged(x0 + 2 + i * 4, z0 + 2 + j * 4), t - 6) end
+				end
 				BOT[k + 1] = bt
 				under = min(under, bt)
-				WET[k + 1] = t < SEA + 3 and not (b.isle and u8(b.isle, k) == 1)
+				WET[k + 1] = t < SEA + 3 and not on
 			end
 		end
 	end
@@ -466,12 +474,12 @@ function Ground.step(stop: number): boolean
 	table.clear(rows)
 	return true
 end
---[[ Строит весь мир, уступая кадр каждые budgetMs миллисекунд: сначала вокруг точек near() → { {x, z} }, затем от города к краям.
+--[[ Строит весь мир, уступая кадр каждые budget миллисекунд (число или функция): сначала вокруг точек near() → { {x, z} }, затем от города к краям.
 report(доля) вызывается раз в кадр. Возвращает true, когда всё готово. ]]
-function Ground.run(budgetMs: number, near: (() -> { any })?, report: ((number) -> ())?): boolean
+function Ground.run(budget: number | (() -> number), near: (() -> { any })?, report: ((number) -> ())?): boolean
 	local id = run
 	while true do
-		local stop = os.clock() + budgetMs / 1000
+		local stop = os.clock() + (if type(budget) == "function" then budget() else budget) / 1000
 		if near then
 			for _, p in near() do
 				if os.clock() >= stop then break end

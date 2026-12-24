@@ -48,63 +48,7 @@ M.exec(M.server, function()
 		ok(Tree.canDrop(taken, c.id, path[#path]), "можно убрать конец")
 	end
 	-- средний герой на уровне: автоматический сбор
-	local function hero(class, lvl, quality)
-		local r = Rng.new(class .. lvl)
-		local cd = D.classes[class]
-		local char = { class = class, lvl = lvl, attr = table.clone(cd.attr), passive = {}, equip = {}, skills = {}, jewels = {} }
-		for k, v in cd.perLvl do char.attr[k] += v * (lvl - 1) end
-		local best = "str" for k, v in cd.attr do if v > cd.attr[best] then best = k end end
-		char.attr[best] += math.floor((lvl - 1) * 2)
-		char.attr.vit += (lvl - 1)
-		-- снаряжение: лучшее из нескольких вещей каждой ячейки
-		for _, slot in D.EQUIP_SLOTS do
-			local want = if slot == "ring1" or slot == "ring2" then "ring" else slot
-			local bs = -1
-			local tries = 4 + math.floor(quality * 6)
-			for _ = 1, tries do
-				local kind = nil
-				if slot == "main" then kind = D.bases[cd.gear.main].kind elseif slot == "off" then kind = cd.gear.off and D.bases[cd.gear.off].kind if not kind then break end end
-				local it = Items.make(r, { il = math.max(1, lvl - r:int(0, 3)), r = Items.rollRarity(r, lvl, 0, 1 + quality * 3), want = kind or want, class = class })
-				if it then
-					local sc = Items.score(it)
-					if sc > bs then bs = sc char.equip[slot] = it end
-				end
-			end
-			local it = char.equip[slot]
-			if it then
-				it.up = math.min(10, lvl // 9)
-				if it.s then for i = 1, #it.s do it.s[i] = Items.gemId(r:pick(D.list.gems).id, math.clamp(1 + lvl // 16, 1, 6)) end end
-			end
-		end
-		-- древо: ближайшие звёзды, подходящие классу (жадно)
-		local pts = lvl - 1 + math.floor(lvl * 0.26)
-		local WANT = { warrior = { "life", "attack", "phys", "melee", "armour", "w_axe", "w_2h" }, paladin = { "life", "fire", "armour", "block", "attack", "melee" }, mage = { "spell", "fire", "cspd", "mana", "elem", "crit" }, assassin = { "crit", "attack", "void", "poison", "w_dagger", "aspd" }, ranger = { "proj", "attack", "w_bow", "aspd", "crit", "evasion" }, blademaster = { "attack", "crit", "w_sword", "aspd", "melee" }, wanderer = { "dmg", "life", "elem", "attack" } }
-		local function val(n)
-			local v = 0
-			for _, m in n.mods do for _, w in WANT[class] do if string.find(m[1], w, 1, true) then v += m[2] * (if string.find(m[1], "_more") then 3 else 1) end end end
-			return v
-		end
-		while pts > 0 do
-			local bestP, bv
-			for _, n in Tree.list do
-				if n.kind == "notable" and not char.passive[n.id] then
-					local d = (n.x - Tree.nodes[Tree.starts[class]].x) ^ 2 + (n.y - Tree.nodes[Tree.starts[class]].y) ^ 2
-					if d < 700 ^ 2 or lvl > 60 then
-						local p = Tree.path(char.passive, class, n.id)
-						if p and #p <= pts then
-							local v = 0
-							for _, id in p do v += val(Tree.nodes[id]) end
-							v /= #p
-							if not bv or v > bv then bestP, bv = p, v end
-						end
-					end
-				end
-			end
-			if not bestP then break end
-			for _, id in bestP do char.passive[id] = true pts -= 1 end
-		end
-		return char
-	end
+	local hero = require("./hero")(D, Items, Tree, Sheet, SC, Rng)
 	local MAIN = { warrior = "cleave", paladin = "holy_strike", mage = "fireball", assassin = "viper_strike", ranger = "power_shot", blademaster = "flurry", wanderer = "shard_burst" }
 	print(string.format("%-12s %4s %8s %8s %8s %6s %6s %6s %6s", "класс", "ур", "жизнь", "ур/с", "моб хп", "TTK", "ударов", "атрсилы", "крит"))
 	for _, lvl in { 1, 5, 10, 20, 30, 45, 60, 80, 100 } do

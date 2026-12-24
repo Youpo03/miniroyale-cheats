@@ -311,8 +311,11 @@ local function coerce(self, k, info, v)
 	return v
 end
 
-local function markDirty(self)
-	if self._i.anc.GuiBase2d or self._i.anc.UIBase then M.guiDirty = true end
+local function markDirty(self, k)
+	if self._i.anc.GuiBase2d or self._i.anc.UIBase then
+		M.guiDirty = true
+		if M.layout then M.layout.dirty(self, k) end
+	end
 end
 
 local function rawChild(self, name)
@@ -368,7 +371,7 @@ InstMT.__newindex = function(self, k, v)
 		local old = self._p[k]
 		if old == nil then old = defaultOf(self._c, k, p) end
 		if nv == nil then self._p[k] = NONE else self._p[k] = nv end
-		if old ~= nv then markDirty(self) fireProp(self, k) end
+		if old ~= nv then markDirty(self, k) fireProp(self, k) end
 		return
 	end
 	if i.callbacks[k] then self._cb[k] = v self._cbx = current return end
@@ -447,7 +450,14 @@ function setParent(self, v)
 		rawset(self, "_ix", #v._ch)
 		if v._idx and v._idx[self._n] == nil then v._idx[self._n] = self end
 	end
-	M.guiDirty = M.guiDirty or self._i.anc.GuiBase2d or self._i.anc.UIBase
+	local anc = self._i.anc
+	if anc.GuiBase2d or anc.UIBase or anc.Folder then
+		M.guiDirty = true
+		if M.layout then
+			if old then M.layout.dirty(old, "_ch") end
+			if v then M.layout.dirty(v, "_ch") end
+		end
+	end
 	local nowIn = v and inGame(v)
 	if old then fire(old._sig.ChildRemoved, nil, self) end
 	if v then fire(v._sig.ChildAdded, nil, self) end
@@ -485,6 +495,7 @@ Setters.Name = function(self, _, v)
 	v = tostring(v)
 	if self._par then self._par._idx = nil end
 	rawset(self, "_n", v)
+	if M.layout and self._i.anc.GuiObject then M.layout.dirty(self, "Name") end
 	fireProp(self, "Name")
 	return true
 end
@@ -551,7 +562,7 @@ Setters.Font = function(self, i, v)
 		local ok, f = pcall(roblox.Font.fromEnum, v)
 		if ok then self._p.FontFace = f end
 		self._p.Font = v
-		markDirty(self)
+		markDirty(self, "FontFace")
 		return true
 	end
 	return false
@@ -624,6 +635,7 @@ function I:Clone()
 		if o._p.Archivable == false then return nil end
 		local n = newRaw(o._c)
 		rawset(n, "_n", o._n)
+		if o._src then rawset(n, "_src", o._src) end
 		for k, v in o._p do n._p[k] = v end
 		for k, v in o._attr do n._attr[k] = v end
 		for k in o._tags do n._tags[k] = true end
@@ -898,20 +910,27 @@ local function voxWrite(self, region, res, mats, occ, liq)
 		return if noWater or not b then a elseif a then math.max(a, b) else b
 	end) end
 	local air, water, n = Enum.Material.Air, Enum.Material.Water, 0
+	local lift = M.terrainLift or 0
+	local bx, bz = math.round(lo.X / 4) + 4095, math.round(lo.Z / 4) + 4095
 	for i = 1, sx do
-		for k = 1, sz do
-			local t, w
-			for j = 1, sy do
-				local m, o = mats[i][j][k], occ[i][j][k]
-				local q = if liq then liq[i][j][k] elseif m == water then o else 0
-				assert(o >= 0 and o <= 1 and q >= 0 and q <= 1, "occupancy вне 0..1")
-				local y = lo.Y + (j - 1) * 4 + (M.terrainLift or 0)
-				if m ~= air and m ~= water and o > 0 then t = y + curve(o) * 4 n += 1 elseif q > 0 then n += 1 end
-				if q > 0 then w = y + curve(q) * 4 end
+		local t, w = table.create(sz, false), table.create(sz, false)
+		local mi, oi, li = mats[i], occ[i], liq and liq[i]
+		for j = 1, sy do
+			local mj, oj, lj = mi[j], oi[j], li and li[j]
+			local y = lo.Y + (j - 1) * 4 + lift
+			for k = 1, sz do
+				local m, o = mj[k], oj[k]
+				local q = if lj then lj[k] elseif m == water then o else 0
+				if not (o >= 0 and o <= 1 and q >= 0 and q <= 1) then error("occupancy вне 0..1") end
+				if o > 0 and m ~= air and m ~= water then
+					t[k] = y + (if o == 1 then 4 else curve(o) * 4)
+					n += 1
+				elseif q > 0 then n += 1 end
+				if q > 0 then w[k] = y + (if q == 1 then 4 else curve(q) * 4) end
 			end
-			local key = (math.round(lo.X / 4) + i - 1 + 4096) * 8192 + math.round(lo.Z / 4) + k - 1 + 4096
-			top[key], wat[key] = t, w
 		end
+		local base = (bx + i) * 8192 + bz
+		for k = 1, sz do top[base + k], wat[base + k] = t[k] or nil, w[k] or nil end
 	end
 	rawset(self, "_vcount", (self._vcount or 0) + n)
 	if M.onVoxels then M.onVoxels(region, mats, occ, liq) end
@@ -1143,9 +1162,9 @@ Methods.RunService = Rs
 function Rs:IsServer() return not (current and current.player) end
 function Rs:IsClient() return current ~= nil and current.player ~= nil end
 function Rs:IsStudio() return M.studio ~= false end
-function Rs:IsRunning() return true end
+function Rs:IsRunning() return not M.edit end -- M.edit — режим правки Studio
 function Rs:IsRunMode() return false end
-function Rs:IsEdit() return false end
+function Rs:IsEdit() return M.edit == true end
 local binds = {}
 function Rs:BindToRenderStep(n, prio, f) assert(type(prio) == "number") table.insert(binds, { n = n, p = prio, f = f, x = current }) table.sort(binds, function(a, b) return a.p < b.p end) end
 function Rs:UnbindFromRenderStep(n) for i = #binds, 1, -1 do if binds[i].n == n and binds[i].x == current then table.remove(binds, i) end end end
@@ -1306,7 +1325,18 @@ Methods.AssetService = {
 	CreateEditableImage = function(_, o) if M.noEditable then error("EditableImage недоступен") end local e = newRaw("EditableImage") rawset(e, "_size", o and o.Size or Vector2.new(512, 512)) return e end,
 	CreateMeshPartAsync = function() return Instance.new("MeshPart") end,
 }
-Methods.EditableImage = { WritePixelsBuffer = function(self, pos, size, buf) assert(buffer.len(buf) == size.X * size.Y * 4, "WritePixelsBuffer: размер буфера") rawset(self, "_px", buf) end, Destroy = function() end, DrawImage = function() end, DrawRectangle = function() end, DrawCircle = function() end, DrawLine = function() end }
+Methods.EditableImage = {
+	-- _px — все пиксели картинки (RGBA построчно), частичная запись копируется в своё место
+	WritePixelsBuffer = function(self, pos, size, buf)
+		assert(buffer.len(buf) == size.X * size.Y * 4, "WritePixelsBuffer: размер буфера")
+		local w, h = self._size.X, self._size.Y
+		assert(pos.X >= 0 and pos.Y >= 0 and pos.X + size.X <= w and pos.Y + size.Y <= h, "WritePixelsBuffer: область вне картинки")
+		local px = self._px
+		if not px then px = buffer.create(w * h * 4) rawset(self, "_px", px) end
+		for y = 0, size.Y - 1 do buffer.copy(px, ((pos.Y + y) * w + pos.X) * 4, buf, y * size.X * 4, size.X * 4) end
+		rawset(self, "_rev", (self._rev or 0) + 1)
+	end,
+	Destroy = function() end, DrawImage = function() end, DrawRectangle = function() end, DrawCircle = function() end, DrawLine = function() end }
 local TxF = {}
 TxF.__index = TxF
 function TxF:GetNonChatStringForBroadcastAsync() return self.s end
@@ -1420,6 +1450,8 @@ M.Random = Random
 local function rparams(t) return { new = function() return setmetatable({ FilterDescendantsInstances = {}, FilterType = Enum.RaycastFilterType.Exclude, IgnoreWater = false, RespectCanCollide = false, CollisionGroup = "Default", BruteForceAllSlow = false, MaxParts = 0, AddToFilter = function(self, x) if isInst(x) then table.insert(self.FilterDescendantsInstances, x) else for _, y in x do table.insert(self.FilterDescendantsInstances, y) end end end }, { __t = t }) end } end
 local DateTime = { now = function() return { UnixTimestamp = math.floor(M.epoch + M.now), UnixTimestampMillis = (M.epoch + M.now) * 1000, ToUniversalTime = function() return os.date("!*t", math.floor(M.epoch + M.now)) end, FormatUniversalTime = function() return "" end } end, fromUnixTimestamp = function(t) return { UnixTimestamp = t, ToUniversalTime = function() return os.date("!*t", math.floor(t)) end } end }
 
+local P2 = { __t = "Path2DControlPoint", __eq = function(a, b) return a.Position == b.Position and a.LeftTangent == b.LeftTangent and a.RightTangent == b.RightTangent end }
+local Path2DControlPoint = { new = function(p, l, r) return setmetatable({ Position = p or UDim2.new(), LeftTangent = l or UDim2.new(), RightTangent = r or UDim2.new() }, P2) end }
 local function makeEnv(ctx)
 	local env = {
 		game = game, Game = game, workspace = svc("Workspace"), Workspace = svc("Workspace"), Instance = Instance, Enum = Enum,
@@ -1427,7 +1459,7 @@ local function makeEnv(ctx)
 		NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 		Rect = roblox.Rect, Ray = roblox.Ray, Region3 = roblox.Region3, PhysicalProperties = roblox.PhysicalProperties, Font = roblox.Font, Faces = roblox.Faces, Axes = roblox.Axes,
 		Vector3int16 = roblox.Vector3int16, Region3int16 = roblox.Region3int16, Vector2int16 = roblox.Vector2int16, Content = { fromObject = function(o) return { _obj = o } end, fromUri = roblox.Content and roblox.Content.fromUri, fromAssetId = roblox.Content and roblox.Content.fromAssetId, none = roblox.Content and roblox.Content.none },
-		TweenInfo = TweenInfo, RaycastParams = rparams("RaycastParams"), OverlapParams = rparams("OverlapParams"), Random = Random, DateTime = DateTime,
+		Path2DControlPoint = Path2DControlPoint, TweenInfo = TweenInfo, RaycastParams = rparams("RaycastParams"), OverlapParams = rparams("OverlapParams"), Random = Random, DateTime = DateTime,
 		task = task, wait = function() error("wait() устарел — используй task.wait()", 2) end, spawn = function() error("spawn() устарел", 2) end, delay = function() error("delay() устарел", 2) end,
 		typeof = rtype, type = function(v) if isInst(v) then return "userdata" end return type(v) end, tick = function() return M.epoch + M.now end, time = function() return M.now end, elapsedTime = function() return M.now end,
 		print = function(...) if not M.quiet then print(`[{ctx.name}]`, ...) end end,
@@ -1506,6 +1538,20 @@ function M.loadChunk(src, name, ctx)
 end
 
 ---------------------------------------------------------------- загрузка проекта Rojo
+-- что переносить из родного экземпляра: TextureContent и подобные — второе лицо TextureID, их значение пришло бы устаревшим после смены TextureID
+local carry = {}
+local function carried(cls, props)
+	local list = carry[cls]
+	if list then return list end
+	list = {}
+	for k, p in props do
+		local twin = p[2] == "Content" and string.match(k, "^(.+)Content$")
+		if k ~= "Parent" and k ~= "Name" and k ~= "ClassName" and not string.find(p[3], "d", 1, true) and not (twin and (props[twin] or props[twin .. "Id"] or props[twin .. "ID"])) then table.insert(list, { k, p }) end
+	end
+	carry[cls] = list
+	return list
+end
+local function readProp(n, k) return n[k] end
 local function convert(nat) -- native Lune Instance -> имитация
 	local map = {}
 	local refs = {}
@@ -1515,14 +1561,15 @@ local function convert(nat) -- native Lune Instance -> имитация
 		local o = newRaw(cls)
 		rawset(o, "_n", n.Name)
 		map[n] = o
-		for k, p in o._i.props do
-			if k ~= "Parent" and k ~= "Name" and k ~= "ClassName" and not string.find(p[3], "d", 1, true) then
-				local ok, v = pcall(function() return n[k] end)
-				if ok and v ~= nil then
-					if p[1] == "C" then table.insert(refs, { o, k, v })
-					elseif typeof(v) == "Content" then o._p[k] = v
-					elseif v ~= defaultOf(cls, k, p) or k == "Size" or k == "CFrame" then o._p[k] = v end
-				end
+		for _, e in carried(cls, o._i.props) do
+			if e.no then continue end
+			local k, p = e[1], e[2]
+			local ok, v = pcall(readProp, n, k)
+			if not ok then e.no = true -- Lune не знает такого свойства у класса: больше не спрашиваем
+			elseif v ~= nil then
+				if p[1] == "C" then table.insert(refs, { o, k, v })
+				elseif typeof(v) == "Content" then o._p[k] = v
+				elseif v ~= defaultOf(cls, k, p) or k == "Size" or k == "CFrame" then o._p[k] = v end
 			end
 		end
 		if o._i.anc.BasePart and not o._p.CFrame then o._p.CFrame = CFrame.new() end
@@ -1714,6 +1761,7 @@ function M.step(dt)
 	fire(rs._sig.Stepped, nil, M.now, dt)
 	fire(rs._sig.PostSimulation, nil, dt)
 	stepTweens()
+	M.layout.flush()
 	fire(rs._sig.Heartbeat, nil, dt)
 	runDeferred()
 end
@@ -1732,20 +1780,7 @@ function M.key(ctx, key, down)
 	fire(down and uis._sig.InputBegan or uis._sig.InputEnded, function(x) return x == ctx end, io, false)
 	for name, a in ctx.actions or {} do for _, kk in a.keys do if kk == k then spawnIn(ctx, a.f, name, io._p.UserInputState, io) end end end
 end
-function M.mouse(ctx, button, down, processed)
-	ctx.keys[button] = down or nil
-	local io = newRaw("InputObject")
-	io._p.UserInputType = Enum.UserInputType[button]
-	io._p.UserInputState = down and Enum.UserInputState.Begin or Enum.UserInputState.End
-	io._p.Position = Vector3.new(ctx.mouse.X, ctx.mouse.Y, 0)
-	local uis = svc("UserInputService")
-	fire(down and uis._sig.InputBegan or uis._sig.InputEnded, function(x) return x == ctx end, io, processed or false)
-end
-function M.click(btn) -- нажатие кнопки GUI
-	assert(isInst(btn) and btn._i.anc.GuiButton, "click: не кнопка")
-	fire(btn._sig.MouseButton1Click, nil)
-	fire(btn._sig.Activated, nil, newRaw("InputObject"), 1)
-end
+-- M.mouse, M.click, M.drag, M.type — в layout.luau
 
 ---------------------------------------------------------------- экспорт
 --- имитация -> родной экземпляр Lune (для записи .rbxm)
@@ -1845,4 +1880,5 @@ function M.exportScene(root, opts)
 	return { parts = parts, lights = lights, particles = particles }
 end
 
+M.layout = require("./layout")(M, { Getters = Getters, Setters = Setters, Methods = Methods, methodCache = methodCache, classInfo = classInfo, defaultOf = function(c, k, p) return defaultOf(c, k, p) end, fireProp = fireProp, svc = svc, current = function() return current end })
 return M

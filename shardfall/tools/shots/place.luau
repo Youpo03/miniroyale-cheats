@@ -18,7 +18,7 @@ return function(env)
 	for cx = math.floor((p.x - r + W.SX) / 64), math.floor((p.x + r + W.SX) / 64) do for cz = math.floor((p.z - r + W.SZ) / 64), math.floor((p.z + r + W.SZ) / 64) do
 		if cx >= 0 and cz >= 0 and cx < W.SX // 32 and cz < W.SZ // 32 then for i, f in W.scatter(cx, cz) do Flora.put(root, f.k, CFrame.new(f.x, f.y - 0.2, f.z) * CFrame.Angles(0, f.yaw, 0), f.s, i) fl += 1 end end
 	end end
-	local COL = { Grass = "6a9a48", LeafyGrass = "6f8a4a", Ground = "8a6a48", Rock = "8a8880", Mud = "5e5238", Asphalt = "57663e", Sand = "dcbc84", Sandstone = "c88a50", Snow = "e4eef6", Glacier = "a8cce0", Ice = "b8dcf0", Slate = "6a6a70", Basalt = "3a3230", CrackedLava = "a04020", Limestone = "c0b8c8", Cobblestone = "9a9286", Pavement = "a09888", Salt = "e8e4dc", Concrete = "908a80", WoodPlanks = "7a5a38", Brick = "9a6a50" }
+	local COL = env.req("Game/Ground").colors -- те же краски, что у настоящего рельефа
 	local step = if r > 160 then 4 else 3
 	local m = math.floor(r * 2 / step)
 	local T = { x0 = p.x - r, z0 = p.z - r, step = step, nx = m, nz = m, h = {}, c = {}, sea = if p.region == "isles" then nil else W.SEA - 0.4, water = if p.region == "swamp" then "#4a5a3a" else "#3a7a8a" }

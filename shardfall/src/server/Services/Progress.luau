@@ -124,7 +124,7 @@ function Progress.init()
 		if not p then return false, "err_loading" end
 		if not Progress.SETTINGS[key] then return false, "err_args" end
 		local kind = Progress.SETTINGS[key]
-		if value ~= nil and type(value) ~= kind or type(value) == "string" and #value > 40 or type(value) == "number" and value ~= value then return false, "err_args" end
+		if value ~= nil and type(value) ~= kind or type(value) == "string" and #value > 400 or type(value) == "number" and value ~= value then return false, "err_args" end
 		p:set("acc/settings/" .. key, value)
 		if key == "hideHelm" or key == "hideCloak" then
 			local h = Svc.Hero.of[player]

@@ -5,7 +5,7 @@ local folder = script.Parent.Services
 
 local ORDER = {
 	"Clock", "Profile", "Space", "Relay", "Combat", "Hero", "Skills", "Mobs", "Loot", "Progress", "Quest", "Inv", "Craft", "Shop", "Grow",
-	"Pet", "Party", "Guild", "Trade", "Dungeon", "World", "Board", "Admin", "Session",
+	"Pet", "Party", "Guild", "Trade", "Dungeon", "Ground", "World", "Board", "Admin", "Session",
 }
 for _, name in ORDER do
 	local m = folder:FindFirstChild(name)

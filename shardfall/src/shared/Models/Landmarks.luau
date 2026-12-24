@@ -1,6 +1,7 @@
 --!nonstrict
 --[[ Постройки и предметы открытого мира. Что и где стоит — в Game/Layout, как выглядит — здесь.
 Landmarks.build(parent, предмет, y) → Model. Каждый строитель: B[тип](m, cf, o, rng) — cf на земле, лицом −Z, размеры при s = 1.
+Landmarks.sections() — список всего, что стоит в мире: по нему tools/bake_world собирает assets/World.rbxm. После правок здесь запусти lune run tools/bake_world.
 Чтобы добавить новый вид: напишите строитель, размеры преграды — в Layout.SHAPE. ]]
 local Data = require(script.Parent.Parent.Data)
 local Layout = require(script.Parent.Parent.Game.Layout)
@@ -14,7 +15,7 @@ local M = Enum.Material
 local NEON = M.Neon
 local V, CF, A, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local pi, sin, cos = math.pi, math.sin, math.cos
-local shade, mix = Kit.shade, Kit.mix
+local shade = Kit.shade
 local P, X, bar, tri, cone, cyl, ball = Build.P, Build.X, Build.bar, Build.tri, Build.cone, Build.cyl, Build.ball
 local L = {}
 local B = {}
@@ -108,7 +109,7 @@ function B.bank(m, cf)
 	P(m, 7, 0.5, 2.6, cf * CF(0, 0.9, -7.8), k, M.Slate)
 end
 function B.guildhall(m, cf)
-	local y, rh = Build.house(m, cf, { w = 29, d = 17, h = 10, f = 2, stone = "9a9286", roof = "7a3434", wall = "e6dcc4", rh = 10.5, door = 6, chimney = true, light = 18 })
+	Build.house(m, cf, { w = 29, d = 17, h = 10, f = 2, stone = "9a9286", roof = "7a3434", wall = "e6dcc4", rh = 10.5, door = 6, chimney = true, light = 18 })
 	-- портал, знамёна, башенки
 	P(m, 11, 13.4, 1.6, cf * CF(0, 6.7, -9.2), "a89e90", M.Limestone) P(m, 7.4, 9.6, 1.8, cf * CF(0, 4.8, -9.3), "3a2a20", M.WoodPlanks)
 	for s = -1, 1, 2 do
@@ -325,7 +326,7 @@ function B.web(m, cf, _, rng)
 	for _, k in { 0.4, 0.75 } do for i = 0, 6 do local a, b = pts[i], pts[(i + 1) % 7] local c0 = V(0, h * 0.55, 0) bar(m, cf, c0:Lerp(a, k), c0:Lerp(b, k), 0.07, "f0f0f8", M.SmoothPlastic, nil, o) end end
 end
 function B.eggs(m, cf, _, rng) for i = 0, 5 do local r = rng:float(0.6, 1.2) local a = i * 1.05 local c = cf * CF(sin(a) * 1.7 * (i > 0 and 1 or 0), r * 1.1, cos(a) * 1.7 * (i > 0 and 1 or 0)) Kit.mesh(m, "GlowingOrb_05", c, { size = V(r * 2, r * 2.7, r * 2), color = "ece6d8", mat = M.SmoothPlastic }) if i % 2 == 0 then Kit.mesh(m, "GlowingOrb_05", c * CF(0, 0.2, -r * 0.55), { size = V(r, r * 1.2, r), color = "a8e070", mat = NEON, tr = 0.3 }) end end end
-function B.cocoon(m, cf, _, rng) local c = cf * CF(0, 2.6, 0) * A(rng:float(-0.4, 0.4), 0, rng:float(-0.4, 0.4)) Kit.mesh(m, "GlowingOrb_05", c, { size = V(2.4, 5.6, 2.2), color = "e8e2d4", mat = M.Fabric }) for i = 0, 3 do P(m, 2.5, 0.16, 2.3, c * CF(0, i * 1.1 - 1.7, 0) * A(0.2, 0, 0.3), "ffffff", M.SmoothPlastic, { shape = "Block", tr = 0.3 }) end bar(m, cf, V(0, 5, 0), V(1.5, 9, 1), 0.12, "f0f0f8", M.SmoothPlastic) end
+function B.cocoon(m, cf, _, rng) local c = cf * CF(0, 2.6, 0) * A(rng:float(-0.4, 0.4), 0, rng:float(-0.4, 0.4)) Kit.mesh(m, "GlowingOrb_05", c, { size = V(2.4, 5.6, 2.2), color = "e8e2d4", mat = M.Fabric }) for i = 0, 4 do local h = i * 0.95 - 1.9 local d = 2.42 * math.sqrt(1 - (h / 2.8) ^ 2) + 0.1 P(m, 0.13, d, d, c * CF(0, h, 0) * A(0.12 - i % 3 * 0.1, 0, pi / 2 + 0.1 - i % 2 * 0.2), "ffffff", M.SmoothPlastic, { shape = "Cylinder", tr = 0.15 }) end bar(m, cf, V(0, 5, 0), V(1.5, 9, 1), 0.12, "f0f0f8", M.SmoothPlastic) end
 function B.sundial(m, cf)
 	for i, q in { { 11, 0.7 }, { 9, 1.3 }, { 6, 2 } } do cyl(m, cf, q[1], q[2], shade("c8a468", i * 0.05 - 0.1), M.Sandstone) end
 	for i = 0, 11 do P(m, 0.7, 0.2, 2, cf * A(0, i * pi / 6, 0) * CF(0, 1.4, -7.4), "ffd860", if i % 3 == 0 then NEON else M.Foil) end
@@ -400,10 +401,27 @@ function B.towerruin(m, cf, _, rng)
 	for i = 0, 5 do local a = 1.9 + i * 0.5 P(m, 4, 0.5, 2.6, cf * A(0, a, 0) * CF(0, 1.4 + i * 1.7, 6.4), "6e5a44", M.WoodPlanks) end P(m, 9, 0.5, 6, cf * CF(0, 11.4, 5) * A(0, 0, 0.05), "6e5a44", M.WoodPlanks) for s = -1, 1, 2 do Build.banner(m, cf * CF(s * 5.6, 3, -8.4), "4a7ab8", 9, "d8e8ff", false) end
 	for i = 0, 4 do bar(m, cf, V(-3 + i * 1.5, 20, 7), V(-3 + i * 1.5, 16.4 - i % 2, 7), 0.12, "c8d0dc", M.Metal) P(m, 0.4, 2, 0.4, cf * CF(-3 + i * 1.5, 15.4 - i % 2, 7), "a8e0ff", NEON) end P(m, 9, 0.5, 0.5, cf * CF(0, 20, 7), "5a4a3c", M.Wood)
 end
-function B.gianttree(m, cf, o)
-	local cr = o.v == "crystal" Kit.mesh(m, "Tree_Generic_Giant_trunk", cf * CF(0, 20.5, 0), { size = V(40, 46, 42), color = if cr then "6a5688" else "5a4636", mat = M.Wood }) Kit.mesh(m, "Leaves_Tree_Generic_Giant_leaf_card", cf * CF(0, 41, 0), { size = V(72, 48, 72), tint = if cr then "ffa8e8" else "a0e058" })
+-- концы ветвей ствола гигантского дерева: у кристального здесь растёт крона
+local TIPS = { V(-5, 21, -20), V(-10, 24, -19), V(-16, 19, -15), V(-14, 21, -11), V(-17, 20, -8), V(-15, 36, -5), V(-19, 19, -1), V(-13, 41, 0), V(-6, 43, 3), V(-16, 21, 10), V(-9, 39, 6), V(-17, 19, 13), V(-11, 18, 20), V(-4, 32, 11), V(-6, 18, 20),
+	V(0, 36, 14), V(6, 34, 11), V(7, 39, 6), V(6, 42, 4), V(19, 24, 0), V(19, 23, -4), V(16, 40, -4), V(17, 36, -8), V(14, 24, -10), V(12, 24, -14), V(9, 33, -16), V(5, 35, -16) }
+local CROWN = { { "ffc4f0", "ff94de" }, { "c0eeff", "86d8ff" }, { "dcc6ff", "bb94ff" } } -- стекло и свечение
+function B.gianttree(m, cf, o, rng)
+	local cr = o.v == "crystal"
+	Kit.mesh(m, "Tree_Generic_Giant_trunk", cf * CF(0, 20.5, 0), { size = V(40, 46, 42), color = if cr then "8a78b0" else "5a4636", mat = M.Wood })
+	if cr then
+		for i, p in TIPS do
+			local up = V(p.X, 13, p.Z).Unit
+			local side = up:Cross(Vector3.zAxis).Unit
+			local c = cf * CFrame.fromMatrix(p, side, up)
+			local h, q = rng:float(12, 16), CROWN[i % 3 + 1]
+			Kit.mesh(m, "Gem_Large_01", c * CF(0, h * 0.34, 0) * A(0, i * 1.7, 0), { size = V(h * 0.72, h, h * 0.7), color = q[1], mat = M.Glass, tr = 0.08 })
+			local k = h * rng:float(0.5, 0.65)
+			Kit.mesh(m, "Gem_Spike_01", c * A(0, i * 2.4, 0) * A(rng:float(0.5, 0.8), 0, 0) * CF(0, k * 0.42, 0), { size = V(k * 0.64, k, k * 0.5), color = CROWN[(i + 1) % 3 + 1][2], mat = NEON, tr = 0.06 })
+		end
+	else Kit.mesh(m, "Leaves_Tree_Generic_Giant_leaf_card", cf * CF(0, 41, 0), { size = V(72, 48, 72), tint = "a0e058" }) end
 	for i = 0, 9 do local a = i * 2.4 Kit.mesh(m, "GlowingOrb_05", cf * CF(sin(a) * (10 + i * 1.4), 23 + i % 4 * 3, cos(a) * (10 + i * 1.4)), { size = V(1.7, 2.2, 1.7), color = if cr then "9af0ff" else "ffe080", mat = NEON, name = "Float" }) end
-	if not cr then for _, x in { -2.4, 2.4 } do Kit.mesh(m, "GlowingOrb_05", cf * CF(x, 13, 8.2), { size = V(1.8, 1.1, 1.2), color = "ffd040", mat = NEON }) end end Kit.light(P(m, 0.2, 0.2, 0.2, cf * CF(0, 18, 14), "ffffff", nil, { tr = 1 }), if cr then "ffa0e0" else "ffe090", 44, 1.4)
+	if not cr then for _, x in { -2.4, 2.4 } do Kit.mesh(m, "GlowingOrb_05", cf * CF(x, 13, 8.2), { size = V(1.8, 1.1, 1.2), color = "ffd040", mat = NEON }) end end
+	Kit.light(P(m, 0.2, 0.2, 0.2, cf * CF(0, 18, 14), "ffffff", nil, { tr = 1 }), if cr then "ffa0e0" else "ffe090", 44, 1.4)
 end
 function B.trellis(m, cf, _, rng) for s = -1, 1, 2 do P(m, 0.7, 9, 0.7, cf * CF(s * 3.6, 4.5, 0), "d8d0ec", M.Marble) X(m, "Tree_Vines_01", cf * CF(s * 3.6, 3, -0.4), { size = V(2, 6, 0.3), tint = "a0ff70" }) end P(m, 9.4, 0.7, 1.2, cf * CF(0, 9.2, 0), "d8d0ec", M.Marble) for i = -1, 1 do X(m, "Plant_Hedge_Bush_02", cf * CF(i * 2.6, 8.6, 0), { size = V(3.4, 2, 2.4), color = rng:pick({ "f090d0", "90d070", "b8a0f0" }), mat = M.Grass }) Kit.mesh(m, "GlowingOrb_05", cf * CF(i * 2.6, 7.6 - math.abs(i), 0), { size = V(0.7, 1, 0.7), color = "ffd0f0", mat = NEON }) end end
 function B.fountain(m, cf) cyl(m, cf, 6, 1.4, "c8c0dc", M.Marble) cyl(m, cf * CF(0, 1.1, 0), 5.3, 0.4, "7ae8ff", NEON, { tr = 0.35 }) cyl(m, cf, 1, 5.6, "d8d0ec", M.Marble) cyl(m, cf * CF(0, 5, 0), 2.7, 0.8, "c8c0dc", M.Marble) cyl(m, cf * CF(0, 5.6, 0), 2.3, 0.3, "7ae8ff", NEON, { tr = 0.35 }) gem(m, cf * CF(0, 6.4, 0), "c0f4ff", 3).Name = "Float" local e = P(m, 0.4, 0.4, 0.4, cf * CF(0, 6.4, 0), "ffffff", nil, { tr = 1 }) Kit.emitter(e, { tex = "glow", colors = { "d8f8ff", "6ad8ff" }, size = { 0.5, 0.2 }, life = { 0.9, 1.2 }, rate = 40, speed = { 7, 9 }, spread = 24, acc = { 0, -20, 0 } }) Kit.light(e, "8ae8ff", 26, 1.2) end
@@ -519,5 +537,43 @@ function L.bridge(parent, r)
 	end
 	m.Parent = parent
 	return m
+end
+--[[ Готовит постройку к жизни в мире: приходит клиенту целиком (Atomic), мелочь не отбрасывает теней и не ловит лучи.
+Метки CollectionService: Fade — высокая, прячется, если заслонила героя; Alive — есть что оживлять (детали Float, Portal, Abyss, Lava, Pool, Cog или огонь с атрибутом Flicker). ]]
+local ALIVE = { Float = true, Portal = true, Abyss = true, Lava = true, Pool = true, Cog = true }
+function L.finish(m)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local alive = false
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanTouch = true, false
+			if ALIVE[d.Name] then alive = true end
+			if not d.CanCollide then
+				d.CanQuery = false
+				local s = d.Size
+				local big = math.max(s.X, s.Y, s.Z)
+				local mid = s.X + s.Y + s.Z - big - math.min(s.X, s.Y, s.Z)
+				if big < 2.6 or mid < 0.6 or d.Material == NEON or d.Transparency > 0.5 then d.CastShadow = false end
+			end
+		elseif d:GetAttribute("Flicker") then alive = true end
+	end
+	if m:GetAttribute("Tall") then m:AddTag("Fade") end
+	if alive then m:AddTag("Alive") end
+	return m
+end
+--- Всё, что стоит в открытом мире: { {name, x, z, jobs = {fn(папка), …}}, … } — места из Data.places, затем Bridges и Roadside.
+function L.sections()
+	local out = {}
+	local function add(name: string, x: number, z: number, list, f)
+		local jobs = {}
+		for _, it in list do table.insert(jobs, function(folder) return L.finish(f(folder, it)) end) end
+		table.insert(out, { name = name, x = x, z = z, jobs = jobs })
+	end
+	local function item(folder, it) return L.build(folder, it, WorldMap.height(it.x, it.z) or 0) end
+	for _, p in Data.list.places do add(p.id, p.x, p.z, Layout.place(p.id).items, item) end
+	local b = WorldMap.bridges[1]
+	add("Bridges", b.ax, b.az, WorldMap.bridges, L.bridge)
+	add("Roadside", Data.places.hearth.x, Data.places.hearth.z, Layout.roadside(), item)
+	return out
 end
 return L

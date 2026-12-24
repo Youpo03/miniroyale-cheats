@@ -137,6 +137,47 @@ function T.wait(f, sec: number?)
 	return f()
 end
 function T.run(sec, dt) M.run(sec, dt or 1 / 30) end
+---------------------------------------------------------------- игрок с настоящим клиентом
+local Client = {}
+Client.__index = Client
+--[[ Игрок, у которого работает весь клиентский код. class — сразу создать героя и войти в мир (o = {lvl, x, z} — уровень и точка).
+Возвращает c{p, ctx, Ctl, h}: c:run(function() … end) — выполнить от имени клиента, c:open("bag", arg) — открыть окно. ]]
+function T.client(name: string, id: number, class: string?, o)
+	o = o or {}
+	table.insert(T.Config.ADMINS, id)
+	local p, ctx = M.addPlayer(name, id, { client = true, locale = o.locale or "ru-ru", display = o.display })
+	local c = setmetatable({ p = p, ctx = ctx, name = name }, Client)
+	T.wait(function() return p.PlayerScripts:FindFirstChild("Client") end, 5)
+	T.run(0.4)
+	c.Ctl = M.exec(ctx, function() return M.require(ctx, p.PlayerScripts.Client.Ctl) end)
+	if class then
+		c:run(function()
+			local St = c.Ctl.State
+			if not St.boot then St.load() end
+			local ok, r = c.Ctl.Net.call("Char.create", o.hero or name, class)
+			T.ok(ok, "создание героя", r)
+			if c.Ctl.Flow and c.Ctl.Flow.play then c.Ctl.Flow.play(r.slot) else St.play(r.slot) end
+		end)
+		T.wait(function() return T.Svc.Hero.of[p] and T.Svc.Hero.of[p].space and p.Character end, 12)
+		c.h = T.Svc.Hero.of[p]
+		if o.lvl then T.srv(function() T.Svc.Admin.run(p, "level " .. o.lvl) end) end
+		if o.x then T.srv(function() T.Svc.Hero.move(c.h, c.h.space, o.x, o.z) end) end
+		T.run(0.8)
+	end
+	return c
+end
+function Client:run(f, ...) return M.exec(self.ctx, f, ...) end
+function Client:open(id: string, arg)
+	local w = self:run(function() return self.Ctl.Win.open(id, arg) end)
+	T.run(0.4)
+	return w
+end
+--- Команда администратора на сервере: c:admin("bag orb_spark 20")
+function Client:admin(line: string)
+	T.srv(function() T.Svc.Admin.run(self.p, line) end)
+	T.run(0.1)
+end
+
 --- Сравнение таблиц: путь к первому различию или nil.
 T.skip = {} -- пути, которые не сравниваются
 function T.diff(a, b, path: string?): string?
