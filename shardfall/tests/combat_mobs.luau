@@ -22,7 +22,7 @@ local function clean()
 		for _, m in table.clone(Svc.Mobs.list) do if m.space == sp and not m.dead and not (m.def.id == "dummy") then Svc.Mobs.remove(m) end end
 		for _, g in table.clone(Svc.Combat.zones) do Svc.Combat.endZone(g) end
 		if h.dead then Svc.Hero.revive(h, 1) end
-		h.hp, h.buffs, h.hurtT, h.moveT = h.maxHp, {}, nil, Svc.Clock.now
+		h.hp, h.buffs, h.hurtT, h.moveT, h.calm = h.maxHp, {}, nil, Svc.Clock.now, 0
 		Svc.Hero.rebuild(h)
 		Svc.Hero.place(h, X, Z)
 	end)

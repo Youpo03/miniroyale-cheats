@@ -125,7 +125,6 @@ function CMD.spawn(h, id, n)
 end
 function CMD.god(h)
 	h.god = not h.god
-	if h.god then h.buffs.iframe = { t = Svc.Clock.now + 1e6, n = 1, v = 0, t0 = 1e6 } else h.buffs.iframe = nil end
 	Svc.Hero.buffsChanged(h)
 	return tostring(h.god)
 end

@@ -60,10 +60,10 @@ if IS_SERVER then
 		local now = os.clock()
 		local e = b[name]
 		if not e then
-			e = { rate * 2, now }
+			e = { math.max(1, rate * 2), now }
 			b[name] = e
 		end
-		e[1] = math.min(rate * 2, e[1] + (now - e[2]) * rate)
+		e[1] = math.min(math.max(1, rate * 2), e[1] + (now - e[2]) * rate)
 		e[2] = now
 		if e[1] < 1 then
 			Net.violations[player] = (Net.violations[player] or 0) + 1

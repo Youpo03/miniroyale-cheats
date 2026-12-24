@@ -305,6 +305,7 @@ end
 
 --- Снимает здоровье (сначала барьер), вызывает гибель.
 function Combat.lose(t, amount: number, src, pk, kind: number)
+	if t.god then amount = 0 end -- неуязвимость тестировщика
 	local h = if src and src.owner then src.owner else src
 	if h and h.sheet and h ~= t then Relay.dmg(h, t.id, amount, kind) end
 	local left = amount

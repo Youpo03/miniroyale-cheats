@@ -8,6 +8,24 @@ function Util.copy(t)
 	return o
 end
 
+-- string.lower в Luau понимает только латиницу: русские и украинские буквы переводим сами
+local LOWER = {}
+do
+	local up = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯЁІЇЄҐ"
+	local low = "абвгдежзийклмнопрстуфхцчшщъыьэюяёіїєґ"
+	local l = {}
+	for _, c in utf8.codes(low) do table.insert(l, utf8.char(c)) end
+	local i = 0
+	for _, c in utf8.codes(up) do
+		i += 1
+		LOWER[utf8.char(c)] = l[i]
+	end
+end
+--- Строчные буквы для латиницы и кириллицы (поиск, сравнение названий).
+function Util.lower(s: string): string
+	return (string.gsub(string.lower(s), "[\208-\210][\128-\191]", LOWER))
+end
+
 function Util.count(t)
 	local n = 0
 	for _ in t do n += 1 end

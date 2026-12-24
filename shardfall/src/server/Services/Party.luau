@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
 local Net = require(RS.Shared.Core.Net)
+local Util = require(RS.Shared.Core.Util)
 local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
@@ -79,10 +80,10 @@ function Party.refresh(player) if Party.of[player] then Party.push(Party.of[play
 --- Находит игрока по id или началу имени.
 function Party.find(who)
 	if type(who) == "number" then return Players:GetPlayerByUserId(who) end
-	local s = string.lower(who)
+	local s = Util.lower(who)
 	if #s < 2 then return nil end
-	for _, p in Players:GetPlayers() do if string.lower(p.Name) == s or string.lower(p.DisplayName) == s then return p end end
-	for _, p in Players:GetPlayers() do if string.sub(string.lower(p.Name), 1, #s) == s or string.sub(string.lower(p.DisplayName), 1, #s) == s then return p end end
+	for _, p in Players:GetPlayers() do if Util.lower(p.Name) == s or Util.lower(p.DisplayName) == s then return p end end
+	for _, p in Players:GetPlayers() do if string.sub(Util.lower(p.Name), 1, #s) == s or string.sub(Util.lower(p.DisplayName), 1, #s) == s then return p end end
 	return nil
 end
 

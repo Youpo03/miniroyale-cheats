@@ -7,6 +7,7 @@ local Config = require(RS.Shared.Config)
 local Items = require(RS.Shared.Game.Items)
 local Rng = require(RS.Shared.Core.Rng)
 local Net = require(RS.Shared.Core.Net)
+local WorldMap = require(RS.Shared.Game.WorldMap)
 local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
@@ -253,7 +254,7 @@ function Loot.mobDied(m, killer)
 	local x, z, lvl = m.x, m.z, m.lvl
 	local noloot = m.noloot
 	local place = m.camp and m.camp.place
-	local region = m.camp and m.camp.region
+	local region = if m.camp then m.camp.region elseif sp.kind == "world" then WorldMap.regionAt(x, z) else nil
 	local ev = { k = "kill", id = d.id, fam = d.fam, region = region, place = place, elite = m.elite, boss = m.boss, world = d.world }
 	local cost = if d.life >= 2.4 then 2 elseif d.life < 0.6 then 0.5 else 1
 	local share = if sp.dungeon then 1 + Balance.PARTY_XP * (n - 1) else 1 / math.sqrt(n)

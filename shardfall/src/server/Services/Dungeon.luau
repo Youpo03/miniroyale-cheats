@@ -841,7 +841,7 @@ local function tick()
 			-- загадки и проклятия работают и после победы: можно спокойно доисследовать
 			for id in I.puzzles do puzzleTick(I, id, inRoom[id] or {}) end
 			for id, st in I.rooms do if st.waves and st.tEnd and now > st.tEnd then Dungeon.curseEnd(I, id, false) end end
-			if I.state == "run" then rules(I) end
+			if I.state == "run" and I.t0 then rules(I) end
 		end
 	end
 	for lead, a in table.clone(asks) do if now > a.till then begin(a) end end

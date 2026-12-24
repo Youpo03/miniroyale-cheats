@@ -166,6 +166,11 @@ local function edit(id: string, fn): (boolean, any)
 	return true, res
 end
 Guild.edit = edit
+--- То же, но без документа в ответе (для запросов клиента).
+local function change(id: string, fn): (boolean, string?)
+	local ok, e = edit(id, fn)
+	return ok, if ok then nil else e
+end
 
 local function fetch(id: string)
 	if not open() then return nil end
@@ -279,6 +284,19 @@ local function rankOf(d, player): string?
 	local m = d.members[tostring(player.UserId)]
 	return m and m.r
 end
+--- Ключ названия: без учёта регистра и повторных пробелов.
+local function nameKey(s: string): string
+	return "n_" .. string.sub((string.gsub(Util.lower(s), "%s+", " ")), 1, 46)
+end
+--- Освобождает название распущенной гильдии и убирает её из таблицы.
+local function forget(d)
+	task.spawn(function()
+		pcall(function()
+			names:RemoveAsync(nameKey(d.name))
+			board:RemoveAsync(d.id)
+		end)
+	end)
+end
 local POWER = { leader = 3, officer = 2, member = 1 }
 local function count(t): number
 	local n = 0
@@ -315,7 +333,7 @@ function Guild.init()
 		local id = string.format("%x%x", os.time(), player.UserId % 0xFFFFFF)
 		local free = false
 		local ok = pcall(function()
-			names:UpdateAsync("n_" .. string.sub(string.lower(nm), 1, 40), function(old)
+			names:UpdateAsync(nameKey(nm), function(old)
 				free = old == nil
 				return if free then id else nil
 			end)
@@ -374,11 +392,14 @@ function Guild.init()
 		local ok, e = edit(id, function(d)
 			local m = d.members[uid]
 			if not m then return true end
-			d.members[uid] = nil
-			if next(d.members) == nil then
+			if count(d.members) == 1 then
+				-- последний уходит — гильдия закрывается; вещи из хранилища надо забрать
+				if next(d.bank) ~= nil then return false, "err_reqs" end
+				d.members = {}
 				d.dead = true
 				return true
 			end
+			d.members[uid] = nil
 			if m.r == "leader" then
 				-- главой становится самый активный из старших
 				local best, bv
@@ -392,6 +413,7 @@ function Guild.init()
 			return true
 		end)
 		if not ok then return false, e end
+		if e.dead then forget(e) end
 		if Guild.idOf(h.player) then h.P:set("acc/guild", nil) end
 		Net.fire(h.player, "Guild", nil)
 		badge(h.player)
@@ -400,7 +422,7 @@ function Guild.init()
 	end))
 	Net.handle("Guild.kick", { "string" }, 1, own(2, function(h, id, uid)
 		local my = POWER[rankOf(docs[id], h.player)]
-		return edit(id, function(d)
+		return change(id, function(d)
 			local m = d.members[uid]
 			if not m then return false, "err_player" end
 			if POWER[m.r] >= my then return false, "err_rank" end
@@ -411,7 +433,7 @@ function Guild.init()
 	end))
 	Net.handle("Guild.rank", { "string", "string" }, 1, own(3, function(h, id, uid, rank)
 		if not POWER[rank] or uid == tostring(h.player.UserId) then return false, "err_args" end
-		return edit(id, function(d)
+		return change(id, function(d)
 			local m = d.members[uid]
 			if not m then return false, "err_player" end
 			if rank == "leader" then d.members[tostring(h.player.UserId)].r = "officer" end
@@ -428,7 +450,7 @@ function Guild.init()
 			if not motto then return false, "err_name" end
 		end
 		if t.icon ~= nil and (type(t.icon) ~= "number" or not G.ICONS[t.icon]) or t.color ~= nil and (type(t.color) ~= "number" or not G.COLORS[t.color]) then return false, "err_args" end
-		return edit(id, function(d)
+		return change(id, function(d)
 			if motto then d.motto = motto end
 			if t.icon then d.icon = t.icon end
 			if t.color then d.color = t.color end
@@ -480,6 +502,8 @@ function Guild.init()
 			if not Svc.Inv.add(h, it) then Svc.Loot.lose(h.P, it) end
 			return false, e
 		end
+		-- профиль сохраняем сразу: вещь не останется и в рюкзаке, и в хранилище при сбое сервера
+		task.spawn(Svc.Profile.save, h.player)
 		return true
 	end))
 	Net.handle("Guild.take", { "string" }, 2, own(1, function(h, id, slot)
@@ -499,18 +523,18 @@ function Guild.init()
 		if not ok then return false, e end
 		if Svc.Hero.of[h.player] ~= h then return false, "err_loading" end
 		if not Svc.Inv.add(h, Util.copy(got)) then Svc.Loot.lose(h.P, got) end
+		task.spawn(Svc.Profile.save, h.player)
 		return true
 	end))
 	Net.handle("Guild.disband", {}, 0.2, own(3, function(h, id)
-		local nm = docs[id].name
 		if next(docs[id].bank) ~= nil then return false, "err_reqs" end
 		local ok, e = edit(id, function(d)
 			d.dead = true
 			d.members = {}
 			return true
 		end)
-		if ok then pcall(function() names:RemoveAsync("n_" .. string.sub(string.lower(nm), 1, 40)) board:RemoveAsync(id) end) end
-		return ok, e
+		if ok then forget(e) end
+		return ok, if ok then nil else e
 	end))
 	--- Список гильдий для вступления: лучшие по опыту, открытые — с пометкой.
 	local listed, listT = {}, -1e9

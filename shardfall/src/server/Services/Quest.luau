@@ -77,26 +77,28 @@ function Quest.reward(h, r, lvl: number)
 end
 
 ---------------------------------------------------------------- продвижение
+--- Засчитывает то, что герой успел сделать раньше: узлы древа, находки, улучшения, испытания.
+local function prefill(h, goals, a)
+	for i, g in goals do
+		local k, n = g[1], nil
+		if k == "act" and g[2] == "alloc" then n = Svc.Grow.allocated(h)
+		elseif k == "act" and g[2] == "plus5" and Svc.Progress.get(h.player, "plusMax") >= 5 then n = 1
+		elseif k == "act" and g[2] == "resonance" and next(h.P.data.acc.known.res) then n = 1
+		elseif k == "secret" and h.char.world.secrets[g[2]] then n = 1
+		elseif k == "asc" and h.char.ascDone >= (g[2] or 1) then n = 1
+		elseif k == "abyss" and h.char.abyss.best >= g[2] then n = 1 end
+		if n then a.p[tostring(i)] = math.min(Quests.need(g), n) end
+	end
+end
 local function advance(h, id: string, a, q)
 	-- все цели шага выполнены?
 	while a.st <= #q.steps do
 		for i, g in q.steps[a.st] do if (a.p[tostring(i)] or 0) < Quests.need(g) then return end end
 		a.st += 1
 		a.p = {}
+		if q.steps[a.st] then prefill(h, q.steps[a.st], a) end
 		h.P:touch("char/quests/active/" .. id, a)
 		Net.fire(h.player, "QuestStep", id, a.st)
-		-- цели «поговорить/побывать» могли быть выполнены заранее
-		local goals = q.steps[a.st]
-		if goals then
-			for i, g in goals do
-				if g[1] == "act" and g[2] == "alloc" then a.p[tostring(i)] = math.min(Quests.need(g), Svc.Grow.allocated(h))
-				elseif g[1] == "act" and g[2] == "plus5" and Svc.Progress.get(h.player, "plusMax") >= 5 then a.p[tostring(i)] = 1
-				elseif g[1] == "act" and g[2] == "resonance" and next(h.P.data.acc.known.res) then a.p[tostring(i)] = 1
-				elseif g[1] == "secret" and h.char.world.secrets[g[2]] then a.p[tostring(i)] = 1
-				elseif g[1] == "asc" and h.char.ascDone >= (g[2] or 1) then a.p[tostring(i)] = 1
-				elseif g[1] == "abyss" and h.char.abyss.best >= g[2] then a.p[tostring(i)] = 1 end
-			end
-		end
 	end
 end
 function Quest.event(player, ev)
@@ -152,16 +154,7 @@ function Quest.give(h, id: string)
 	local a = { st = 1, p = {} }
 	h.P:set("char/quests/active/" .. id, a)
 	if not h.char.quests.track or q.kind == "story" then h.P:set("char/quests/track", id) end
-	-- шаги, выполненные заранее
-	local first = q.steps[1]
-	for i, g in first do
-		if g[1] == "act" and g[2] == "alloc" then a.p[tostring(i)] = math.min(Quests.need(g), Svc.Grow.allocated(h))
-		elseif g[1] == "act" and g[2] == "plus5" and Svc.Progress.get(h.player, "plusMax") >= 5 then a.p[tostring(i)] = 1
-		elseif g[1] == "act" and g[2] == "resonance" and next(h.P.data.acc.known.res) then a.p[tostring(i)] = 1
-		elseif g[1] == "secret" and h.char.world.secrets[g[2]] then a.p[tostring(i)] = 1
-		elseif g[1] == "asc" and h.char.ascDone >= (g[2] or 1) then a.p[tostring(i)] = 1
-		elseif g[1] == "abyss" and h.char.abyss.best >= g[2] then a.p[tostring(i)] = 1 end
-	end
+	prefill(h, q.steps[1], a)
 	h.P:touch("char/quests/active/" .. id, a)
 	advance(h, id, a, q)
 end

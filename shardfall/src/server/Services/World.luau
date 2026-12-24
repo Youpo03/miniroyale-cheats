@@ -180,14 +180,16 @@ local function campTick()
 			if d < HIDE * HIDE then near[c] = min(near[c] or math.huge, d) end
 		end
 	end
-	local budget = 4
+	local want = {}
 	for c, d in near do
 		c.seenT = now
-		if not c.mobs and d < SHOW * SHOW and budget > 0 and (c.again or 0) <= now then
-			budget -= 1
-			fill(c)
-			World.live[c] = true
-		end
+		if not c.mobs and d < SHOW * SHOW and (c.again or 0) <= now then table.insert(want, { c, d }) end
+	end
+	-- за раз оживает немного лагерей, зато первыми — ближайшие
+	table.sort(want, function(a, b) return a[2] < b[2] end)
+	for i = 1, min(#want, 5) do
+		fill(want[i][1])
+		World.live[want[i][1]] = true
 	end
 	for c in table.clone(World.live) do
 		if not near[c] and now - (c.seenT or 0) > 12 then
@@ -468,6 +470,7 @@ function USE.rest(h, id: string)
 	h.hp, h.mp = h.maxHp, h.maxMp
 	Hero.fillFlasks(h)
 	Hero.vitals(h)
+	Svc.Quest.event(h.player, { k = "touch", id = id })
 	return true
 end
 

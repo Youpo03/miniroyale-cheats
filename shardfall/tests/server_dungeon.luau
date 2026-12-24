@@ -14,7 +14,7 @@ local function hero(name, id, class)
 		P:set("char/attr", { str = 300, dex = 300, int = 300, vit = 3000 })
 		P:set("char/equip/main", Items.make(Svc.Loot.rng, { want = "greataxe", il = 60, r = 3, id = "ax" .. id }))
 		Svc.Hero.rebuild(a.h)
-		a.h.hp = a.h.maxHp
+		a.h.hp, a.h.god = a.h.maxHp, true
 	end)
 	return a
 end
