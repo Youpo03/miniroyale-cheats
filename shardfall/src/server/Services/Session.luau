@@ -261,7 +261,7 @@ function Session.init()
 	Net.handle("Code.use", { "string" }, 0.5, function(player, code)
 		local h = Svc.Hero.of[player]
 		if not h then return false, "err_loading" end
-		code = string.upper(string.gsub(string.sub(code, 1, 30), "%s", ""))
+		code = string.upper((string.gsub(string.sub(code, 1, 30), "%s", "")))
 		local c = Config.CODES[code]
 		if not c or c.till and os.time() > c.till then return false, "err_code" end
 		if h.P.data.acc.codes[code] then return false, "err_taken" end

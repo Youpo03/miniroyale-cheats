@@ -13,7 +13,7 @@ local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
 local World = { events = {} }
-local Clock, Combat, Mobs, Hero, Relay
+local Clock, Combat, Mobs, Hero
 local floor, max, min, sqrt, random = math.floor, math.max, math.min, math.sqrt, math.random
 local SHOW, HIDE = 150, 235 -- на каком расстоянии от героя лагерь оживает и исчезает
 
@@ -472,7 +472,7 @@ function USE.rest(h, id: string)
 end
 
 function World.init()
-	Clock, Combat, Mobs, Hero, Relay = Svc.Clock, Svc.Combat, Svc.Mobs, Svc.Hero, Svc.Relay
+	Clock, Combat, Mobs, Hero = Svc.Clock, Svc.Combat, Svc.Mobs, Svc.Hero
 	World.bossT = Clock.now + min(420, Config.WORLD_BOSS_EVERY)
 	World.riftT = Clock.now + min(150, Config.RIFT_EVERY)
 	World.eclipseT = Clock.now + 1500 + random() * 600

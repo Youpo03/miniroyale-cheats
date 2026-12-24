@@ -3,6 +3,7 @@
 Все действия берут место вещи строкой (см. Inv.path) и возвращают обновлённую вещь. ]]
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
+local Costs = require(RS.Shared.Game.Costs)
 local Items = require(RS.Shared.Game.Items)
 local Util = require(RS.Shared.Core.Util)
 local Net = require(RS.Shared.Core.Net)
@@ -10,7 +11,7 @@ local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
 local Craft = {}
-local floor, max, min = math.floor, math.max, math.min
+local max, min = math.max, math.min
 local function rng() return Svc.Loot.rng end
 
 ---------------------------------------------------------------- сферы
@@ -147,7 +148,7 @@ function ACT.corrupt(it)
 			return true, nil, "socket"
 		end
 		return true, nil, "none"
-	elseif r < 0.62 and #it.a > 0 then
+	elseif r < (if b.slot == "jewel" then 0.72 else 0.62) and #it.a > 0 then
 		for _, a in it.a do a[3] = 1 end
 		return true, nil, "perfect"
 	elseif r < 0.72 then
@@ -184,20 +185,6 @@ function Craft.orb(h, orb: string, ref: string, arg)
 end
 
 ---------------------------------------------------------------- улучшение
---- Цена следующего шага: золото и материалы.
-function Craft.upCost(it)
-	local up = it.up or 0
-	local gold, scrap = Balance.upgradeCost(it.il, up)
-	local bag: any = { scrap = scrap }
-	if up >= 4 then bag.essence = 1 + (up - 4) // 2 end
-	if up >= 7 then bag.starmetal = 1 + (up - 7) // 3 end
-	if up >= 10 then bag.abyss_core = 1 + (up - 10) // 3 end
-	return gold, bag
-end
---- Шанс успеха с учётом прошлых неудач (копится, чтобы полоса невезения не длилась вечно).
-function Craft.upChance(it): number
-	return min(1, (Balance.UP_CHANCE[(it.up or 0) + 1] or 0) + 0.05 * (it.pf or 0))
-end
 function Craft.upgrade(h, ref: string)
 	local it, path, kind = Svc.Inv.at(h, ref)
 	if not it then return false, "err_item" end
@@ -206,12 +193,12 @@ function Craft.upgrade(h, ref: string)
 	local b = Items.base(it)
 	if b.slot == "jewel" then return false, "err_slot" end
 	if (it.up or 0) >= Balance.UPGRADE_MAX then return false, "err_max" end
-	local gold, bag = Craft.upCost(it)
+	local gold, bag = Costs.up(it)
 	if h.char.gold < gold then return false, "err_gold" end
 	if not h.P:has(bag) then return false, "err_mats" end
 	h.P:set("char/gold", h.char.gold - gold)
 	for id, n in bag do h.P:take(id, n) end
-	local ok = rng():float() < Craft.upChance(it)
+	local ok = rng():float() < Costs.upChance(it)
 	local before = it.up or 0
 	if ok then
 		it.up = before + 1
@@ -221,8 +208,7 @@ function Craft.upgrade(h, ref: string)
 		if it.up >= 12 then Svc.Session.news(h, "plus", { b = it.b, r = it.r, u = it.u, st = it.st, il = it.il, up = it.up }) end
 	else
 		it.pf = (it.pf or 0) + 1
-		-- начиная с +8 неудача снимает одну ступень
-		if before >= 8 then it.up = before - 1 end
+		if before >= Costs.UP_DROP then it.up = before - 1 end
 	end
 	h.P:touch(path, it)
 	if kind == "equip" then Svc.Inv.changed(h) end
@@ -230,8 +216,6 @@ function Craft.upgrade(h, ref: string)
 end
 
 ---------------------------------------------------------------- самоцветы
---- Плата за извлечение камня.
-function Craft.pullCost(it): number return floor(Balance.gold(it.il) * 5) end
 --- Вставляет камень (id) или вынимает (id = nil). Вставка бесплатна, прежний камень возвращается.
 function Craft.gem(h, ref: string, i: number, id: string?)
 	local it, path, kind = Svc.Inv.at(h, ref)
@@ -244,7 +228,7 @@ function Craft.gem(h, ref: string, i: number, id: string?)
 		if h.P:bag(id) < 1 then return false, "err_mats" end
 	elseif old == "" then return false, "err_socket" end
 	if old ~= "" then
-		local cost = if Svc.World.nearNpc(h, "jewel") then 0 else Craft.pullCost(it)
+		local cost = if Svc.World.nearNpc(h, "jewel") then 0 else Costs.pull(it)
 		if h.char.gold < cost then return false, "err_gold" end
 		if cost > 0 then h.P:set("char/gold", h.char.gold - cost) end
 		h.P:give(old, 1)
@@ -261,16 +245,12 @@ function Craft.gem(h, ref: string, i: number, id: string?)
 	return true, { item = it }
 end
 --- Огранка: три камня одной ступени -> один следующей.
-function Craft.gemCost(cut: number): (number, any)
-	local gold = floor(18 * 2.6 ^ (cut - 1))
-	return gold, if cut == 7 then { abyss_core = 2 } elseif cut == 6 then { starmetal = 3 } else {}
-end
 function Craft.gemCombine(h, id: string, times: number)
 	local g, cut = Items.parseGem(id)
 	if not g or cut >= #Data.gemCuts then return false, "err_max" end
 	if not Svc.World.nearNpc(h, "jewel") then return false, "err_far" end
 	times = math.clamp(times, 1, 50)
-	local gold, extra = Craft.gemCost(cut)
+	local gold, extra = Costs.gem(cut)
 	times = min(times, h.P:bag(id) // 3)
 	if times < 1 then return false, "err_mats" end
 	for k, n in extra do times = min(times, h.P:bag(k) // n) end
@@ -286,15 +266,12 @@ function Craft.gemCombine(h, id: string, times: number)
 end
 
 ---------------------------------------------------------------- руны
-function Craft.runeCost(t: number): (number, any)
-	return floor(150 * 3.4 ^ (t - 1)), { rune_dust = 4 * t * t }
-end
 function Craft.runeCombine(h, id: string)
 	local r, t = Items.parseRune(id)
 	if not r or t >= 5 then return false, "err_max" end
 	if not Svc.World.nearNpc(h, "skills") then return false, "err_far" end
 	if h.P:bag(id) < 3 then return false, "err_mats" end
-	local gold, bag = Craft.runeCost(t)
+	local gold, bag = Costs.rune(t)
 	if not h.P:has(bag) then return false, "err_mats" end
 	if h.char.gold < gold then return false, "err_gold" end
 	h.P:set("char/gold", h.char.gold - gold)
@@ -309,7 +286,7 @@ function Craft.runeGrind(h, id: string, n: number)
 	local r, t = Items.parseRune(id)
 	if not r or n < 1 or h.P:bag(id) < n then return false, "err_mats" end
 	h.P:take(id, n)
-	local dust = floor(3 * 2.6 ^ (t - 1)) * n
+	local dust = Costs.dust(t) * n
 	h.P:give("rune_dust", dust)
 	return true, { id = "rune_dust", n = dust }
 end
@@ -328,7 +305,7 @@ function Craft.look(h, ref: string, from: string?)
 		if src.lk then return false, "err_locked" end
 		local a, b = Items.base(it), Items.base(src)
 		if a.slot ~= b.slot or a.hands ~= b.hands or (a.cat == "weapon") ~= (b.cat == "weapon") then return false, "err_slot" end
-		local gold = Craft.lookCost(it)
+		local gold = Costs.look(it)
 		if h.char.gold < gold then return false, "err_gold" end
 		h.P:set("char/gold", h.char.gold - gold)
 		it.tm = if src.u then "u:" .. src.u elseif src.st then "s:" .. src.st else "b:" .. src.b
@@ -339,7 +316,6 @@ function Craft.look(h, ref: string, from: string?)
 	if kind == "equip" then Svc.Session.dress(h) end
 	return true, { item = it }
 end
-function Craft.lookCost(it): number return floor(Balance.itemValue(it.il) * 6) end
 
 ---------------------------------------------------------------- запросы
 local function guard(fn)

@@ -2,14 +2,14 @@
 --[[ Спутники: коллекция на аккаунт, активный один. acc.pets[id] = { lvl, xp }, acc.pet = id. Сам спутник рисуется у клиентов по атрибуту Pet. ]]
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
+local Costs = require(RS.Shared.Game.Costs)
 local Net = require(RS.Shared.Core.Net)
 local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
 local Pet = {}
-local floor, min = math.floor, math.min
+local floor = math.floor
 local EGG_W = { 40, 32, 20, 8, 2 }
-Pet.EGG_LVL = 8
 
 local function owned(P): number
 	local n = 0
@@ -72,13 +72,6 @@ local function eggPool(P)
 	for _, p in Data.list.pets do if p.src == "egg" and not P.data.acc.pets[p.id] then table.insert(pool, { id = p.id, w = EGG_W[p.r] or 1 }) end end
 	return pool
 end
-function Pet.eggCost(P): number
-	local n = 0
-	for id in P.data.acc.pets do if Data.pets[id] and Data.pets[id].src == "egg" then n += 1 end end
-	return floor(900 * (n + 1) ^ 1.9)
-end
---- Чем кормить и сколько опыта это даёт.
-Pet.FOOD = { bread = 40, stew = 160, moonherb = 30, hide = 22, ichor = 45, frost_salt = 70, ember_ash = 90 }
 
 function Pet.init()
 	local function hero(player)
@@ -93,10 +86,10 @@ function Pet.init()
 	Net.handle("Pet.egg", {}, 2, function(player)
 		local h = hero(player)
 		if not h or not Svc.World.nearNpc(h, "pets") then return false, "err_far" end
-		if h.char.lvl < Pet.EGG_LVL then return false, "err_level" end
+		if h.char.lvl < Costs.EGG_LVL then return false, "err_level" end
 		local pool = eggPool(h.P)
 		if #pool == 0 then return false, "err_max" end
-		local cost = Pet.eggCost(h.P)
+		local cost = Costs.egg(h.P.data.acc.pets)
 		if h.char.gold < cost then return false, "err_gold" end
 		h.P:set("char/gold", h.char.gold - cost)
 		local id = Svc.Loot.rng:weighted(pool, "w").id
@@ -106,7 +99,7 @@ function Pet.init()
 	Net.handle("Pet.feed", { "string", "string", "int" }, 6, function(player, id, food, n)
 		local h = hero(player)
 		if not h then return false, "err_loading" end
-		local v, p = Pet.FOOD[food], h.P.data.acc.pets[id]
+		local v, p = Costs.FOOD[food], h.P.data.acc.pets[id]
 		if not v or not p or n < 1 or n > 1000 then return false, "err_args" end
 		if p.lvl >= Balance.PET_MAX then return false, "err_max" end
 		if not h.P:take(food, n) then return false, "err_mats" end

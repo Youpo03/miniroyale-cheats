@@ -29,7 +29,6 @@ Sheet.putAll = putAll
 --- Копия накопителя: в неё добавляют временные бонусы.
 function Sheet.fork(acc) return { add = table.clone(acc.add), more = table.clone(acc.more), flags = table.clone(acc.flags), eff = table.clone(acc.eff), meta = acc.meta } end
 
-local TIERNAME = {}
 --- Подсчёт камней и активные резонансы.
 function Sheet.resonances(equip)
 	local count = {} -- камень -> { огранки по убыванию }
@@ -158,9 +157,6 @@ function Sheet.build(ctx)
 	end
 	return acc
 end
-
-local TYPES = Data.DAMAGE_TYPES
-local PER10 = { x_str_dmg = "str", x_dex_dmg = "dex", x_int_dmg = "int" }
 
 --- Итоговые числа. acc не меняется.
 function Sheet.finish(acc)

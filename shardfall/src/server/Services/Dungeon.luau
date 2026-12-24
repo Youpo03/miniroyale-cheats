@@ -3,7 +3,6 @@
 План комнат одинаково строят сервер и клиент по зерну (Game/DungeonGen). Клиенту идут короткие события Net "Dg":
 	load(info)  state(snapshot)  room(id, clear)  gate(id)  obj(id, state, arg)  lives(n)  boss({ids})  done(summary)  fail(why)  out()
 	simon(room, seq, step)  press(room, i, ok)  curse(room, wave, of, tEnd)  secret(id)  time(tEnd) ]]
-local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
 local Gen = require(RS.Shared.Game.DungeonGen)
@@ -16,7 +15,7 @@ local Svc = require(script.Parent.Parent.Svc)
 
 local Dungeon = { list = {} }
 local Clock, Combat, Mobs, Hero, Relay
-local floor, max, min, sqrt, abs = math.floor, math.max, math.min, math.sqrt, math.abs
+local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 local C = Gen.CELL
 local random = math.random
 local nextId = 0

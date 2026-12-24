@@ -3,7 +3,6 @@
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
 local Net = require(RS.Shared.Core.Net)
-local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
 local Progress = {}

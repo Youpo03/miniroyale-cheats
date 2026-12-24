@@ -181,7 +181,7 @@ function Combat.strike(src, t, pk): (number, boolean)
 	local crit = false
 	local dist = 0
 	if hero then
-		local flags, add = hero.sheet.flags, hero.sheet.add
+		local flags = hero.sheet.flags
 		local isMinion = src ~= hero
 		if not pk.dot then
 			if not isMinion then

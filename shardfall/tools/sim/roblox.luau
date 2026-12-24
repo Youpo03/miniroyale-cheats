@@ -1626,6 +1626,7 @@ function M.removePlayer(p)
 	p:Destroy()
 end
 function M.startServer()
+	pcall(M.makeRig, "preload") -- чтение файлов в Lune уступает поток, поэтому риг загружаем заранее, вне планировщика
 	for _, s in svc("ServerScriptService"):GetDescendants() do if s._c == "Script" then M.runScript(M.server, s) end end
 end
 function M.shutdown()

@@ -266,7 +266,7 @@ Text.ROMAN = ROMAN
 function Text.stack(id: string): (string, string)
 	local m = Data.materials[id]
 	if m then return Loc.t(m.name), m.color end
-	local g, cut = Items.parseGem(id)
+	local g = Items.parseGem(id)
 	if g then return Text.gemName(id), g.color end
 	local r, t = Items.parseRune(id)
 	if r then return L("Rune: ", "Руна: ") .. Loc.t(r.name) .. " " .. ROMAN[t], r.color end

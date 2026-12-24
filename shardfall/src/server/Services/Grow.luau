@@ -2,6 +2,7 @@
 --[[ Развитие героя: атрибуты, древо умений, самоцветы древа, подкласс, навыки и руны, панель, зелья на поясе. ]]
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
+local Costs = require(RS.Shared.Game.Costs)
 local Tree = require(RS.Shared.Game.Tree)
 local Items = require(RS.Shared.Game.Items)
 local SkillCalc = require(RS.Shared.Game.SkillCalc)
@@ -11,8 +12,7 @@ local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
 local Grow = {}
-local floor, max, min = math.floor, math.max, math.min
-Grow.FREE_RESPEC = 20 -- до этого уровня узлы древа возвращаются бесплатно
+local floor = math.floor
 
 function Grow.allocated(h): number
 	local n = 0
@@ -40,7 +40,6 @@ function Grow.resetAttr(h)
 	h.P:set("char/attr", baseAttr(h.char))
 	h.P:set("char/attrPts", Balance.ATTR_PER_LEVEL * (h.char.lvl - 1))
 end
-function Grow.attrCost(lvl: number): number return if lvl <= Grow.FREE_RESPEC then 0 else floor(Balance.gold(lvl) * 90) end
 
 ---------------------------------------------------------------- древо
 function Grow.alloc(h, list)
@@ -60,10 +59,6 @@ function Grow.alloc(h, list)
 	Svc.Hero.rebuild(h)
 	return true
 end
-function Grow.refundCost(h): number
-	if h.char.lvl <= Grow.FREE_RESPEC or h.char.refund > 0 then return 0 end
-	return floor(Balance.gold(h.char.lvl) * 14)
-end
 --- Вынимает камень древа: в рюкзак, а если нет места — в «потерянное».
 local function popJewel(h, node: string)
 	local it = h.char.jewels[node]
@@ -75,10 +70,10 @@ function Grow.refund(h, id: string)
 	local char = h.char
 	if not char.passive[id] then return false, "err_args" end
 	if not Tree.canDrop(char.passive, char.class, id) then return false, "err_link" end
-	local cost = Grow.refundCost(h)
+	local cost = Costs.refund(char)
 	if char.gold < cost then return false, "err_gold" end
 	if cost > 0 then h.P:set("char/gold", char.gold - cost)
-	elseif char.lvl > Grow.FREE_RESPEC then h.P:set("char/refund", char.refund - 1) end
+	elseif char.lvl > Costs.FREE_RESPEC then h.P:set("char/refund", char.refund - 1) end
 	popJewel(h, id)
 	h.P:set("char/passive/" .. id, nil)
 	h.P:set("char/passivePts", char.passivePts + 1)
@@ -122,7 +117,7 @@ function Grow.choose(h, id: string)
 	if char.asc == id then return false, "err_known" end
 	if char.asc then
 		-- смена пути: очки возвращаются за золото
-		local cost = Grow.ascCost(char.lvl)
+		local cost = Costs.asc(char.lvl)
 		if char.gold < cost then return false, "err_gold" end
 		h.P:set("char/gold", char.gold - cost)
 	end
@@ -134,7 +129,6 @@ function Grow.choose(h, id: string)
 	Svc.Session.summary(h)
 	return true
 end
-function Grow.ascCost(lvl: number): number return floor(Balance.gold(lvl) * 220) end
 function Grow.ascAlloc(h, key: string)
 	local char = h.char
 	local b, j = string.match(key, "^([123])_([1234])$")
@@ -150,7 +144,7 @@ end
 function Grow.ascReset(h)
 	local char = h.char
 	if not char.asc then return false, "err_args" end
-	local cost = Grow.ascCost(char.lvl)
+	local cost = Costs.asc(char.lvl)
 	if char.gold < cost then return false, "err_gold" end
 	h.P:set("char/gold", char.gold - cost)
 	h.P:set("char/ascNodes", {})
@@ -169,19 +163,12 @@ function Grow.trialDone(h, n: number)
 end
 
 ---------------------------------------------------------------- навыки
---- Цена урока у Орсина и уровень, с которого он доступен.
-function Grow.lesson(char, sk): (number, number)
-	local native = sk.class == char.class
-	local lvl = if native then sk.lvl elseif sk.ult then max(60, sk.lvl + 10) else sk.lvl + 4
-	local cost = floor(Balance.itemValue(max(4, sk.lvl)) * (if sk.ult then 60 elseif native then 10 else 22))
-	return cost, lvl
-end
 function Grow.learn(h, id: string)
 	local sk = Data.skills[id]
-	if not sk or sk.hid or not sk.class then return false, "err_args" end
+	if not sk or sk.hid then return false, "err_args" end
 	if h.char.skills[id] then return false, "err_known" end
 	if not Svc.World.nearNpc(h, "skills") then return false, "err_far" end
-	local cost, lvl = Grow.lesson(h.char, sk)
+	local cost, lvl = Costs.lesson(h.char, sk)
 	if h.char.lvl < lvl then return false, "err_level" end
 	if h.char.gold < cost then return false, "err_gold" end
 	h.P:set("char/gold", h.char.gold - cost)
@@ -264,23 +251,12 @@ function Grow.rune(h, id: string, slot: number, stack: string?)
 end
 
 ---------------------------------------------------------------- зелья
---- Цена следующего уровня зелья (или открытия): золото, материалы, нужный уровень героя.
-function Grow.flaskCost(id: string, cur: number): (number, any, number)
-	local d = Data.flasks[id]
-	local n = cur + 1
-	local lvl = max(d.lvl, (n - 1) * 7)
-	local bag: any = { moonherb = 2 + n * 2 }
-	if n >= 4 then bag.ichor = n end
-	if n >= 6 then bag.frost_salt = n - 3 end
-	if n >= 8 then bag.ember_ash = n - 4 end
-	return floor(Balance.itemValue(max(2, lvl)) * (5 + n)), bag, lvl
-end
 function Grow.flaskUp(h, id: string)
 	if not Data.flasks[id] then return false, "err_args" end
 	if not Svc.World.nearNpc(h, "alchemy") then return false, "err_far" end
 	local cur = h.char.flaskLvl[id] or 0
 	if cur >= 10 then return false, "err_max" end
-	local gold, bag, lvl = Grow.flaskCost(id, cur)
+	local gold, bag, lvl = Costs.flask(id, cur)
 	if h.char.lvl < lvl then return false, "err_level" end
 	if h.char.gold < gold then return false, "err_gold" end
 	if not h.P:has(bag) then return false, "err_mats" end
@@ -331,7 +307,7 @@ end
 function Grow.init()
 	Net.handle("Char.attr", { "string", "int" }, 8, guard(Grow.attr))
 	Net.handle("Char.respecAttr", {}, 1, guard(function(h)
-		local cost = Grow.attrCost(h.char.lvl)
+		local cost = Costs.attr(h.char.lvl)
 		if h.char.gold < cost then return false, "err_gold" end
 		h.P:set("char/gold", h.char.gold - cost)
 		Grow.resetAttr(h)

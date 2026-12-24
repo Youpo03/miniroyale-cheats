@@ -5,7 +5,7 @@ local Format = {}
 function Format.int(n: number): string
 	local neg = n < 0
 	local s = tostring(math.floor(math.abs(n) + 0.5))
-	local out = string.gsub(string.reverse(string.gsub(string.reverse(s), "(%d%d%d)", "%1 ")), "^ ", "")
+	local out = string.gsub(string.reverse((string.gsub(string.reverse(s), "(%d%d%d)", "%1 "))), "^ ", "")
 	return (neg and "-" or "") .. out
 end
 

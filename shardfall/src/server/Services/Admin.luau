@@ -154,7 +154,7 @@ function CMD.quest(h)
 	return "шаги выполнены: " .. q.name.ru
 end
 function CMD.skills(h)
-	for _, s in Data.list.skills do if s.class and not s.hid and not h.char.skills[s.id] then h.P:set("char/skills/" .. s.id, { lvl = 1, xp = 0, runes = {} }) end end
+	for _, s in Data.list.skills do if not s.hid and not h.char.skills[s.id] then h.P:set("char/skills/" .. s.id, { lvl = 1, xp = 0, runes = {} }) end end
 	return "ок"
 end
 function CMD.pet(h, id) return tostring(Svc.Pet.unlock(h, id)) end

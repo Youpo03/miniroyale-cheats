@@ -3,6 +3,7 @@
 Все перемещения проверяются здесь; после смены снаряжения пересчитывается герой и его облик. ]]
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
+local Costs = require(RS.Shared.Game.Costs)
 local Items = require(RS.Shared.Game.Items)
 local Sheet = require(RS.Shared.Game.Sheet)
 local Net = require(RS.Shared.Core.Net)
@@ -10,7 +11,7 @@ local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
 local Inv = {}
-local floor, max, min = math.floor, math.max, math.min
+local floor = math.floor
 
 ---------------------------------------------------------------- места
 --- Разбирает место: возвращает путь профиля и вид ("inv" | "equip" | "stash" | "jewel"), ключи.
@@ -128,10 +129,9 @@ function Inv.equip(h, ref: string, to: string?): (boolean, string?)
 	elseif to == "off" then
 		local main = eq.main and Items.base(eq.main)
 		if b.kind == "quiver" then if not main or main.kind ~= "bow" then return false, "err_need_bow" end
+		elseif b.cat == "weapon" and (not main or main.hands == 2) then to = "main" -- одно оружие всегда в правой руке
 		elseif main and main.hands == 2 then drop = "main"
-		elseif b.cat == "weapon" and (not main or main.caster ~= b.caster) then
-			if not main then to = "main" else return false, "err_slot" end
-		end
+		elseif b.cat == "weapon" and main.caster ~= b.caster then return false, "err_slot" end
 	end
 	if drop then
 		local old = eq[drop]
@@ -177,52 +177,32 @@ function Inv.unequip(h, slot: string, to: string?): (boolean, string?)
 	end
 	h.P:set("char/equip/" .. slot, nil)
 	h.P:set(path, it)
-	if slot == "main" and h.char.equip.off then
+	local o = h.char.equip.off
+	local ob = slot == "main" and o and Items.base(o)
+	if ob and ob.cat == "weapon" then
+		-- второе оружие переходит в правую руку
+		h.P:set("char/equip/off", nil)
+		h.P:set("char/equip/main", o)
+	elseif ob and ob.kind == "quiver" then
 		-- колчан без лука не держится
-		local ob = Items.base(h.char.equip.off)
-		if ob and ob.kind == "quiver" then
-			local k = Inv.free(h)
-			if k then
-				local o = h.char.equip.off
-				h.P:set("char/equip/off", nil)
-				h.P:set("char/inv/" .. k, o)
-			end
-		end
+		h.P:set("char/equip/off", nil)
+		local k = Inv.free(h)
+		if k then h.P:set("char/inv/" .. k, o) else Svc.Loot.lose(h.P, o) end
 	end
 	Inv.changed(h)
 	return true
 end
 
 ---------------------------------------------------------------- разбор и продажа
---- Сколько материалов даст вещь.
-function Inv.scrapOf(it)
+--- Разбирает вещь на материалы (границы — в Costs.scrap).
+local function scrapOf(it)
 	local rng = Svc.Loot.rng
-	local k = 1 + it.il / 40
-	local out: any = { scrap = max(1, floor(({ 1.5, 2.5, 4, 6, 9, 14 })[it.r] * k * rng:float(0.8, 1.2) + 0.5)) }
-	if it.r == 2 then if rng:chance(0.4) then out.essence = 1 end
-	elseif it.r == 3 then out.essence = rng:int(1, 2)
-	elseif it.r == 4 then
-		out.essence = rng:int(2, 4)
-		if rng:chance(0.6) then out.starmetal = 1 end
-	elseif it.r >= 5 then
-		out.essence = rng:int(4, 6)
-		out.starmetal = if it.r == 6 then 5 else rng:int(2, 3)
-		if it.r == 6 or rng:chance(0.12) then out.abyss_core = 1 end
-	end
-	if (it.up or 0) > 0 then
-		local back = 0
-		for u = 1, it.up do
-			local _, s = Balance.upgradeCost(it.il, u)
-			back += s
-		end
-		out.scrap += floor(back * 0.4)
-	end
-	-- камни возвращаются целыми
-	for _, s in it.s or {} do if s ~= "" then out[s] = (out[s] or 0) + 1 end end
+	local out = {}
+	for _, e in Costs.scrap(it) do if e[4] >= 1 or rng:chance(e[4]) then out[e[1]] = (out[e[1]] or 0) + rng:int(e[2], e[3]) end end
 	return out
 end
 function Inv.salvageItem(h, it)
-	local got = Inv.scrapOf(it)
+	local got = scrapOf(it)
 	for id, n in got do h.P:give(id, n) end
 	Svc.Progress.add(h.player, "salvaged", 1)
 	Svc.Quest.event(h.player, { k = "act", id = "salvage", n = 1 })
@@ -238,17 +218,6 @@ local function refs(h, list, okKind)
 		if it and okKind[kind] and not it.lk then table.insert(out, { it = it, path = path, ref = r }) end
 	end
 	return out
-end
-
---- Цена продажи стопки: материал, самоцвет или руна.
-function Inv.stackValue(id: string): number
-	local m = Data.materials[id]
-	if m then return m.value or 1 end
-	local g, cut = Items.parseGem(id)
-	if g then return floor(12 * 2.7 ^ (cut - 1)) end
-	local r, t = Items.parseRune(id)
-	if r then return floor(35 * 2.8 ^ (t - 1)) end
-	return 0
 end
 
 --- Порядок сортировки: ячейка, вид, редкость, сила.
@@ -393,7 +362,7 @@ function Inv.init()
 		if not h or not Svc.World.nearNpc(h, "stash") then return false, "err_far" end
 		local n = h.P.data.acc.stashTabs
 		if n >= Balance.STASH_TABS_MAX then return false, "err_max" end
-		local cost = Inv.tabCost(n)
+		local cost = Costs.tab(n)
 		if h.char.gold < cost then return false, "err_gold" end
 		h.P:set("char/gold", h.char.gold - cost)
 		h.P:set("acc/stash/" .. (n + 1), {})
@@ -450,7 +419,7 @@ function Inv.init()
 		h.buyback = h.buyback or {}
 		for _, e in l do
 			local v = Items.value(e.it)
-			for _, s in e.it.s or {} do if s ~= "" then v += Inv.stackValue(s) end end
+			for _, s in e.it.s or {} do if s ~= "" then v += Costs.stack(s) end end
 			sum += v
 			h.P:set(e.path, nil)
 			table.insert(h.buyback, 1, { it = e.it, price = v })
@@ -464,7 +433,7 @@ function Inv.init()
 		local h = hero(player)
 		if not h or not (Svc.World.nearNpc(h, "shop") or Svc.World.nearNpc(h, "market")) then return false, "err_far" end
 		if n < 1 or h.P:bag(id) < n then return false, "err_mats" end
-		local v = Inv.stackValue(id) * n
+		local v = Costs.stack(id) * n
 		if v <= 0 then return false, "err_item" end
 		h.P:take(id, n)
 		h.P:set("char/gold", h.char.gold + v)
@@ -478,6 +447,4 @@ function Inv.init()
 		return Inv.use(h, id, arg)
 	end)
 end
---- Цена следующей вкладки сундука.
-function Inv.tabCost(n: number): number return ({ 0, 0, 2500, 8000, 25000, 70000, 180000, 400000, 900000 })[n] or 900000 end
 return Inv

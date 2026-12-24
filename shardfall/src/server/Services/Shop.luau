@@ -3,16 +3,15 @@
 char.shops[лавка] = { k = период, l = уровень героя на его начало, b = { ["g3"] = true } } ]]
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
+local Costs = require(RS.Shared.Game.Costs)
 local Items = require(RS.Shared.Game.Items)
 local Rng = require(RS.Shared.Core.Rng)
 local Util = require(RS.Shared.Core.Util)
 local Net = require(RS.Shared.Core.Net)
-local Balance = Data.Balance
 local Svc = require(script.Parent.Parent.Svc)
 
 local Shop = {}
-local floor, max, min = math.floor, math.max, math.min
-Shop.BUY = 4 -- во сколько раз покупка дороже продажи
+local floor, max = math.floor, math.max
 
 --- Рядом ли житель, у которого эта лавка.
 local function near(h, id: string): boolean
@@ -40,7 +39,7 @@ function Shop.stock(h, id: string)
 	if c[id] and c[id].key == key then return c[id], st end
 	local rng = Rng.new(`shop{h.player.UserId}{h.char.created}{h.char.name}{id}{k}`)
 	local lvl = st.l
-	local mul = (d.mul or 1) * Shop.BUY
+	local mul = (d.mul or 1) * Costs.BUY
 	local out: any = { key = key, gear = {}, gems = {}, runes = {}, fixed = {}, cur = d.cur, next = if d.refresh > 0 then (k + 1) * d.refresh else nil }
 	local function price(v: number): number return max(1, floor(v * mul)) end
 	if d.gear then
@@ -68,18 +67,18 @@ function Shop.stock(h, id: string)
 		local g = rng:pick(Data.list.gems)
 		local cut = math.clamp(1 + lvl // 13 - (if rng:chance(0.6) then 1 else 0) - (if rng:chance(0.4) then 1 else 0), 1, 6)
 		local s = Items.gemId(g.id, cut)
-		out.gems[i] = { s, price(Svc.Inv.stackValue(s)) }
+		out.gems[i] = { s, price(Costs.stack(s)) }
 	end
 	for i = 1, d.runes or 0 do
 		local r = rng:pick(Data.list.runes)
 		local t = math.clamp(1 + lvl // 25 - (if rng:chance(0.65) then 1 else 0), 1, 4)
 		local s = Items.runeId(r.id, t)
-		out.runes[i] = { s, price(Svc.Inv.stackValue(s) * 1.5) }
+		out.runes[i] = { s, price(Costs.stack(s) * 1.5) }
 	end
 	for i, f in d.fixed or {} do
 		if lvl >= (f[3] or 1) then
 			local m = Data.materials[f[1]]
-			out.fixed[tostring(i)] = { f[1], f[2] or m.price or max(1, floor(m.value * Shop.BUY)) }
+			out.fixed[tostring(i)] = { f[1], f[2] or m.price or max(1, floor(m.value * Costs.BUY)) }
 		end
 	end
 	c[id] = out
@@ -135,19 +134,15 @@ function Shop.buy(h, id: string, key: string, n: number)
 end
 
 --- Загадочная вещь Зафиры: платишь за вид, редкость — судьба.
-Shop.GAMBLE = { "sword", "axe", "mace", "dagger", "wand", "greatsword", "greataxe", "hammer", "spear", "scythe", "staff", "bow", "shield", "tome", "quiver", "helm", "chest", "gloves", "boots", "belt", "cloak", "amulet", "ring", "relic" }
-function Shop.gambleCost(lvl: number, kind: string): number
-	return floor(Balance.itemValue(lvl) * (if kind == "relic" or kind == "amulet" then 14 elseif kind == "ring" then 11 else 8))
-end
 function Shop.gamble(h, kind: string)
-	if not table.find(Shop.GAMBLE, kind) then return false, "err_item" end
+	if not table.find(Costs.GAMBLE, kind) then return false, "err_item" end
 	if not Svc.World.nearNpc(h, "market") then return false, "err_far" end
 	if not Svc.Inv.free(h) then return false, "err_full" end
 	local rng = Svc.Loot.rng
 	local lvl = h.char.lvl
 	local it = Items.make(rng, { il = max(1, lvl + rng:int(-1, 2)), r = rng:weighted({ { r = 2, w = 54 }, { r = 3, w = 34 }, { r = 4, w = if lvl >= 10 then 10.5 else 0 }, { r = 5, w = if lvl >= 16 then 1.5 else 0 } }, "w").r, want = kind, luck = 0.2 })
 	if not it then return false, "err_level" end
-	local cost = Shop.gambleCost(lvl, kind)
+	local cost = Costs.gamble(lvl, kind)
 	if h.char.gold < cost then return false, "err_gold" end
 	h.P:set("char/gold", h.char.gold - cost)
 	Svc.Loot.give(h, it)

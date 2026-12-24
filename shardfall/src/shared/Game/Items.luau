@@ -3,7 +3,6 @@
 Сохранённый вид: {id, b=основа, il=уровень, r=редкость 1..6, im={броски врождённых 0..1}, a={{id,ступень,бросок}}, up=улучшение, q=качество,
 s={"ruby:3",""}=гнёзда, u=уникальный, ur={броски}, st="комплект/номер", lp={сила,бросок}, e={стат,знач}=дар Бездны, c=осквернён, sl=номер запечатанного свойства, lk=замок, n=зерно имени} ]]
 local Data = require(script.Parent.Parent.Data)
-local Rng = require(script.Parent.Parent.Core.Rng)
 local Loc = require(script.Parent.Parent.Core.Loc)
 local Util = require(script.Parent.Parent.Core.Util)
 local Balance = Data.Balance

@@ -13,7 +13,6 @@ local floor, max, min, sqrt, rad, abs = math.floor, math.max, math.min, math.sqr
 local sin, cos, atan2 = math.sin, math.cos, math.atan2
 local random = math.random
 local list = Mobs.list
-local EX = {} -- исполнение приёмов по видам
 
 local function r1(v: number): number return floor(v * 10 + 0.5) / 10 end
 local function r2(v: number): number return floor(v * 100 + 0.5) / 100 end

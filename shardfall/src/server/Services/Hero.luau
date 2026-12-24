@@ -1,7 +1,6 @@
 --!nonstrict
 --[[ Герой в мире: лист характеристик, здоровье и мана, уровни, эффекты, зелья, гибель и возрождение, перемещение.
 Hero.of[player] -> актёр. Положение задаёт клиент (его физика), сервер следит за скоростью и пропастями. ]]
-local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Data = require(RS.Shared.Data)
 local Config = require(RS.Shared.Config)

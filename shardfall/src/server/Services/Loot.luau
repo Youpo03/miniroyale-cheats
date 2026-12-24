@@ -146,7 +146,6 @@ function Loot.clear(h)
 end
 
 ---------------------------------------------------------------- броски
-local ORBS = {}
 local function rollOrb(lvl: number): string
 	local pool = {}
 	for _, m in Data.list.materials do if m.kind == "orb" and lvl >= m.lvl then table.insert(pool, m) end end
@@ -268,7 +267,6 @@ function Loot.mobDied(m, killer)
 		if t.loot then lootBonus *= t.loot end
 	end end
 	for h in list do
-		local P = h.P
 		local mul = share * (if noloot == true then 0 elseif noloot == "less" then 0.25 else 1)
 		local eff = Balance.xpPenalty(h.lvl, lvl)
 		local dropMul = mul * (if eff < 0.5 then 0.35 else 1) * lootBonus
