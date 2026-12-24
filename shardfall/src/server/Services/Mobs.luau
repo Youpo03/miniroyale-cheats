@@ -979,6 +979,8 @@ function Mobs.die(m, src, pk)
 				local x, z = sp:free(m.x + random() * 6 - 3, m.z + random() * 6 - 3, 8)
 				if x then
 					local k = Mobs.spawn(sp, m.def.split, m.lvl, x, z, { life = 0.6, dmg = m.dmgMul, noloot = "less", home = m.home, leash = m.leash })
+					-- в открытом мире осколки исчезают, когда рядом никого нет
+					if k and sp.kind == "world" and Svc.World.strays then Svc.World.strays[k] = Clock.now end
 					k.target, k.kid = m.target, true
 				end
 			end

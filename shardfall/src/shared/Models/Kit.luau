@@ -69,7 +69,7 @@ function Kit.part(parent, size: Vector3, cf: CFrame, color, mat, o)
 end
 
 --[[ Готовая модель. o: s — множитель размера (число или Vector3), size — точный размер, color — перекрасить (тогда без текстуры),
-mat, tr, shadow, solid, name. Точка cf — центр модели; o.base = true — cf указывает на середину низа. ]]
+tint — оттенок листвы (для моделей с SurfaceAppearance), tex — другая палитра, mat, tr, shadow, solid, name. Точка cf — центр модели; o.base = true — cf указывает на середину низа. ]]
 function Kit.mesh(parent, name: string, cf: CFrame, o)
 	o = o or {}
 	local t = find(name)
@@ -87,6 +87,13 @@ function Kit.mesh(parent, name: string, cf: CFrame, o)
 		local sa = p:FindFirstChildOfClass("SurfaceAppearance")
 		if sa then sa:Destroy() end
 	elseif o.mat then p.Material = o.mat end
+	if o.tint or o.tex then
+		local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+		if o.tex then
+			if sa then sa:Destroy() end
+			if t then p.TextureID = o.tex end
+		elseif sa then sa.Color = hex(o.tint) end
+	end
 	p.CFrame = if o.base then cf * CFrame.new(0, size.Y / 2, 0) else cf
 	setup(p, o)
 	p.Parent = parent

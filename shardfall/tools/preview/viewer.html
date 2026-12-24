@@ -60,7 +60,7 @@ function cornerWedgeGeo() { // apex above +X,-Z corner
 function flat(v, f) { const p = []; for (const t of f) for (const i of t) p.push(...v[i]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); return g; }
 const cyl = new THREE.CylinderGeometry(.5, .5, 1, 24); cyl.rotateZ(Math.PI / 2); // Roblox cylinders run along X
 const geos = { Block: new THREE.BoxGeometry(1, 1, 1), Ball: new THREE.SphereGeometry(.5, 24, 16), Cylinder: cyl, Wedge: wedgeGeo(), CornerWedge: cornerWedgeGeo() };
-const MATTEX = { Slate: 'slate', Wood: 'wood', WoodPlanks: 'woodplanks', Brick: 'brick', Cobblestone: 'cobblestone', Concrete: 'concrete', Fabric: 'fabric', Granite: 'granite', Grass: 'grass', Ice: 'ice', Marble: 'marble', Metal: 'metal', CorrodedMetal: 'corrodedmetal', DiamondPlate: 'diamondplate', Foil: 'foil', Pebble: 'pebble', Sand: 'sand', Rock: 'slate', Basalt: 'slate', Limestone: 'concrete', Sandstone: 'sand', Pavement: 'concrete', Leather: 'fabric' };
+const MATTEX = { Slate: 'slate', Wood: 'wood', WoodPlanks: 'woodplanks', Brick: 'brick', Cobblestone: 'cobblestone', Concrete: 'concrete', Fabric: 'fabric', Granite: 'granite', Grass: 'grass', Ice: 'ice', Marble: 'marble', Metal: 'metal', CorrodedMetal: 'corrodedmetal', DiamondPlate: 'diamondplate', Foil: 'foil', Pebble: 'pebble', Sand: 'sand', Rock: 'slate', Basalt: 'slate', Limestone: 'concrete', Sandstone: 'sand', Pavement: 'concrete', Leather: 'fabric', Plaster: 'concrete', RoofShingles: 'brick', ClayRoofTiles: 'brick', CeramicTiles: 'marble', Carpet: 'fabric', LeafyGrass: 'grass', Ground: 'sand', Mud: 'sand', Snow: 'concrete', Salt: 'concrete', Asphalt: 'concrete', CrackedLava: 'slate', Glacier: 'ice' };
 const MATP = { Metal: [.35, .75], DiamondPlate: [.4, .7], Foil: [.25, .8], CorrodedMetal: [.7, .5], Glass: [.05, .1], Ice: [.15, .05], Marble: [.3, 0], Neon: [1, 0], SmoothPlastic: [.55, 0], Plastic: [.7, 0], ForceField: [.5, 0] };
 const texUsed = {};
 async function material(p) {
@@ -92,6 +92,14 @@ window.renderScene = async function (S) {
   const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const cx = cv.getContext('2d'); const gr = cx.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, sky.top); gr.addColorStop(1, sky.bottom); cx.fillStyle = gr; cx.fillRect(0, 0, 4, 256);
   const bg = new THREE.CanvasTexture(cv); bg.colorSpace = THREE.SRGBColorSpace; sc.background = bg;
   if (S.fog) sc.fog = new THREE.Fog(S.fog.color, S.fog.near, S.fog.far);
+  if (S.terrain) { // сетка высот с цветами вершин: {x0,z0,step,nx,nz,h[],c[],sea}
+    const T = S.terrain, g = new THREE.BufferGeometry(), P = new Float32Array(T.nx * T.nz * 3), C = new Float32Array(T.nx * T.nz * 3), I = []; const col = new THREE.Color();
+    for (let j = 0; j < T.nz; j++) for (let i = 0; i < T.nx; i++) { const k = j * T.nx + i, h = T.h[k]; P[k * 3] = T.x0 + i * T.step; P[k * 3 + 1] = h; P[k * 3 + 2] = T.z0 + j * T.step; col.set('#' + T.c[k]); C[k * 3] = col.r; C[k * 3 + 1] = col.g; C[k * 3 + 2] = col.b;
+      if (i && j) { const a = k - T.nx - 1, b = k - T.nx, c = k - 1; if ([a, b, c, k].every(q => T.h[q] > -90)) { I.push(a, c, b, b, c, k); } } }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); m.receiveShadow = true; m.castShadow = true; sc.add(m);
+    if (T.sea != null) { const w = new THREE.Mesh(new THREE.PlaneGeometry(T.nx * T.step, T.nz * T.step), new THREE.MeshStandardMaterial({ color: T.water || '#3a7a8a', transparent: true, opacity: .72, roughness: .1, metalness: .2 })); w.rotation.x = -Math.PI / 2; w.position.set(T.x0 + T.nx * T.step / 2, T.sea, T.z0 + T.nz * T.step / 2); sc.add(w); }
+  }
   const col = a => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
   const amb = S.ambient || { sky: [.75, .82, .95], ground: [.42, .38, .34], k: 1.1 }; sc.add(new THREE.HemisphereLight(col(amb.sky), col(amb.ground), amb.k));
   const sun = S.sun || { dir: [-.5, -1, -.35], color: [1, .95, .85], k: 2.4 };

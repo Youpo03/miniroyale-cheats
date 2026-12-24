@@ -12,6 +12,7 @@ local root = roblox.Instance.new("Folder")
 root.Name = "Kit"
 local n, miss = 0, {}
 local seen = {}
+local GREEN = { "^Tree_Round", "^Tree_0", "^Tree_TallRound", "^Tree_PolyPine", "^Tree_Swamp_0", "^Pine_Tree", "^Plant_", "^Grass_", "^Moss_", "^Tree_Vines", "^Terrain_Swamp" }
 for line in string.gmatch(fs.readFile("tools/assets/kit.txt"), "[^\n]+") do
 	if string.sub(line, 1, 1) ~= "#" then
 		for name in string.gmatch(line, "%S+") do
@@ -43,6 +44,14 @@ for line in string.gmatch(fs.readFile("tools/assets/kit.txt"), "[^\n]+") do
 					c.RenderFidelity = roblox.Enum.RenderFidelity.Automatic
 					c.Material = roblox.Enum.Material.SmoothPlastic
 					for _, ch in src:GetChildren() do if ch.ClassName == "SurfaceAppearance" then ch:Clone().Parent = c end end
+					-- зелень получает SurfaceAppearance: через неё игра подкрашивает листву (SurfaceAppearance.Color)
+					local green = false
+					for _, pat in GREEN do if string.find(name, pat) then green = true end end
+					if green and not c:FindFirstChildOfClass("SurfaceAppearance") then
+						local sa = roblox.Instance.new("SurfaceAppearance")
+						sa.ColorMap = "rbxassetid://6341664856"
+						sa.Parent = c
+					end
 					c.Parent = root
 					n += 1
 				end

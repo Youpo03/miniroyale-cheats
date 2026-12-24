@@ -3,6 +3,7 @@
 Состояние в сохранении: char.quests = { active = {[id]={st=шаг, p={["1"]=n}}}, done = {[id]=true}, track = id?, daily = { day, list = {{id, goal, n, p, arg, done}} } } ]]
 local Data = require(script.Parent.Parent.Data)
 local Loc = require(script.Parent.Parent.Core.Loc)
+local Layout = require(script.Parent.Layout)
 
 local Quests = {}
 local function T(en, ru) return { en = en, ru = ru } end
@@ -144,8 +145,7 @@ end
 ---------------------------------------------------------------- где искать
 function Quests.npcPos(id: string): (number, number)
 	local n = Data.npcs[id]
-	local p = Data.places[n.at]
-	return p.x + n.off[1], p.z + n.off[2]
+	return Layout.at(n.at, n.off[1], n.off[2])
 end
 --- Точка на карте для цели или nil.
 function Quests.where(g): (number?, number?)

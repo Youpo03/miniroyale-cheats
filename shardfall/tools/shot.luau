@@ -5,7 +5,7 @@ local serde = require("@lune/serde")
 local process = require("@lune/process")
 local luau = require("@lune/luau")
 local M = require("./sim/roblox")
-M.quiet = true
+M.quiet = process.env.LOUD == nil
 M.loadProject("default.project.json", ".")
 local RS = M.game:GetService("ReplicatedStorage")
 -- размеры исходных мешей для SpecialMesh
