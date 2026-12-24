@@ -22,7 +22,7 @@ P.__index = P
 local ACC = {
 	bag = {}, stash = { ["1"] = {}, ["2"] = {}, ["3"] = {} }, stashTabs = 3, stashNames = {},
 	pets = {}, bestiary = {}, stats = {}, ach = {}, titles = {}, settings = {}, lost = {}, known = { res = {} }, charSlots = Balance.CHAR_SLOTS,
-	week = {}, created = 0, played = 0, invites = {},
+	login = { day = 0, n = 0 }, codes = {}, created = 0, played = 0,
 }
 local CHAR = {
 	name = "", class = "warrior", lvl = 1, xp = 0, gold = 0,
@@ -196,7 +196,13 @@ end
 Profile.flush = flush
 
 function Profile.of(player) return Profile.list[player] end
-function Profile.save(player) local p = Profile.list[player] if p and not p.lost then save(p) end end
+function Profile.save(player)
+	local p = Profile.list[player]
+	if p and not p.lost then
+		Svc.Session.sync(player)
+		save(p)
+	end
+end
 
 --- Загружает профиль игрока; nil — не удалось (игрок будет отключён).
 function Profile.open(player)
@@ -234,6 +240,7 @@ function Profile.start()
 		for _, p in Profile.list do
 			if p.ready and not p.saving and os.clock() - p.savedAt > SAVE_EVERY then
 				p.saving = true
+				Svc.Session.sync(p.player)
 				task.spawn(function()
 					save(p)
 					p.saving = false
@@ -243,7 +250,12 @@ function Profile.start()
 		end
 	end)
 	game:BindToClose(function()
-		for player in table.clone(Profile.list) do task.spawn(Profile.close, player) end
+		for player in table.clone(Profile.list) do
+			task.spawn(function()
+				Svc.Session.leave(player)
+				Profile.close(player)
+			end)
+		end
 		local t = os.clock()
 		while (next(Profile.list) or (Profile.closing or 0) > 0) and os.clock() - t < 25 do task.wait(0.2) end
 	end)

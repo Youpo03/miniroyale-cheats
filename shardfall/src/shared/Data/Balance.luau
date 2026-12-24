@@ -120,4 +120,10 @@ B.DIFFICULTY = {
 B.PARTY_LIFE = 0.7
 B.PARTY_XP = 0.12
 
+-- Подарки за вход: семь дней по кругу. gold — в «убийствах» (Balance.gold(уровень) * n), gems — сколько случайных самоцветов по уровню
+B.LOGIN = {
+	{ gold = 40, bag = { bread = 5 } }, { bag = { orb_spark = 5, orb_quality = 3 } }, { gems = 2 }, { bag = { orb_chaos = 3, elixir_xp = 1 } },
+	{ bag = { key_vault = 1, moonherb = 10 } }, { gold = 80, bag = { orb_crown = 1, rune_dust = 15 } }, { bag = { orb_exalt = 1, orb_divine = 1, book_skill = 1 }, gems = 1 },
+}
+
 return B

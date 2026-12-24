@@ -219,6 +219,7 @@ function Combat.strike(src, t, pk): (number, boolean)
 		mult *= 0.9 + random() * 0.2
 		if has(src, "weaken") then mult *= max(0.2, 1 - src.buffs.weaken.v / 100) end
 	end
+	if hero and t.def and Svc.Progress.studied(hero, t.def) then mult *= 1.05 end -- изученный монстр
 	if has(t, "shock") and not tsheet then mult *= 1 + 0.2 * (t.buffs.shock.v > 0 and t.buffs.shock.v or 1) end
 	if has(t, "mark") and not tsheet then mult *= 1 + t.buffs.mark.v / 100 end
 	if t.dmgTaken then mult *= t.dmgTaken end

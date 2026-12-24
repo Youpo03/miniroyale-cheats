@@ -77,7 +77,9 @@ function Relay.interest(only)
 					table.insert(gone, id)
 				end
 			end
-			for id, a in sp.actors do
+			-- в мире смотрим только ближние клетки, в подземелье проще перебрать всех
+			for _, a in if sp.kind == "world" then sp:near(h.x, h.z, R_IN) else sp.actors do
+				local id = a.id
 				if a.kind ~= "player" and not seen[id] and not a.dead then
 					local dx, dz = a.x - h.x, a.z - h.z
 					if dx * dx + dz * dz < R_IN * R_IN then

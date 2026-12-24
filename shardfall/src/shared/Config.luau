@@ -16,4 +16,9 @@ return {
 	WORLD_BOSS_EVERY = 1200, -- секунд между мировыми боссами
 	RIFT_EVERY = 420,
 	MAX_LEVEL = 100,
+	-- промокоды: впиши свои; каждый срабатывает один раз на аккаунт. till — unix-время окончания (необязательно)
+	CODES = {
+		HEARTH = { gold = 300, bag = { elixir_xp = 1, orb_spark = 3 } },
+		SHARDFALL = { gold = 200, bag = { ["ruby:1"] = 1, ["sapphire:1"] = 1, ["emerald:1"] = 1 } },
+	} :: { [string]: any },
 }

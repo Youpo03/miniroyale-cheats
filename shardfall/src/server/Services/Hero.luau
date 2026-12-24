@@ -327,7 +327,7 @@ end
 function Hero.create(player, P, char)
 	local h = {
 		id = Combat.newId(), kind = "player", team = 1, player = player, P = P, char = char, lvl = char.lvl, x = 0, y = 0, z = 0, yaw = 0, radius = 1.6,
-		hp = 1, maxHp = 0, mp = 0, maxMp = 1, barrier = 0, maxBarrier = 0, buffs = {}, auras = {}, minions = {}, seen = {}, effCd = {}, effN = {}, effBy = {}, effV = {}, cds = {}, calcs = {}, contribs = {},
+		hp = 1, maxHp = 0, mp = 0, maxMp = 1, barrier = 0, maxBarrier = 0, buffs = {}, auras = {}, minions = {}, seen = {}, effCd = {}, effN = {}, effBy = {}, effV = {}, cds = {}, calcs = {}, contribs = {}, bornT = Clock.now,
 	}
 	for id, sec in char.buffs or {} do
 		if Data.buffs[id] and sec > 1 then h.buffs[id] = { t = Clock.now + sec, n = 1, v = 0, t0 = sec } end

@@ -611,7 +611,7 @@ function Skills.cast(h, slot: number, x: number, z: number): (boolean, string?)
 	local c = Hero.calc(h, id)
 	if (h.cds[id] or 0) > now + 0.12 then return false, "err_cd" end
 	if not Skills.pay(h, c) then return false, "err_mana" end
-	h.combatCast = now
+	h.combatCast, h.castT = now, now
 	local dx, dz = x - h.x, z - h.z
 	local yaw = if dx * dx + dz * dz > 0.3 then math.atan2(-dx, -dz) else h.yaw
 	local a = { x = x, z = z, yaw = yaw, mult = 1 }

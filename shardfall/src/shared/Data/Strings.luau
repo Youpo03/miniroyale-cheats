@@ -16,6 +16,7 @@ return {
 	err_guild = T("No guild", "Нет гильдии"), err_in_guild = T("Already in a guild", "Уже в гильдии"), err_guild_full = T("The guild is full", "Гильдия полна"), err_name = T("This name will not do", "Такое имя не подойдёт"), err_name_taken = T("The name is taken", "Имя занято"),
 	err_rank = T("Your rank is too low", "Не хватает ранга"), err_service = T("The service is unavailable now", "Служба сейчас недоступна"), err_quest = T("Not available", "Недоступно"), err_reqs = T("Requirements are not met", "Условия не выполнены"),
 	err_dungeon = T("The entrance is closed", "Вход закрыт"), err_instance = T("Not in a dungeon", "Только в подземелье"), err_town = T("Only in town", "Только в городе"), err_waypoint = T("Not discovered yet", "Ещё не открыто"), err_bound = T("The item is bound to you", "Предмет привязан к тебе"),
+	to_lost = T("No room: the item is waiting in Lost Items", "Нет места: вещь ждёт в «Потерянном»"), err_code = T("This code does not work", "Такой код не подходит"), err_solo = T("This path is walked alone", "Этот путь проходят в одиночку"),
 	err_trade = T("The trade was cancelled", "Обмен отменён"), err_seal = T("Needs a Seal of the Abyss", "Нужна печать Бездны"), err_save = T("Your data did not load. Rejoin, nothing is lost", "Данные не загрузились. Перезайди, ничего не потеряно"),
 	-- стихии
 	dt_phys = T("Physical", "Физический"), dt_fire = T("Fire", "Огонь"), dt_cold = T("Cold", "Холод"), dt_light = T("Lightning", "Молния"), dt_void = T("Void", "Пустота"),

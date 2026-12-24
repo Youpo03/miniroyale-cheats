@@ -73,6 +73,11 @@ local L = {
 	------------------------------------------------------------------ особые
 	M("gold_goblin", "Golden Goblin", "Золотой гоблин", "goblin", "goblin", { skin = "f0c840", cloth = "a07818", sack = true, glow = "ffe070" }, 1.7, { 3.5, 0.5, 25, 6 }, "flee", {}, { special = true, lore = { en = "Runs from you with everything you wanted. Fast.", ru = "Убегает от тебя со всем, что ты хотел. Быстро." } }),
 	M("hunter", "The Hunter", "Охотник", "void", "wraith", { cloth = "140c20", glow = "ff3060", size = 1.7, scythe = true }, 2.6, { 40, 2.2, 15, 0 }, "melee", { "claw", "soul_reach" }, { fly = 1.5, hidden = true, tireless = true }),
+	-- предметы, которые можно разбить: погибают от любого удара (Mobs: kind = "object")
+	M("barrel", "Barrel", "Бочка", "object", "prop", { kind = "barrel" }, 1.8, { 1, 0, 0, 0 }, "still", {}, { hidden = true, object = true }),
+	M("crate", "Crate", "Ящик", "object", "prop", { kind = "crate" }, 1.8, { 1, 0, 0, 0 }, "still", {}, { hidden = true, object = true }),
+	M("urn", "Urn", "Урна", "object", "prop", { kind = "urn" }, 1.5, { 1, 0, 0, 0 }, "still", {}, { hidden = true, object = true }),
+	M("weak_wall", "Cracked Wall", "Треснувшая стена", "object", "prop", { kind = "wall" }, 7, { 1, 0, 0, 0 }, "still", {}, { hidden = true, object = true }),
 	M("dummy", "Training Dummy", "Тренировочный манекен", "object", "dummy", { size = 1 }, 1.8, { 1, 0, 0, 0 }, "still", {}, { hidden = true, immortal = true }),
 	------------------------------------------------------------------ союзники
 	M("skeleton_ally", "Skeleton Warrior", "Скелет-воин", "ally", "humanoid", { style = "skeleton", bone = "e8f0d8", weapon = "Straightsword_01", glow = "9aff9a" }, 1.6, { 1.1, 1, 21 }, "melee", { "chop" }, { hidden = true }),
