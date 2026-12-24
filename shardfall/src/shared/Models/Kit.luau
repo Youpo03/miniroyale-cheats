@@ -158,14 +158,14 @@ local function range(v) return if type(v) == "table" then NumberRange.new(v[1], 
 function Kit.emitter(parent, o)
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = Kit.TEX[o.tex or "glow"] or o.tex
-	if o.colors then e.Color = ColorSequence.new(hex(o.colors[1]), hex(o.colors[2])) else e.Color = ColorSequence.new(hex(o.color or "ffffff")) end
+	if o.colors then e.Color = ColorSequence.new(hex(o.colors[1]), hex(o.colors[2] or o.colors[1])) else e.Color = ColorSequence.new(hex(o.color or "ffffff")) end
 	e.Size = seq(o.size or 1)
 	e.Transparency = seq(o.tr or { 0.2, 1 })
 	e.Lifetime = range(o.life or 1)
 	e.Rate = o.rate or 10
 	e.Speed = range(o.speed or 1)
 	e.SpreadAngle = Vector2.new(o.spread or 0, o.spread or 0)
-	if o.acc then e.Acceleration = Vector3.new(o.acc[1], o.acc[2], o.acc[3]) end
+	if o.acc then e.Acceleration = if typeof(o.acc) == "Vector3" then o.acc else Vector3.new(o.acc[1], o.acc[2], o.acc[3]) end
 	e.Rotation = range(o.rot or { 0, 360 })
 	e.RotSpeed = range(o.spin or 0)
 	e.LightEmission = o.light or 1
