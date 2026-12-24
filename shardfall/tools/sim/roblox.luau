@@ -1450,6 +1450,10 @@ function M.exec(ctx, f, ...) -- выполнить функцию в конте�
 	return table.unpack(res, 1, res.n)
 end
 M.server = M.newContext("server")
+--- Кусок кода с окружением Roblox (сценарии картинок).
+function M.loadChunk(src, name, ctx)
+	return luau.load(src, { debugName = name, environment = setmetatable({ require = function(m) return M.require(ctx, m) end }, { __index = ctx.env }), injectGlobals = false })()
+end
 
 ---------------------------------------------------------------- загрузка проекта Rojo
 local function convert(nat) -- native Lune Instance -> имитация

@@ -5,7 +5,7 @@
     "ReplicatedFirst": { "First": { "$path": "src/first" } },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
-      "Assets": { "$className": "Folder", "Overrides": { "$className": "Folder" } }
+      "Assets": { "$className": "Folder", "Kit": { "$path": "assets/Kit.rbxm" }, "Overrides": { "$className": "Folder" } }
     },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "ServerStorage": { "$className": "ServerStorage" },

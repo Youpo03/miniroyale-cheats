@@ -60,7 +60,7 @@ function cornerWedgeGeo() { // apex above +X,-Z corner
 function flat(v, f) { const p = []; for (const t of f) for (const i of t) p.push(...v[i]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); return g; }
 const cyl = new THREE.CylinderGeometry(.5, .5, 1, 24); cyl.rotateZ(Math.PI / 2); // Roblox cylinders run along X
 const geos = { Block: new THREE.BoxGeometry(1, 1, 1), Ball: new THREE.SphereGeometry(.5, 24, 16), Cylinder: cyl, Wedge: wedgeGeo(), CornerWedge: cornerWedgeGeo() };
-const MATTEX = { Slate: 'slate', Wood: 'wood', WoodPlanks: 'woodplanks', Brick: 'brick', Cobblestone: 'cobblestone', Concrete: 'concrete', Fabric: 'fabric', Granite: 'granite', Grass: 'grass', Ice: 'ice', Marble: 'marble', Metal: 'metal', CorrodedMetal: 'rust', DiamondPlate: 'diamondplate', Foil: 'foil', Pebble: 'pebble', Sand: 'sand', Rock: 'slate', Basalt: 'slate', Limestone: 'concrete', Sandstone: 'sand', Pavement: 'concrete', Leather: 'fabric' };
+const MATTEX = { Slate: 'slate', Wood: 'wood', WoodPlanks: 'woodplanks', Brick: 'brick', Cobblestone: 'cobblestone', Concrete: 'concrete', Fabric: 'fabric', Granite: 'granite', Grass: 'grass', Ice: 'ice', Marble: 'marble', Metal: 'metal', CorrodedMetal: 'corrodedmetal', DiamondPlate: 'diamondplate', Foil: 'foil', Pebble: 'pebble', Sand: 'sand', Rock: 'slate', Basalt: 'slate', Limestone: 'concrete', Sandstone: 'sand', Pavement: 'concrete', Leather: 'fabric' };
 const MATP = { Metal: [.35, .75], DiamondPlate: [.4, .7], Foil: [.25, .8], CorrodedMetal: [.7, .5], Glass: [.05, .1], Ice: [.15, .05], Marble: [.3, 0], Neon: [1, 0], SmoothPlastic: [.55, 0], Plastic: [.7, 0], ForceField: [.5, 0] };
 const texUsed = {};
 async function material(p) {
@@ -82,6 +82,7 @@ async function material(p) {
 }
 const key = p => [p.mesh || p.shape, p.tex || '', p.mat, (p.tr || 0).toFixed(2), p.alpha || '', p.ds ? 1 : 0].join('|');
 
+const A = x => Array.isArray(x) ? x : [];
 window.renderScene = async function (S) {
   const W = S.w || 1280, H = S.h || 720;
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setPixelRatio(S.dpr || 1);
@@ -94,7 +95,7 @@ window.renderScene = async function (S) {
   const col = a => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
   const amb = S.ambient || { sky: [.75, .82, .95], ground: [.42, .38, .34], k: 1.1 }; sc.add(new THREE.HemisphereLight(col(amb.sky), col(amb.ground), amb.k));
   const sun = S.sun || { dir: [-.5, -1, -.35], color: [1, .95, .85], k: 2.4 };
-  const groups = new Map(); for (const p of S.parts || []) { if ((p.tr || 0) >= .99) continue; const k = key(p); (groups.get(k) || groups.set(k, []).get(k)).push(p); }
+  const groups = new Map(); for (const p of A(S.parts)) { if ((p.tr || 0) >= .99) continue; const k = key(p); (groups.get(k) || groups.set(k, []).get(k)).push(p); }
   const box = new THREE.Box3(); const M = new THREE.Matrix4(), Sm = new THREE.Matrix4(), v = new THREE.Vector3();
   let drawn = 0, tris = 0;
   for (const [, list] of groups) {
@@ -108,10 +109,10 @@ window.renderScene = async function (S) {
   if (C.pos) { cam.position.set(...C.pos); cam.lookAt(...(C.target || ctr.toArray())); } else { const d = Math.max(siz.x / (W / H), siz.y, siz.z * .6) * (C.dist || 1.25) + siz.z / 2; const dir = new THREE.Vector3(...(C.dir || [.45, .35, 1])).normalize(); cam.position.copy(ctr).addScaledVector(dir, d); cam.lookAt(ctr); }
   const dl = new THREE.DirectionalLight(col(sun.color), sun.k); const sd = new THREE.Vector3(...sun.dir).normalize(); const focus = C.target ? new THREE.Vector3(...C.target) : ctr; const ext = Math.min(S.shadowExtent || 160, Math.max(siz.x, siz.y, siz.z)) * .75 + 4;
   dl.position.copy(focus).addScaledVector(sd, -ext * 3); dl.target.position.copy(focus); dl.castShadow = true; dl.shadow.mapSize.set(2048, 2048); Object.assign(dl.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: ext * 7 }); dl.shadow.bias = -.0006; dl.shadow.normalBias = .05; sc.add(dl, dl.target);
-  for (const l of (S.lights || []).slice(0, S.maxLights || 24)) { const pl = new THREE.PointLight(col(l.color), (l.brightness || 1) * 14 * (S.lightScale || 1), (l.range || 16) * 1.6, 1.4); pl.position.set(...l.pos); sc.add(pl); }
-  for (const p of S.particles || []) { const t = p.tex ? await tex(p.tex) : null; const mt = new THREE.SpriteMaterial({ map: t, color: col(p.color), transparent: true, opacity: p.op ?? .8, blending: p.add === false ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false }); const s = new THREE.Sprite(mt); s.position.set(...p.pos); s.scale.setScalar(p.size); sc.add(s); }
+  for (const l of A(S.lights).slice(0, S.maxLights || 24)) { const pl = new THREE.PointLight(col(l.color), (l.brightness || 1) * 14 * (S.lightScale || 1), (l.range || 16) * 1.6, 1.4); pl.position.set(...l.pos); sc.add(pl); }
+  for (const p of A(S.particles)) { const t = p.tex ? await tex(p.tex) : null; const mt = new THREE.SpriteMaterial({ map: t, color: col(p.color), transparent: true, opacity: p.op ?? .8, blending: p.add === false ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false }); const s = new THREE.Sprite(mt); s.position.set(...p.pos); s.scale.setScalar(p.size); sc.add(s); }
   if (S.bloom !== false) { const comp = new EffectComposer(r); comp.setPixelRatio(S.dpr || 1); comp.setSize(W, H); comp.addPass(new RenderPass(sc, cam)); comp.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), S.bloomK || .35, .5, .92)); comp.addPass(new OutputPass()); comp.render(); } else r.render(sc, cam);
-  const lab = document.getElementById('labels'); for (const l of S.labels || []) { v.set(...l.pos).project(cam); if (v.z > 1) continue; const d = document.createElement('div'); d.textContent = l.text; d.style.left = (v.x + 1) / 2 * W + 'px'; d.style.top = (1 - v.y) / 2 * H + 'px'; if (l.size) d.style.fontSize = l.size + 'px'; if (l.color) d.style.color = l.color; lab.append(d); }
+  const lab = document.getElementById('labels'); for (const l of A(S.labels)) { v.set(...l.pos).project(cam); if (v.z > 1) continue; const d = document.createElement('div'); d.textContent = l.text; d.style.left = (v.x + 1) / 2 * W + 'px'; d.style.top = (1 - v.y) / 2 * H + 'px'; if (l.size) d.style.fontSize = l.size + 'px'; if (l.color) d.style.color = l.color; lab.append(d); }
   return { drawn, tris, groups: groups.size, size: siz.toArray().map(x => +x.toFixed(1)), center: ctr.toArray().map(x => +x.toFixed(1)) };
 };
 window.ready = true;
