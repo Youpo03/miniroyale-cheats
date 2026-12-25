@@ -135,7 +135,7 @@ DO.proj = function(h, sk, c, a)
 			o.onHit = function(t, shot)
 				shared[t] = (shared[t] or 0) + 1
 				if shared[t] > 3 then return end
-				Combat.strike(h, t, packet(c, a.mult * (if shared[t] > 1 and n > 1 then 0.6 else 1), { proj = true }))
+				Combat.strike(h, t, packet(c, a.mult * (if shared[t] > 1 and n > 1 then 0.45 else 1), { proj = true }))
 				Skills.practice(h, sk)
 				if boom then shot.main = t end
 			end

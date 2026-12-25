@@ -5,6 +5,8 @@ const ROOT = path.resolve(__dirname, '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json' };
 const srv = http.createServer((q, s) => {
   const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]));
+  const px = /^\/preview\/ptx\/(\w+)\.png$/.exec(q.url); // текстуры частиц: переводим из dds при первом обращении
+  if (px && !fs.existsSync(f)) { const d = path.join(ROOT, 'rbx/content-textures2/particles', px[1] + '.dds'); fs.mkdirSync(path.dirname(f), { recursive: true }); if (fs.existsSync(d)) require('child_process').spawnSync('convert', [d + '[0]', 'PNG32:' + f]); }
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); }
   s.writeHead(200, { 'content-type': MIME[path.extname(f)] || (f.includes('/textures/') ? 'image/png' : 'application/octet-stream') }); fs.createReadStream(f).pipe(s);
 });

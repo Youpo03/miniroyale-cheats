@@ -83,7 +83,9 @@ local function drawGear(parent, w, W: number, H: number)
 	Ui.grad(back, { "2b3450", "141824", "0b0d14" }, 90)
 	Ui.stroke(back, "gold", 1, 0.8)
 	Ui.frame(back, { s = U(0.72, 0, 0, 16), a = "b", p = U(0.5, 0, 1, -8), bg = "000000", tr = 0.55, corner = 30 })
-	Doll.new(back, { s = U(1, 0, 1, 0), far = if small then 14.5 else 13.2, high = 2.85 })
+	-- угол обзора ViewportFrame — по высоте: в узкой рамке отходим дальше, чтобы влезли руки с наплечниками (5 стадов); ступни — на тени
+	local far = math.max(if small then 14.5 else 13.2, 5 * dh / (W - n * 2 - 36) / 0.48)
+	Doll.new(back, { s = U(1, 0, 1, 0), far = far, high = far * 0.24 - 0.4 })
 	-- спрятать шлем и плащ
 	local eyes = Ui.frame(back, { s = U(0, 26, 0, 0), auto = "y", a = "tr", p = U(1, -5, 0, 5), list = "y", gap = 4, z = 5 })
 	for i, q in { { "hideHelm", "slot_helm", L("Show helmet", "Показывать шлем") }, { "hideCloak", "slot_cloak", L("Show cloak", "Показывать плащ") } } do

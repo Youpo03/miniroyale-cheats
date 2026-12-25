@@ -80,16 +80,16 @@ function Pack.new(parent, o)
 			return
 		end
 		local groups = Pack.stacks(cur, o.want)
-		local sc = Comp.scroll(area, { gap = 8, pad = 0 })
+		local sc = Comp.scroll(area, { gap = 8, pad = { 2, 2, 0, 2 } }) -- поля, чтобы прокрутка не срезала обводку крайних ячеек
 		local any = false
 		for i, g in groups do
 			if #g[2] == 0 then continue end
 			any = true
 			if g[1] ~= "" then Comp.head(sc, g[1], { x = "l", size = 13, o = i * 2 }) end
-			local gr = Ui.frame(sc, { s = U(1, 0, 0, 0), auto = "y", grid = { n - 1, n - 1, gap }, o = i * 2 + 1 })
+			local gr = Ui.frame(sc, { s = U(1, 0, 0, 0), auto = "y", grid = { n - 2, n - 2, gap }, o = i * 2 + 1 })
 			for j, q in g[2] do
 				local fr
-				fr = Slot.stack(gr, q.id, q.n, { size = n - 1, o = j, s = U(0, n - 1, 0, n - 1), click = function(id) if o.stack then o.stack(id, fr) else Slot.stackMenu(id, fr) end end })
+				fr = Slot.stack(gr, q.id, q.n, { size = n - 2, o = j, s = U(0, n - 2, 0, n - 2), click = function(id) if o.stack then o.stack(id, fr) else Slot.stackMenu(id, fr) end end })
 			end
 		end
 		if not any then Comp.empty(sc, TAB[cur][1], if cur == "gems" then L("No gems yet. They drop from enemies and chests", "Самоцветов пока нет. Они падают с врагов и из сундуков") elseif cur == "runes" then L("No runes yet. Elites and bosses carry them", "Рун пока нет. Их носят элитные враги и боссы") else L("Nothing here yet", "Здесь пока пусто")) end

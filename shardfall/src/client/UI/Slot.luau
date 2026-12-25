@@ -425,7 +425,7 @@ function Slot.new(parent, o)
 			Ui.clear(dots)
 			if item and item.s then
 				for i, g in item.s do
-					Ui.frame(dots, { s = U(0, 6, 0, 6), corner = 3, bg = if g ~= "" then Gems.color(g) else "05060a", stroke = { if g ~= "" then "ffffff" else "goldDim", 1, 0.3 }, o = i })
+					Ui.frame(dots, { s = U(0, 6, 0, 6), corner = 3, bg = if g ~= "" then Gems.color((Gems.parse(g))) else "05060a", stroke = { if g ~= "" then "ffffff" else "goldDim", 1, 0.3 }, o = i })
 				end
 			end
 		end

@@ -1018,7 +1018,7 @@ Methods.ParticleEmitter = PE
 --- Где излучатель: положение родителя и его размер (у вложения — nil).
 local function fxHome(e)
 	local pr = e._par
-	if not pr or not inGame(pr) then return nil end
+	if not pr or M.fxLive and not inGame(pr) then return nil end
 	if pr._i.anc.Attachment then return pr.WorldCFrame, nil end
 	if pr._i.anc.BasePart then return pr._p.CFrame, pr.Size end
 	return nil
@@ -1965,7 +1965,7 @@ end
 local function put(l, ...) for i = 1, select("#", ...) do local x = select(i, ...) table.insert(l, math.round(x * 1000) / 1000) end end
 function fx.Beam(b, _, ribbons)
 	local a0, a1 = b.Attachment0, b.Attachment1
-	if not b.Enabled or not a0 or not a1 or not inGame(a0) or not inGame(a1) then return end
+	if not b.Enabled or not a0 or not a1 or M.fxLive and not (inGame(a0) and inGame(a1)) then return end
 	local c0, c1 = a0.WorldCFrame, a1.WorldCFrame
 	local p0, p3 = c0.Position, c1.Position
 	local p1, p2 = p0 + c0.RightVector * b.CurveSize0, p3 - c1.RightVector * b.CurveSize1

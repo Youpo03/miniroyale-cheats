@@ -95,7 +95,7 @@ function Text.item(item, opt)
 		table.insert(out, e)
 	end
 	local rar = Balance.RARITY[item.r]
-	add("head", Items.name(item) .. (if (item.up or 0) > 0 then " +" .. item.up else ""), rar.color)
+	add("head", Items.name(item), rar.color)
 	add("sub", Loc.t(rar.name) .. " · " .. Text.kind(b), rar.color)
 	local c = Items.computed(item)
 	if c.phys then

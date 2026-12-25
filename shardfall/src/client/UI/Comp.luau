@@ -61,7 +61,7 @@ function Comp.head(parent, t: string, o)
 	o = o or {}
 	local f = Ui.frame(parent, merge(o, { s = U(1, 0, 0, 24), list = "x", gap = 8, ax = "c" }))
 	local function line(order: number, rot: number)
-		local l = Ui.frame(f, { s = U(0, 10, 0, 1), bg = "gold", o = order, grow = 1 })
+		local l = Ui.frame(f, { s = U(0, 10, 0, Ui.hair()), bg = "gold", o = order, grow = 1 })
 		Ui.grad(l, nil, rot, { 1, 0.25 })
 	end
 	local function gem(order: number) Ui.frame(f, { s = U(0, 5, 0, 5), bg = "gold", rot = 45, o = order }) end
@@ -75,7 +75,7 @@ function Comp.head(parent, t: string, o)
 	return f, tx
 end
 function Comp.divider(parent, o)
-	local f = Ui.frame(parent, merge(o, { s = U(1, 0, 0, 1), bg = "gold" }))
+	local f = Ui.frame(parent, merge(o, { s = U(1, 0, 0, Ui.hair()), bg = "gold" }))
 	Ui.grad(f, nil, 0, { 1, 0.35, 1 })
 	return f
 end

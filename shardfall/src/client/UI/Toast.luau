@@ -87,8 +87,8 @@ local function nextBig()
 	local f = Ui.frame(root, { s = U(0, 760, 0, 130), a = "c", p = U(0.5, 0, 0.27, 0) })
 	local band = Ui.frame(f, { s = U(1, 0, 1, 0), bg = "05060a", tr = 0.25 })
 	Ui.grad(band, nil, 0, { 1, 0.25, 0.1, 0.25, 1 })
-	local l1 = Ui.frame(f, { s = U(0, 0, 0, 1), a = V2(0.5, 0), p = U(0.5, 0, 0, 6), bg = col })
-	local l2 = Ui.frame(f, { s = U(0, 0, 0, 1), a = V2(0.5, 1), p = U(0.5, 0, 1, -6), bg = col })
+	local l1 = Ui.frame(f, { s = U(0, 0, 0, Ui.hair()), a = V2(0.5, 0), p = U(0.5, 0, 0, 6), bg = col })
+	local l2 = Ui.frame(f, { s = U(0, 0, 0, Ui.hair()), a = V2(0.5, 1), p = U(0.5, 0, 1, -6), bg = col })
 	for _, l in { l1, l2 } do Ui.grad(l, nil, 0, { 1, 0, 1 }) end
 	local col1 = Ui.frame(f, { s = U(1, 0, 1, 0), list = "y", gap = 4, ax = "c", ay = "c", z = 3 })
 	if o.icon then Comp.icon(col1, o.icon, { size = 30, color = col, o = 1 }) end
@@ -98,7 +98,7 @@ local function nextBig()
 		t.TextTransparency = 1
 		Ui.tween(t, 0.4, { TextTransparency = 0 })
 	end
-	for _, l in { l1, l2 } do Ui.tween(l, 0.5, { Size = U(0.8, 0, 0, 1) }) end
+	for _, l in { l1, l2 } do Ui.tween(l, 0.5, { Size = U(0.8, 0, 0, Ui.hair()) }) end
 	if o.sound and Ctl.Audio then Ctl.Audio.ui(o.sound) end
 	task.delay(o.time or 2.8, function()
 		for _, d in f:GetDescendants() do

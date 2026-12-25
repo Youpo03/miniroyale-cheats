@@ -4,12 +4,12 @@ const IM = new Map(), VP = [];
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 const css = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const T0 = performance.now();
+const list = x => Array.isArray(x) ? x : Object.values(x || {}); // пустая таблица Lua приходит как {}
 
 // ---------------------------------------------------------------- загрузка
 async function start() {
   ui = await (await fetch('/ui.json')).json(); Z = ui.zoom || 1;
-  const arr = x => Array.isArray(x) ? x : Object.values(x || {});
-  ui.scenes = arr(ui.scenes);
+  ui.scenes = list(ui.scenes);
   await Promise.all(Object.entries(ui.fonts || {}).map(async ([key, file]) => {
     try { const f = new FontFace('F' + key.replace(/\W/g, '_'), `url(/font/${encodeURIComponent(file)})`); await f.load(); document.fonts.add(f); } catch (e) { console.log('нет шрифта ' + file); }
   }));
@@ -222,7 +222,7 @@ function draw(i) {
   if (ui.backImg) { const m = ui.backImg, k = Math.max(c.width / m.naturalWidth, c.height / m.naturalHeight), w = m.naturalWidth * k, h = m.naturalHeight * k; ctx.drawImage(m, (c.width - w) / 2, (c.height - h) / 2, w, h); }
   else { const g = ctx.createLinearGradient(0, 0, 0, c.height); if (ui.bg) { ctx.fillStyle = '#' + String(ui.bg).replace('#', ''); } else { g.addColorStop(0, '#5d7f9c'); g.addColorStop(1, '#4b6350'); ctx.fillStyle = g; } ctx.fillRect(0, 0, c.width, c.height); }
   ctx.setTransform(Z, 0, 0, Z, 0, 0);
-  for (const s of ui.shots[i].screens) { ctx.save(); if (s.c) { ctx.beginPath(); ctx.rect(...s.c); ctx.clip(); } for (const q of s.k || []) node(ctx, q); ctx.restore(); }
+  for (const s of list(ui.shots[i].screens)) { ctx.save(); if (s.c) { ctx.beginPath(); ctx.rect(...s.c); ctx.clip(); } for (const q of list(s.k)) node(ctx, q); ctx.restore(); }
   if (ui.crop) { const [x, y, w, h] = ui.crop.map(v => v * Z), o = mk(w, h); o.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return o.toDataURL('image/png'); }
   return c.toDataURL('image/png');
 }

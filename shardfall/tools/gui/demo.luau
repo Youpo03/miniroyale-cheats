@@ -1,166 +1,89 @@
--- Все возможности стенда на одном экране: tools/gui.sh demo out.png 1600 900. Каждый блок подписан; образец того, как писать сценарии без клиента.
+--[[ Все кирпичики интерфейса (Comp, Slot, Toast) на живом клиенте: tools/gui.sh demo out.png [ш в] [lang=en]
+Кроме главной картинки снимает out_confirm, out_amount, out_prompt, out_toast. ]]
 return function(env)
-	local g = env.screen("Demo")
-	local C, U2, V2 = Color3.fromHex, UDim2.fromOffset, Vector2.new
-	local function new(class, parent, props, kids)
-		local i = Instance.new(class)
-		if i:IsA("GuiObject") then i.BorderSizePixel = 0 end
-		for k, v in props or {} do i[k] = v end
-		for _, k in kids or {} do k.Parent = i end
-		i.Parent = parent
-		return i
-	end
-	local GOTHAM, MERRI = "rbxasset://fonts/families/GothamSSm.json", "rbxasset://fonts/families/Merriweather.json"
-	local function text(parent, t, props)
-		local i = new("TextLabel", parent, { BackgroundTransparency = 1, Text = t, TextSize = 14, TextColor3 = C("e8e2d0"), FontFace = Font.new(GOTHAM, Enum.FontWeight.Medium), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.fromScale(1, 1) })
-		for k, v in props or {} do i[k] = v end
-		return i
-	end
-	local function seq(...)
-		local a, k = { ... }, {}
-		for i, c in a do k[i] = ColorSequenceKeypoint.new((i - 1) / (#a - 1), C(c)) end
-		return ColorSequence.new(k)
-	end
-	local back = new("Frame", g, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C("ffffff") }, { new("UIGradient", nil, { Color = seq("20242f", "0d0f14"), Rotation = 90 }) })
-	local cols, w, h = 5, 304, 196
-	local n = 0
-	local function cell(title)
-		local x, y = n % cols, n // cols
-		n += 1
-		local f = new("Frame", back, { Position = U2(12 + x * (w + 12), 66 + y * (h + 10)), Size = U2(w, h), BackgroundColor3 = C("1a1e28"), Name = title })
-		new("UICorner", f)
-		text(f, title, { Position = U2(8, 6), Size = UDim2.new(1, -16, 0, 14), TextSize = 12, TextColor3 = C("8b93a7") })
-		return new("Frame", f, { Position = U2(8, 26), Size = UDim2.new(1, -16, 1, -34), BackgroundTransparency = 1 })
-	end
-	local Radius = function(r) return new("UICorner", nil, { CornerRadius = UDim.new(0, r) }) end
-
-	local a = cell("UICorner, UIStroke")
-	for i, j in { "Round", "Bevel", "Miter" } do new("Frame", a, { Position = U2(8 + (i - 1) * 60, 8), Size = U2(44, 40), BackgroundColor3 = C("3b4a6b") }, { new("UIStroke", nil, { Thickness = 5, Color = C("e8c37a"), LineJoinMode = Enum.LineJoinMode[j] }) }) end
-	for i, p in { "Outer", "Center", "Inner" } do new("Frame", a, { Position = U2(196 + (i - 1) * 0, 8 + (i - 1) * 52), Size = U2(80, 34), BackgroundColor3 = C("3b4a6b"), BackgroundTransparency = 0.3 }, { Radius(10), new("UIStroke", nil, { Thickness = 4, Color = C("7ad0e8"), Transparency = 0.3, BorderStrokePosition = Enum.BorderStrokePosition[p] }) }) end
-	new("Frame", a, { Position = U2(8, 70), Size = U2(80, 34), BackgroundColor3 = C("6b3b3b") }, { Radius(100), new("UIStroke", nil, { Thickness = 3, Color = C("ffffff") }, { new("UIGradient", nil, { Color = seq("ff5a5a", "ffd35a", "5aff8c") }) }) })
-	new("Frame", a, { Position = U2(104, 70), Size = U2(70, 34), BackgroundColor3 = C("3b6b4a") }, { new("UICorner", nil, { TopLeftRadius = UDim.new(0, 16), BottomRightRadius = UDim.new(0, 16), TopRightRadius = UDim.new(), BottomLeftRadius = UDim.new() }), new("UIStroke", nil, { Thickness = 1, Color = C("ffffff") }) })
-	new("Frame", a, { Position = U2(8, 122), Size = U2(60, 24), BackgroundColor3 = C("ffffff"), BorderSizePixel = 2, BorderColor3 = C("e04040") })
-	new("Frame", a, { Position = U2(96, 122), Size = U2(60, 24), BackgroundColor3 = C("333333") }, { new("UIStroke", nil, { Thickness = 2, Color = C("e04040"), BorderOffset = UDim.new(0, 4) }) })
-
-	a = cell("UIGradient")
-	for i, r in { 0, 45, 90, 180 } do new("Frame", a, { Position = U2((i - 1) * 72, 0), Size = U2(64, 40), BackgroundColor3 = C("ffffff") }, { new("UIGradient", nil, { Color = seq("ff4d4d", "4d6bff"), Rotation = r }) }) end
-	new("Frame", a, { Position = U2(0, 50), Size = U2(136, 30), BackgroundColor3 = C("ffd36b") }, { new("UIGradient", nil, { Transparency = NumberSequence.new(0, 1) }) })
-	new("Frame", a, { Position = U2(148, 50), Size = U2(136, 30), BackgroundColor3 = C("ffffff") }, { new("UIGradient", nil, { Color = seq("ff4d4d", "4d6bff"), Offset = V2(0.5, 0) }) })
-	text(a, "Градиент на тексте", { Position = U2(0, 90), Size = U2(280, 28), TextSize = 26, TextColor3 = C("ffffff"), FontFace = Font.new(GOTHAM, Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Center }):SetAttribute("x", 1)
-	new("UIGradient", a:GetChildren()[#a:GetChildren()], { Color = seq("ffe9a8", "d08a2e"), Rotation = 90 })
-	new("Frame", a, { Position = U2(0, 126), Size = U2(64, 32), BackgroundColor3 = C("ffffff") }, { new("UIGradient", nil, { Color = seq("ffffff", "304070"), Type = Enum.GradientType.Radial }) })
-	new("Frame", a, { Position = U2(76, 126), Size = U2(64, 32), BackgroundColor3 = C("ffffff") }, { new("UIGradient", nil, { Color = seq("ffffff", "304070"), Type = Enum.GradientType.Conical }) })
-	new("Frame", a, { Position = U2(152, 126), Size = U2(128, 32), BackgroundColor3 = C("ffffff") }, { new("UIGradient", nil, { Color = seq("ffffff", "304070"), Scale = 0.25, TileMode = Enum.GradientTileMode.Mirror }) })
-
-	a = cell("UIShadow, CanvasGroup")
-	a.BackgroundTransparency, a.BackgroundColor3 = 0, C("8a94a8")
-	new("Frame", a, { Position = U2(20, 16), Size = U2(90, 50), BackgroundColor3 = C("f0ead8") }, { Radius(10), new("UIShadow", nil, { BlurRadius = UDim.new(0, 16), Offset = U2(0, 6), Transparency = 0.4 }) })
-	new("Frame", a, { Position = U2(150, 16), Size = U2(90, 50), BackgroundColor3 = C("f0ead8") }, { new("UIShadow", nil, { BlurRadius = UDim.new(0, 10), Inset = true, Transparency = 0.2 }) })
-	local cg = new("CanvasGroup", a, { Position = U2(12, 84), Size = U2(120, 64), BackgroundColor3 = C("30406b"), GroupTransparency = 0.35 }, { Radius(20) })
-	new("Frame", cg, { Position = U2(-10, 10), Size = U2(80, 20), BackgroundColor3 = C("e04040") })
-	new("Frame", cg, { Position = U2(40, 20), Size = U2(120, 30), BackgroundColor3 = C("40e080") })
-	local plain = new("Frame", a, { Position = U2(148, 84), Size = U2(120, 64), BackgroundColor3 = C("30406b"), ClipsDescendants = true }, { Radius(20) })
-	new("Frame", plain, { Position = U2(-10, 10), Size = U2(80, 20), BackgroundColor3 = C("e04040") })
-	new("Frame", plain, { Position = U2(40, 20), Size = U2(120, 60), BackgroundColor3 = C("40e080") })
-
-	a = cell("Поворот, ZIndex, Path2D")
-	local rot = new("Frame", a, { Position = U2(60, 50), AnchorPoint = V2(0.5, 0.5), Size = U2(90, 50), BackgroundColor3 = C("30406b"), Rotation = 20 }, { Radius(8), new("UIStroke", nil, { Color = C("ffffff"), Thickness = 2 }) })
-	text(rot, "поворот", { TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
-	for i, z in { 3, 2, 1 } do new("Frame", a, { Position = U2(130 + i * 14, 10 + i * 12), Size = U2(40, 40), BackgroundColor3 = C(({ "e04040", "40e080", "4060e0" })[i]), ZIndex = z }) end
-	local p = new("Path2D", a, { Color3 = C("ffd36b"), Thickness = 3 })
-	p:SetControlPoints({ Path2DControlPoint.new(U2(10, 140), U2(0, 0), U2(40, -60)), Path2DControlPoint.new(U2(120, 120), U2(-40, 40), U2(40, -40)), Path2DControlPoint.new(U2(270, 140), U2(-60, -40), U2(0, 0)) })
-	local p2 = new("Path2D", a, { Color3 = C("7ad0e8"), Thickness = 4, Closed = true })
-	p2:SetControlPoints({ Path2DControlPoint.new(U2(240, 20)), Path2DControlPoint.new(U2(276, 80)), Path2DControlPoint.new(U2(220, 70)) })
-
-	a = cell("Картинки: Stretch Fit Crop Tile Slice, цвет")
-	local IMG = "rbxasset://textures/ui/GuiImagePlaceholder.png"
-	for i, m in { "Stretch", "Fit", "Crop" } do new("ImageLabel", a, { Position = U2((i - 1) * 90, 0), Size = U2(80, 44), Image = IMG, ScaleType = Enum.ScaleType[m], BackgroundColor3 = C("30406b"), ImageColor3 = C(({ "ffffff", "ffd36b", "ffffff" })[i]) }) end
-	new("ImageLabel", a, { Position = U2(0, 54), Size = U2(130, 50), Image = IMG, ScaleType = Enum.ScaleType.Tile, TileSize = U2(24, 24), BackgroundColor3 = C("30406b") })
-	new("ImageLabel", a, { Position = U2(140, 54), Size = U2(130, 50), Image = "rbxasset://textures/ui/Controls/DefaultController/Thumbstick2.png", BackgroundTransparency = 1 })
-	new("ImageLabel", a, { Position = U2(0, 112), Size = U2(130, 44), Image = "rbxasset://textures/ui/TopBar/iconBase.png", ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(10, 10, 34, 34), BackgroundTransparency = 1, ImageColor3 = C("7ad0e8") })
-	new("ImageLabel", a, { Position = U2(140, 112), Size = U2(60, 44), Image = IMG, BackgroundColor3 = C("30406b"), ImageTransparency = 0 }, { Radius(12), new("UIGradient", nil, { Color = seq("ff4d4d", "4d6bff") }) })
-
-	a = cell("UIListLayout: направления и flex")
-	local function row(y, hh, o, sizes, flex)
-		local f = new("Frame", a, { Position = U2(0, y), Size = UDim2.new(1, 0, 0, hh), BackgroundColor3 = C("0f1118") })
-		local l = new("UIListLayout", f, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
-		for k, v in o do l[k] = v end
-		for i, s in sizes do
-			local q = new("Frame", f, { Size = U2(s, 16), BackgroundColor3 = C(({ "e04040", "40e080", "4060e0", "e0c040", "a060e0" })[(i - 1) % 5 + 1]) })
-			if flex and flex[i] then new("UIFlexItem", q, { FlexMode = Enum.UIFlexMode.Custom, GrowRatio = flex[i], ShrinkRatio = 1 }) end
+	env.outfit()
+	local Ctl = env.Ctl
+	local Ui, Comp, Slot, Tip, Toast, Win = Ctl.Ui, Ctl.Comp, Ctl.Slot, Ctl.Tip, Ctl.Toast, Ctl.Win
+	local U = Ui.U
+	Win.def({ id = "zz", title = { en = "Components", ru = "Кирпичики" }, icon = "hero", w = 1300, h = 700, build = function(w)
+		w:tabs({ { "a", "Первая", "bag" }, { "b", "Вторая" }, { "c", "Третья вкладка" } }, function() end, "b")
+		local W = (w.size.X - 20) / 3
+		local function col(i)
+			local card = Comp.card(w.body, { s = U(0, W, 1, 0), p = U(0, (i - 1) * (W + 10), 0, 0), pad = 10 })
+			return Comp.scroll(card, { gap = 7, pad = 0 })
 		end
-		return f
+		local a = col(1)
+		Comp.head(a, "Кнопки", { o = 1 })
+		for i, k in { "gold", "slate", "red", "green", "blue", "ghost" } do
+			local r = Ui.frame(a, { s = U(1, 0, 0, 34), list = "x", gap = 6, o = 1 + i })
+			Comp.button(r, k, { kind = k, icon = "check", key = "Q", s = U(0, 140, 0, 34), o = 1 }, function() end)
+			Comp.enable(Comp.button(r, "выключена", { kind = k, s = U(0, 120, 0, 34), o = 2 }, function() end), false)
+			Comp.badge(Comp.iconButton(r, "sort", { n = 34, kind = k, o = 3 }, function() end), i)
+		end
+		Comp.divider(a, { o = 10 })
+		local tg = Ui.frame(a, { s = U(1, 0, 0, 0), auto = "y", list = "x", gap = 5, wrap = true, o = 11 })
+		for i, c in { "fire", "cold", "8fe06a", "gold" } do Comp.tag(tg, "Метка " .. i, c, { o = i }) end
+		Comp.tabs(a, { { 1, "Одна", "bag" }, { 2, "Две" }, { 3, "Три" } }, { o = 12 }, function() end).select(1, true)
+		Comp.stat(a, "Показатель", "+125%", { o = 13 })
+		Comp.stat(a, "Длинное название показателя, которое не влезает", "1 234 567", { o = 14, color = "good" })
+		local well = Comp.well(a, { s = U(1, 0, 0, 40), o = 15 })
+		Ui.text(well, "Углубление (well)", { p = U(0, 10, 0, 10) })
+		Comp.empty(a, "bag", "Пусто: здесь пока ничего нет", { o = 16 })
+		local b = col(2)
+		Comp.head(b, "Ввод", { x = "l", o = 1 })
+		Comp.slider(b, { o = 2, fmt = function(v) return math.floor(v * 100) .. "%" end }, function() end)
+		Comp.toggle(b, true, { o = 3 }, function() end)
+		Comp.toggle(b, false, { o = 4 }, function() end)
+		Comp.pick(b, { { 1, "Один" }, { 2, "Два" } }, 2, { o = 5 })
+		Comp.input(b, { hint = "Поиск", icon = "search", live = true, o = 6 }, function() end)
+		Comp.number(b, { max = 20, o = 7 })
+		Comp.head(b, "Полосы и цены", { o = 8 })
+		Comp.bar(b, { c1 = "hp", text = "5/10", o = 9 }).set(0.5, "10/20")
+		Comp.bar(b, { c1 = "d8b0ff", c2 = "8a5ad0", o = 10, s = U(1, 0, 0, 6) }).set(0.3)
+		Comp.gold(b, 1234567, { o = 11 })
+		Comp.cost(b, { gold = 100, bag = { orb_spark = 3, orb_chaos = 9000 } }, { o = 12 })
+		Comp.rewards(b, { gold = 5, xp = 100, points = 1, bag = { ["ruby:3"] = 2 } }, { o = 13 })
+		local st = Comp.stage(b, { s = U(1, 0, 0, 170), o = 14 })
+		local model = Slot.icon(b, Ctl.State.char.equip.main, { s = U(0, 1, 0, 1), o = 99 })
+		task.delay(0.3, function()
+			local m = model:FindFirstChildOfClass("Model")
+			if m then st.set(m:Clone(), { target = m:GetPivot().Position, pos = m:GetPivot().Position + Vector3.new(0, 1, -7), fov = 40 }) end
+			model:Destroy()
+		end)
+		local c = col(3)
+		Comp.head(c, "Ячейки", { o = 1 })
+		Slot.grid(c, "inv", 1, 21, { size = 50, cols = 7, o = 2 })
+		local row = Ui.frame(c, { s = U(1, 0, 0, 54), list = "x", gap = 6, o = 3 })
+		for i, r in { "equip/main", "equip/off", "equip/helm", "equip/amulet" } do Slot.new(row, { ref = r, empty = "slot_main", o = i }) end
+		local row2 = Ui.frame(c, { s = U(1, 0, 0, 54), list = "x", gap = 6, o = 4 })
+		for i, r in { "ruby:3", "orb_spark", "rune:might:2", "sapphire:1" } do Slot.stack(row2, r, ({ 5, 1200, 0, 40 })[i], { o = i, on = i == 4 }) end
+		Ui.text(c, "Заголовок", { font = "title", size = 20, color = "goldHi", o = 5 })
+		Ui.text(c, "Обычный текст с переносом на несколько строк, чтобы было видно межстрочный интервал и поля карточки.", { wrap = true, o = 6 })
+		Ui.text(c, "Мелкая подпись", { size = 11, color = "faint", o = 7 })
+		local all = Ui.frame(c, { s = U(1, 0, 0, 0), auto = "y", list = "x", gap = 4, wrap = true, o = 8 })
+		for i, n in { "gold", "power", "bag", "hero", "skills", "tree", "map", "quest", "guild", "chat", "settings", "warn", "info", "lock", "check", "cross", "plus", "search", "sort", "filter" } do Comp.icon(all, n, { size = 24, color = "gold", o = i }) end
+	end })
+	Toast.show("Привет, это уведомление", { icon = "info" })
+	Toast.show("Не хватает золота", { color = "bad" })
+	Toast.big("Последний Очаг", "Открыта новая местность", { icon = "map" })
+	Toast.loot(Ctl.State.item("inv/1"))
+	Toast.loot("ruby:3", 2)
+	Toast.gold(100)
+	Toast.xp(5000)
+	Toast.ask("p1", "Игрок зовёт в отряд", {}, function() end)
+	env.run(1)
+	env.shot("toast")
+	Toast.unask("p1")
+	env.run(9)
+	Win.open("zz")
+	env.run(0.8)
+	for _, q in { { "confirm", function() return Comp.confirm("Точно разобрать?", "Вернуть вещь нельзя. Камни сохранятся.", { yes = "Разобрать", kind = "red" }, function() end) end }, { "amount", function() return Comp.amount("Сколько продать", "Сфера искр", 48, function() end) end }, { "prompt", function() return Comp.prompt("Название гильдии", "От 3 до 20 букв", { hint = "Название" }, function() end) end } } do
+		local close = q[2]()
+		env.run(0.5)
+		env.shot(q[1])
+		if close then close() end
+		env.run(0.4)
 	end
-	row(0, 20, { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center }, { 30, 40, 50 })
-	row(24, 20, { HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween }, { 30, 40, 50 })
-	row(48, 20, { HorizontalFlex = Enum.UIFlexAlignment.Fill }, { 30, 40, 50 })
-	row(72, 20, {}, { 30, 40, 50 }, { 1, nil, 2 })
-	row(96, 60, { Wraps = true, HorizontalAlignment = Enum.HorizontalAlignment.Right }, { 60, 70, 80, 90, 50, 60, 70 })
-
-	a = cell("UIGridLayout, прокрутка")
-	local gr = new("Frame", a, { Size = U2(130, 160), BackgroundColor3 = C("0f1118") }, { new("UIGridLayout", nil, { CellSize = U2(28, 28), CellPadding = U2(4, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }), new("UIPadding", nil, { PaddingTop = UDim.new(0, 6) }) })
-	for i = 1, 14 do new("TextLabel", gr, { Text = tostring(i), TextSize = 12, TextColor3 = C("ffffff"), BackgroundColor3 = C("30406b"), FontFace = Font.new(GOTHAM), LayoutOrder = i }) end
-	local sf = new("ScrollingFrame", a, { Position = U2(144, 0), Size = U2(140, 160), BackgroundColor3 = C("0f1118"), ScrollBarThickness = 6, ScrollBarImageColor3 = C("ffd36b"), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar }, { new("UIListLayout", nil, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	for i = 1, 20 do new("TextLabel", sf, { Size = UDim2.new(1, 0, 0, 22), Text = "Строка " .. i, TextSize = 12, TextColor3 = C("ffffff"), BackgroundColor3 = C("30406b"), FontFace = Font.new(GOTHAM), LayoutOrder = i }) end
-	sf.CanvasPosition = V2(0, 90)
-
-	a = cell("AutomaticSize, отступы, ограничения")
-	local au = new("Frame", a, { AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = C("30406b"), Size = U2(0, 0) }, { new("UIPadding", nil, { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }), new("UIListLayout", nil, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }), Radius(6) })
-	text(au, "Размер по тексту", { AutomaticSize = Enum.AutomaticSize.XY, Size = U2(0, 0) })
-	text(au, "Перенос при ограничении ширины 200 пикселей", { AutomaticSize = Enum.AutomaticSize.XY, Size = U2(0, 0), TextWrapped = true, TextSize = 12, TextColor3 = C("ffd36b") })
-	new("UISizeConstraint", au, { MaxSize = V2(200, math.huge) })
-	new("Frame", a, { Position = U2(0, 90), Size = U2(120, 60), BackgroundColor3 = C("3b6b4a") }, { new("Frame", nil, { AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.9), BackgroundColor3 = C("ffd36b") }, { new("UIAspectRatioConstraint", nil, { AspectRatio = 1 }) }) })
-	local sc = new("Frame", a, { Position = U2(140, 90), Size = U2(60, 30), BackgroundColor3 = C("6b3b6b") }, { new("UIScale", nil, { Scale = 1.8 }), Radius(6), new("UIStroke", nil, { Color = C("ffffff") }) })
-	text(sc, "×1.8", { TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
-
-	a = cell("RichText")
-	text(a, 'Обычный <b>жирный</b> <i>курсив</i> <u>черта</u> <s>зачёркнут</s><br/><font color="#ff6b6b">цвет</font> <font size="22">крупный</font> <font size="10">мелкий</font> <font face="Merriweather" weight="700">Merriweather</font><br/><stroke color="#000000" thickness="2">обводка</stroke> <uc>заглавные</uc> <sc>Капитель</sc> <mark color="#4060e0" transparency="0.4">маркер</mark> &lt;тег&gt; <font transparency="0.6">бледный</font>', { RichText = true, TextWrapped = true, TextSize = 16 })
-	a = cell("Перенос, усечение, выравнивание")
-	text(a, "Много слов, которые не помещаются в одну строку и обрезаются", { Size = U2(280, 18), TextTruncate = Enum.TextTruncate.AtEnd })
-	text(a, "Тот же текст в две строки с многоточием на последней видимой строке, остальное не видно совсем", { Position = U2(0, 22), Size = U2(280, 30), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd })
-	text(a, "справа, по центру высоты\nдве строки, LineHeight 1.4", { Position = U2(0, 58), Size = U2(280, 50), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, LineHeight = 1.4, BackgroundTransparency = 0, BackgroundColor3 = C("0f1118") })
-	text(a, "TextScaled", { Position = U2(0, 114), Size = U2(136, 44), TextScaled = true, BackgroundTransparency = 0, BackgroundColor3 = C("0f1118"), TextXAlignment = Enum.TextXAlignment.Center })
-	text(a, "TextScaled длинный текст в несколько строк", { Position = U2(144, 114), Size = U2(136, 44), TextScaled = true, BackgroundTransparency = 0, BackgroundColor3 = C("0f1118"), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
-
-	a = cell("Обводка текста")
-	text(a, "Contextual 2px", { TextSize = 24, FontFace = Font.new(MERRI, Enum.FontWeight.Bold), Size = U2(280, 30), TextColor3 = C("ffe9a8") })
-	new("UIStroke", a:GetChildren()[1], { Thickness = 2, Color = C("5a1e0c") })
-	text(a, "TextStroke", { Position = U2(0, 38), TextSize = 18, Size = U2(120, 24), TextStrokeTransparency = 0, TextStrokeColor3 = C("c04040") })
-	local tb = text(a, "Border", { Position = U2(130, 38), TextSize = 14, Size = U2(80, 24), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
-	new("UIStroke", tb, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = C("7ad0e8") })
-	Radius(6).Parent = tb
-	local ts = text(a, "Градиент в обводке", { Position = U2(0, 74), TextSize = 22, Size = U2(280, 30), FontFace = Font.new(GOTHAM, Enum.FontWeight.Heavy), TextColor3 = C("14161c") })
-	new("UIStroke", ts, { Thickness = 2, Color = C("ffffff") }, { new("UIGradient", nil, { Color = seq("ff5a5a", "ffd35a", "5aff8c") }) })
-	local tsh = text(a, "Тень текста", { Position = U2(0, 112), TextSize = 24, Size = U2(280, 30), FontFace = Font.new(GOTHAM, Enum.FontWeight.Bold) })
-	new("UIShadow", tsh, { Mode = Enum.ApplyShadowMode.Text, BlurRadius = UDim.new(0, 6), Offset = U2(0, 4), Transparency = 0.1 })
-
-	a = cell("Шрифты")
-	local y = 0
-	for _, f in { { "GothamSSm", 400 }, { "GothamSSm", 800 }, { "Merriweather", 700 }, { "SourceSansPro", 400 }, { "Roboto", 500 }, { "RobotoMono", 400 }, { "Oswald", 600 }, { "FredokaOne", 400 }, { "Bangers", 400 } } do
-		text(a, `{f[1]} {f[2]}: Клинок Бездны +15% AaGgQq`, { Position = U2(0, y), Size = U2(290, 16), FontFace = Font.new(`rbxasset://fonts/families/{f[1]}.json`, Enum.FontWeight[({ [400] = "Regular", [500] = "Medium", [600] = "SemiBold", [700] = "Bold", [800] = "ExtraBold" })[f[2]]]) })
-		y += 18
-	end
-
-	a = cell("ViewportFrame, EditableImage")
-	local vp = new("ViewportFrame", a, { Size = U2(130, 130), BackgroundColor3 = C("30406b") }, { Radius(12) })
-	local cam = new("Camera", vp, { CFrame = CFrame.lookAt(Vector3.new(4, 3.4, 5), Vector3.new(0, 0, 0)), FieldOfView = 40 })
-	vp.CurrentCamera = cam
-	local function part(cf, size, c, mat, shape) return new("Part", vp, { CFrame = cf, Size = size, Color = C(c), Material = Enum.Material[mat], Shape = Enum.PartType[shape or "Block"], Anchored = true }) end
-	part(CFrame.new(0, -1, 0), Vector3.new(3, 0.3, 3), "7a8a5a", "Grass")
-	part(CFrame.new(0, 0, 0) * CFrame.Angles(0, 0.6, 0), Vector3.new(1.2, 1.6, 1.2), "8a5a3a", "Wood")
-	part(CFrame.new(0, 1.2, 0), Vector3.new(0.9, 0.9, 0.9), "ff8a3a", "Neon", "Ball")
-	local img = game:GetService("AssetService"):CreateEditableImage({ Size = V2(32, 32) })
-	local buf = buffer.create(32 * 32 * 4)
-	for i = 0, 1023 do buffer.writeu32(buf, i * 4, (i % 32) * 8 + (i // 32) * 8 * 256 + 128 * 65536 + 4278190080) end
-	img:WritePixelsBuffer(V2(0, 0), V2(32, 32), buf)
-	new("ImageLabel", a, { Position = U2(144, 0), Size = U2(64, 64), ImageContent = Content.fromObject(img) })
-	new("ImageLabel", a, { Position = U2(216, 0), Size = U2(64, 64), ImageContent = Content.fromObject(img), ResampleMode = Enum.ResamplerMode.Pixelated })
-	new("ImageLabel", a, { Position = U2(144, 72), Size = U2(64, 64), Image = "rbxthumb://type=AvatarHeadShot&id=1&w=150&h=150", BackgroundColor3 = C("2a303e") }, { Radius(32) })
-
-	a = cell("Поля и кнопки")
-	new("TextBox", a, { Size = U2(200, 28), PlaceholderText = "Поле ввода", Text = "", TextSize = 14, BackgroundColor3 = C("0f1118"), TextColor3 = C("ffffff"), PlaceholderColor3 = C("7a8296"), FontFace = Font.new(GOTHAM), TextXAlignment = Enum.TextXAlignment.Left }, { new("UIPadding", nil, { PaddingLeft = UDim.new(0, 8) }), Radius(6) })
-	new("TextButton", a, { Position = U2(0, 40), Size = U2(120, 32), Text = "Кнопка", TextSize = 16, BackgroundColor3 = C("ffffff"), TextColor3 = C("20160a"), FontFace = Font.new(GOTHAM, Enum.FontWeight.Bold) }, { Radius(8), new("UIGradient", nil, { Color = seq("ffe0a0", "c08a3a"), Rotation = 90 }), new("UIStroke", nil, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = C("fff0cc"), Transparency = 0.5 }) })
-	text(a, "Старый стиль без настроек:", { Position = U2(0, 84), TextSize = 12, Size = U2(200, 14) })
-	local old = Instance.new("TextButton")
-	old.Position, old.Size, old.Parent = U2(4, 104), U2(100, 40), a
+end, function(args)
+	return { full = { class = "mage", lvl = 60, locale = if table.find(args, "lang=en") then "en-us" else "ru-ru" } }
 end

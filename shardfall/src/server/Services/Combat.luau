@@ -89,7 +89,7 @@ function Combat.control(a, kind: string, dur: number, src)
 end
 
 ---------------------------------------------------------------- периодический урон
-local DOT = { ignite = { "fire", 1, 4, 0.9 }, bleed = { "phys", 5, 5, 0.7 }, poison = { "void", 20, 6, 0.24 }, drain = { "void", 3, 4, 1 } } -- стихия, заряды, время, доля удара за всё время
+local DOT = { ignite = { "fire", 1, 4, 0.9 }, bleed = { "phys", 3, 5, 0.6 }, poison = { "void", 20, 6, 0.27 }, drain = { "void", 3, 4, 1 } } -- стихия, заряды, время, доля удара за всё время
 --- dps — урон в секунду уже с усилениями источника.
 function Combat.dot(a, kind: string, dps: number, dur: number, src, name: string?)
 	if a.dead or dps <= 0 then return end
@@ -377,7 +377,10 @@ function Combat.afterHit(h, src, t, pk, dealt: number, crit: boolean)
 		local ml = s.manaLeech + (xa and xa.mana_leech or 0)
 		if ml > 0 then h.mp = min(h.maxMp, h.mp + min(h.maxMp * 0.06, dealt * ml / 100)) end
 		if (s.add.loh or 0) > 0 then Combat.heal(h, s.add.loh * s.heal) end
-		if (s.add.moh or 0) > 0 then h.mp = min(h.maxMp, h.mp + s.add.moh) end
+		-- удары оружием понемногу возвращают ману, обычная атака — заметно
+		local sk0 = pk.c and pk.c.sk
+		local back = (s.add.moh or 0) + (if sk0 and sk0.hid then h.maxMp * 0.03 elseif sk0 and pk.c.attack then h.maxMp * 0.005 else 0)
+		if back > 0 then h.mp = min(h.maxMp, h.mp + back) end
 		if pk.c and pk.c.sk.healhit then Combat.heal(h, h.maxHp * pk.c.sk.healhit / 100 * s.heal) end
 	end
 	if t.dead then return end

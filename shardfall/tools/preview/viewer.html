@@ -67,8 +67,9 @@ async function material(p) {
   const [rough, metal] = MATP[p.mat] || [.9, 0]; const tr = p.tr || 0;
   const o = { color: 0xffffff, roughness: rough, metalness: metal };
   if (tr > 0 || p.alpha === 'Transparency') { o.transparent = true; o.opacity = 1 - tr; o.depthWrite = tr < .4; }
-  if (p.mat === 'ForceField') { o.transparent = true; o.opacity = .35; o.side = THREE.DoubleSide; }
+  if (p.mat === 'ForceField') { o.transparent = true; o.opacity = 1 - tr; o.side = THREE.DoubleSide; o.depthWrite = false; }
   const m = new THREE.MeshStandardMaterial(o);
+  if (p.mat === 'ForceField') { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal))), 1.7);\n gl_FragColor = vec4(diffuseColor.rgb * (0.5 + 1.5 * rim), diffuseColor.a * (0.1 + 0.85 * rim));'); }; return m; }
   if (p.mesh && p.tex) { m.map = await tex('/textures/' + p.tex); if (p.alpha) { m.alphaTest = .35; m.side = THREE.DoubleSide; m.transparent = false; } }
   if (p.ds) m.side = THREE.DoubleSide;
   if (p.mat === 'Neon') { m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 1.6; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance = diffuseColor.rgb * 1.7; '); }; }
@@ -83,6 +84,43 @@ async function material(p) {
 const key = p => [p.mesh || p.shape, p.tex || '', p.mat, (p.tr || 0).toFixed(2), p.alpha || '', p.ds ? 1 : 0].join('|');
 
 const A = x => Array.isArray(x) ? x : [];
+/* Частицы (sprites) и ленты (ribbons) из exportScene. Как в Roblox: LightEmission смешивает обычное и складывающее наложение,
+   Brightness умножает цвет, LightInfluence — доля местного света, ZOffset — сдвиг к камере. */
+const FXV = 'attribute vec4 rgba; attribute float le; varying vec4 vC; varying vec2 vUv; varying float vL; void main() { vC = rgba; vUv = uv; vL = le; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const FXF = 'uniform sampler2D map; varying vec4 vC; varying vec2 vUv; varying float vL; void main() { vec4 t = texture2D(map, vUv); float a = t.a * vC.a; gl_FragColor = vec4(t.rgb * vC.rgb * a, a * (1.0 - vL)); }';
+async function effects(S, sc, cam, amb) {
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
+  const load = async u => { const t = u ? await tex(u) : white; if (t && t !== white) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.premultiplyAlpha = false; } return t || white; };
+  const lin = v => Math.pow(v, 2.2), lum = [0, 1, 2].map(k => Math.min(1.2, (amb.sky[k] + amb.ground[k]) / 2 * amb.k * .75 + .15));
+  const eye = cam.position, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  cam.updateMatrixWorld(); const right = V().setFromMatrixColumn(cam.matrixWorld, 0), up = V().setFromMatrixColumn(cam.matrixWorld, 1);
+  const quads = []; // {d, tex, p:[4 точки], uv:[…], c:[…], le}
+  for (const q of A(S.sprites)) {
+    const [x, y, z, w, h, rot, r, g, b, a, le, br, li, vx, vy, vz, zo] = q.v; const c = V(x, y, z), view = eye.clone().sub(c).normalize(), vel = V(vx, vy, vz);
+    let ax = right.clone(), ay = up.clone();
+    if (q.face === 'FacingCameraWorldUp') { ay = V(0, 1, 0); ax = ay.clone().cross(view).normalize(); }
+    else if (q.face === 'VelocityParallel' && vel.lengthSq() > 1e-9) { ay = vel.clone().normalize(); ax = ay.clone().cross(view).normalize(); }
+    else if (q.face === 'VelocityPerpendicular' && vel.lengthSq() > 1e-12) { const n = vel.clone().normalize(); ax = (Math.abs(n.y) > .99 ? V(1, 0, 0) : V(0, 1, 0)).cross(n).normalize(); ay = n.clone().cross(ax).normalize(); }
+    const cs = Math.cos(rot), sn = Math.sin(rot), X = ax.clone().multiplyScalar(cs).addScaledVector(ay, sn).multiplyScalar(w / 2), Y = ay.clone().multiplyScalar(cs).addScaledVector(ax, -sn).multiplyScalar(h / 2);
+    c.addScaledVector(view, zo); const lit = [0, 1, 2].map(k => (1 - li) + li * lum[k]);
+    quads.push({ d: c.distanceTo(eye), tex: q.tex, le, c: [lin(r) * br * lit[0], lin(g) * br * lit[1], lin(b) * br * lit[2], a], uv: [0, 1, 1, 1, 1, 0, 0, 0], p: [c.clone().sub(X).sub(Y), c.clone().add(X).sub(Y), c.clone().add(X).add(Y), c.clone().sub(X).add(Y)] });
+  }
+  for (const q of A(S.ribbons)) { // точка: x,y,z, поперечник x,y,z, ширина, r,g,b, видимость, u
+    const n = q.v.length / 12, P = []; for (let i = 0; i < n; i++) { const o = i * 12, v = q.v; P.push({ c: V(v[o], v[o + 1], v[o + 2]), s: V(v[o + 3], v[o + 4], v[o + 5]), w: v[o + 6], col: [lin(v[o + 7]) * q.br, lin(v[o + 8]) * q.br, lin(v[o + 9]) * q.br, v[o + 10]], u: v[o + 11] }); }
+    P.forEach((p, i) => { const t = P[Math.min(n - 1, i + 1)].c.clone().sub(P[Math.max(0, i - 1)].c), view = eye.clone().sub(p.c); if (q.face) p.s = t.cross(view); if (p.s.lengthSq() < 1e-9) p.s = right.clone(); p.s.normalize().multiplyScalar(p.w / 2); p.c.addScaledVector(view.normalize(), q.z); });
+    for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i]; quads.push({ d: a.c.clone().add(b.c).multiplyScalar(.5).distanceTo(eye), tex: q.tex, le: q.le, cs: [a.col, b.col, b.col, a.col], uv: [a.u, 0, b.u, 0, b.u, 1, a.u, 1], p: [a.c.clone().sub(a.s), b.c.clone().sub(b.s), b.c.clone().add(b.s), a.c.clone().add(a.s)] }); }
+  }
+  quads.sort((a, b) => b.d - a.d);
+  // подряд идущие с одной картинкой — одним куском
+  for (let i = 0, ord = 10; i < quads.length;) {
+    let j = i; while (j < quads.length && quads[j].tex === quads[i].tex) j++;
+    const n = j - i, pos = new Float32Array(n * 12), col = new Float32Array(n * 16), uv = new Float32Array(n * 8), le = new Float32Array(n * 4), idx = [];
+    for (let k = 0; k < n; k++) { const q = quads[i + k]; for (let m = 0; m < 4; m++) { const p = q.p[m]; pos.set([p.x, p.y, p.z], (k * 4 + m) * 3); col.set(q.cs ? q.cs[m] : q.c, (k * 4 + m) * 4); le[k * 4 + m] = q.le; } uv.set(q.uv, k * 8); const b = k * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rgba', new THREE.BufferAttribute(col, 4)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('le', new THREE.BufferAttribute(le, 1)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map: { value: await load(quads[i].tex) } }, vertexShader: FXV, fragmentShader: FXF, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation }));
+    m.frustumCulled = false; m.renderOrder = ord++; sc.add(m); i = j;
+  }
+}
 window.renderScene = async function (S) {
   const W = S.w || 1280, H = S.h || 720;
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setPixelRatio(S.dpr || 1);
@@ -118,8 +156,7 @@ window.renderScene = async function (S) {
   const dl = new THREE.DirectionalLight(col(sun.color), sun.k); const sd = new THREE.Vector3(...sun.dir).normalize(); const focus = C.target ? new THREE.Vector3(...C.target) : ctr; const ext = Math.min(S.shadowExtent || 160, Math.max(siz.x, siz.y, siz.z)) * .75 + 4;
   dl.position.copy(focus).addScaledVector(sd, -ext * 3); dl.target.position.copy(focus); dl.castShadow = true; dl.shadow.mapSize.set(2048, 2048); Object.assign(dl.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: ext * 7 }); dl.shadow.bias = -.0006; dl.shadow.normalBias = .05; sc.add(dl, dl.target);
   for (const l of A(S.lights).slice(0, S.maxLights || 24)) { const pl = new THREE.PointLight(col(l.color), (l.brightness || 1) * 14 * (S.lightScale || 1), (l.range || 16) * 1.6, 1.4); pl.position.set(...l.pos); sc.add(pl); }
-  const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-  for (const p of A(S.particles)) { const t = soft; const mt = new THREE.SpriteMaterial({ map: t, color: col(p.color), transparent: true, opacity: p.op ?? .8, blending: p.add === false ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false }); const s = new THREE.Sprite(mt); s.position.set(...p.pos); s.scale.setScalar(p.size); sc.add(s); }
+  await effects(S, sc, cam, amb);
   if (S.bloom !== false) { const comp = new EffectComposer(r); comp.setPixelRatio(S.dpr || 1); comp.setSize(W, H); comp.addPass(new RenderPass(sc, cam)); comp.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), S.bloomK || .35, .5, .92)); comp.addPass(new OutputPass()); comp.render(); } else r.render(sc, cam);
   const lab = document.getElementById('labels'); for (const l of A(S.labels)) { v.set(...l.pos).project(cam); if (v.z > 1) continue; const d = document.createElement('div'); d.textContent = l.text; d.style.left = (v.x + 1) / 2 * W + 'px'; d.style.top = (1 - v.y) / 2 * H + 'px'; if (l.size) d.style.fontSize = l.size + 'px'; if (l.color) d.style.color = l.color; lab.append(d); }
   return { drawn, tris, groups: groups.size, size: siz.toArray().map(x => +x.toFixed(1)), center: ctr.toArray().map(x => +x.toFixed(1)) };

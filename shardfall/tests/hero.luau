@@ -2,9 +2,9 @@
 --[[ Средний герой: собирается сам на любой уровень — атрибуты, вещи, самоцветы, древо, умения. Для расчётов и пробных боёв.
 quality 0..1 — насколько хорошо игрок одет для своего уровня (0.5 — обычный: вещи отстают до 6 уровней, заточка к сотому +8; 1 — старательный). ]]
 local WANT = {
-	warrior = { "life", "attack", "phys", "melee", "armour", "w_axe", "w_2h", "dmg" }, paladin = { "life", "fire", "armour", "block", "attack", "melee", "dmg" },
+	warrior = { "attack", "phys", "melee", "w_axe", "w_2h", "dmg" }, paladin = { "fire", "attack", "melee", "w_mace", "dmg" },
 	mage = { "spell", "fire", "cspd", "mana", "elem", "crit", "dmg" }, assassin = { "crit", "attack", "void", "poison", "w_dagger", "aspd", "dmg" },
-	ranger = { "proj", "attack", "w_bow", "aspd", "crit", "evasion", "dmg" }, blademaster = { "attack", "crit", "w_sword", "aspd", "melee", "dmg" }, wanderer = { "dmg", "life", "elem", "spell" },
+	ranger = { "proj", "attack", "w_bow", "aspd", "crit", "evasion", "dmg" }, blademaster = { "attack", "crit", "w_sword", "aspd", "melee", "dmg" }, wanderer = { "dmg", "elem", "spell", "area" },
 }
 -- что вставляет игрок: в оружие, в броню, в украшения
 local GEMS = { warrior = { "ruby", "ruby", "ruby" }, paladin = { "ruby", "ruby", "ruby" }, mage = { "ruby", "sapphire", "ruby" }, assassin = { "amethyst", "ruby", "ruby" }, ranger = { "emerald", "ruby", "emerald" }, blademaster = { "ruby", "ruby", "emerald" }, wanderer = { "ruby", "ruby", "ruby" } }
@@ -47,7 +47,10 @@ return function(D, Items, Tree, Sheet, SC, Rng)
 		local pts = lvl - 1 + math.floor(lvl * 0.26)
 		local function val(n)
 			local v = 0
-			for _, m in n.mods do for _, w in WANT[class] do if string.find(m[1], w, 1, true) then v += m[2] * (if string.find(m[1], "_more") then 3 else 1) end end end
+			for _, m in n.mods do
+				for _, w in WANT[class] do if string.find(m[1], w, 1, true) then v += m[2] * (if string.find(m[1], "_more") then 3 else 1) end end
+				if m[1] == "life_inc" then v += m[2] * 1.2 end -- здоровье нужно всем
+			end
 			return v
 		end
 		while pts > 0 do

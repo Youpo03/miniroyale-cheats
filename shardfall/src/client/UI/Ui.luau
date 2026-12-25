@@ -287,6 +287,8 @@ local function fit()
 	Ui.changed:Fire()
 end
 Ui.fit = fit
+--- Толщина тонкой линии: не меньше пикселя экрана. Roblox округляет края рамок, и линия в 0,66 пикселя местами пропадает (Offset — целое число).
+function Ui.hair(): number return math.ceil(1 / math.min(1, Ui.scale) - 0.01) end
 function Ui.typing(): boolean return UserInput:GetFocusedTextBox() ~= nil end
 
 --- Положение мыши или пальца в единицах слоя root.

@@ -5,7 +5,10 @@
   w, h — размер экрана · mobile — телефон · back — картинка мира под интерфейсом (png) · bg — цвет фона hex · wait — сколько секунд дать на анимации (0.6)
   billboards = false — не рисовать таблички над героями · zoom — во сколько раз крупнее · crop = {x, y, w, h} — вырезать кусок
 env: M · req("Core/Rng" | "client/UI/Ui" | модуль) · ctx, player, gui (PlayerGui) · args · run(сек) · shot(имя) — снять ещё один кадр в <выход>_<имя>.png
-  screen() → пустой ScreenGui во весь экран · в полном режиме ещё T (tests/lib), c (клиент: c:admin, c.h), Ctl, open(окно, арг) ]]
+  screen() → пустой ScreenGui во весь экран · find("текст" | "Имя" | функция) → элемент · click(что), hover(что) — нажать, навести мышь по-настоящему
+  в полном режиме ещё T (tests/lib), c (клиент: c:admin, c.h), Ctl, open(окно, арг), slot("inv/3") → ячейка на экране
+  outfit() — герою полный набор: вещи на кукле и в рюкзаке, самоцветы, руны, материалы, золото
+Настройка mobile по умолчанию включается сама при высоте экрана меньше 500. Доводы сценария вида имя=значение разбирает env.opt. ]]
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local process = require("@lune/process")
@@ -281,7 +284,6 @@ local function snap(name, gui, opts)
 end
 
 ---------------------------------------------------------------- окружение сценария
-M.loadProject("default.project.json", ".")
 local RS = M.game:GetService("ReplicatedStorage")
 local boxes
 M.meshSize = function(id)
@@ -291,7 +293,6 @@ M.meshSize = function(id)
 	end
 	return boxes[id]
 end
-pcall(M.makeRig, "preload")
 -- настройки нужны до запуска, поэтому сценарий сначала загружается в пробном окружении
 local probe = M.newContext("probe")
 local ok, fn, opts = pcall(M.loadChunk, src, file, probe)
@@ -302,8 +303,14 @@ if type(opts) == "function" then opts = opts(args) end
 opts = opts or {}
 W, H = W or opts.w or 1280, H or opts.h or 720
 M.viewport = roblox.Vector2.new(W, H)
-if opts.mobile ~= nil then M.mobile = opts.mobile end
-local env = { M = M, RS = RS, args = args, layout = L, w = W, h = H }
+M.mobile = if opts.mobile ~= nil then opts.mobile else H < 500
+if not opts.full then M.loadProject("default.project.json", ".") end -- в полном режиме проект загружает T.start
+pcall(M.makeRig, "preload")
+local env = { M = M, RS = RS, args = args, layout = L, w = W, h = H, opt = {} }
+for _, a in args do
+	local k, v = string.match(a, "^([%w_]+)=(.*)$")
+	if k then env.opt[k] = v end
+end
 local function note(s) print(s) end
 if opts.full then
 	local o = type(opts.full) == "table" and opts.full or {}
@@ -318,6 +325,70 @@ if opts.full then
 		pcall(function() env.Ctl = M.exec(env.ctx, function() return M.require(env.ctx, env.player.PlayerScripts.Client.Ctl) end) end)
 	end
 	env.T = T
+	--- Набор для показа: каждый раз один и тот же (зависит от seed, класса и уровня).
+	function env.outfit(seed)
+		local h = env.c and env.c.h
+		if not h then return note("набор вещей не выдан: герой не вошёл") end
+		local ARMS = { warrior = { "axe", "shield" }, paladin = { "mace", "shield" }, mage = { "wand", "tome" }, assassin = { "dagger", "dagger" }, ranger = { "bow", "quiver" }, blademaster = { "sword", "sword" } }
+		local ok3, e = pcall(T.srv, function()
+			local Items, Data, Svc, lvl, class = T.Items, T.Data, T.Svc, h.char.lvl, h.char.class
+			local rng = M.require(M.server, RS.Shared.Core.Rng).new(seed or "kit")
+			local n = 0
+			local function make(q)
+				n += 1
+				q.id, q.il, q.class = "kit" .. n, q.il or lvl, class
+				local it = Items.make(rng, q)
+				if not it then return nil end
+				if q.up then it.up = q.up end
+				for i in it.s or {} do if rng:chance(0.8) then it.s[i] = Items.gemId(rng:pick(Data.list.gems).id, rng:int(1, math.clamp(lvl // 12, 1, 6))) end end
+				return it
+			end
+			local arms = ARMS[class] or { "sword", "tome" }
+			local set
+			for _, x in Data.list.sets do if x.lvl <= lvl and (not set or x.lvl > set.lvl) then set = x end end
+			for i, q in { { "main", arms[1], 5, 7 }, { "off", arms[2], 4 }, { "helm", "helm", 4, 3 }, { "chest", "chest", 5, 12 }, { "gloves", "gloves", 3 }, { "belt", "belt", 3 }, { "boots", "boots", 4 }, { "amulet", "amulet", 5 }, { "cloak", "cloak", 2 }, { "ring1", "ring", 4 }, { "ring2", "ring", 3 }, { "relic", "relic", 4 } } do
+				local it = make({ want = q[2], r = q[3], up = q[4], sockets = if i < 9 then 3 else nil })
+				if it then h.P:set("char/equip/" .. q[1], it) end
+			end
+			if set then
+				for i in set.pieces do
+					local it = if i <= 3 then make({ set = `{set.id}/{i}` }) else nil
+					local to = it and Items.slotsFor(Items.base(it))[1]
+					if to and to ~= "main" then h.P:set("char/equip/" .. to, it) end
+				end
+			end
+			local bag = {}
+			local uq = 0
+			for _, u in Data.list.uniques do if u.lvl == nil or u.lvl <= lvl then uq += 1 if uq % 5 == 1 and #bag < 5 then table.insert(bag, make({ unique = u.id })) end end end
+			for r = 1, 6 do for _ = 1, 4 do table.insert(bag, make({ want = "any", r = r, il = math.max(1, lvl - rng:int(0, 12)) })) end end
+			local far = make({ want = "weapon", r = 5, il = math.min(100, lvl + 15) })
+			table.insert(bag, far)
+			local at = 0
+			for i, it in bag do
+				at += if i % 9 == 0 then 2 else 1
+				if at > Data.Balance.INV_SIZE then break end
+				if i == 2 then it.lk = true end
+				h.P:set("char/inv/" .. at, it)
+			end
+			for i, m in Data.list.materials do if i % 3 ~= 0 then h.P:give(m.id, ({ 3, 12, 48, 260, 1450 })[i % 5 + 1]) end end
+			for i, g in Data.list.gems do for c = 1, 4 do if (i + c) % 3 ~= 0 then h.P:give(Items.gemId(g.id, c), (i * c) % 9 + 1) end end end
+			for i, r in Data.list.runes do if i % 2 == 0 then h.P:give(Items.runeId(r.id, i % 3 + 1), i % 4 + 1) end end
+			h.P:set("char/gold", 48250)
+			Svc.Inv.changed(h)
+			h.hp = h.maxHp
+		end)
+		if not ok3 then note("набор вещей выдан не весь: " .. string.sub(tostring(e), 1, 400)) end
+		M.run(0.6)
+	end
+	--- Ячейка предмета на экране по ссылке: "inv/3", "equip/main".
+	function env.slot(ref)
+		local it = env.Ctl.State.item(ref)
+		if not it then return note(`в {ref} пусто`) end
+		local tmp = env.ctx.env.Instance.new("Folder")
+		local key = env.Ctl.Slot.icon(tmp, it):GetAttribute("Key")
+		tmp:Destroy()
+		return env.find(function(o3) return o3._n == "Slot" and o3:FindFirstChild("Icon") and o3.Icon:GetAttribute("Key") == key end) or note(`ячейки {ref} на экране нет`)
+	end
 	function env.open(id, arg)
 		local ok3, w = pcall(function() return M.exec(env.ctx, function() return env.Ctl.Win.open(id, arg) end) end)
 		if not ok3 then note(`окно {id}: ` .. string.sub(tostring(w), 1, 500)) end
@@ -342,6 +413,45 @@ function env.req(path)
 	return M.require(env.ctx, o)
 end
 function env.run(sec) M.run(sec or 0.3, 1 / 30) end
+--- Видимый элемент по надписи, имени или проверке; при нескольких — верхний.
+function env.find(what, root)
+	local best
+	local function walk(o, on)
+		for _, c in o._ch do
+			local vis = on
+			if c._i.anc.GuiObject then vis = on and c.Visible elseif c._i.anc.LayerCollector then vis = on and c.Enabled end
+			if vis then
+				if c._i.anc.GuiObject and (if type(what) == "function" then what(c) else c._n == what or c._i.props.Text and c.ContentText == what) then best = c end
+				walk(c, vis)
+			end
+		end
+	end
+	walk(root or env.gui, true)
+	return best
+end
+local function button(what)
+	local o = if M.isInst(what) then what else env.find(what)
+	if not o then note(`на экране нет «{what}»`) return nil end
+	local b = o
+	while b and not b._i.anc.GuiButton and not b._i.anc.TextBox do b = b._par end
+	return if b and b._i.anc.GuiObject then b else o
+end
+function env.click(what, btn)
+	local b = button(what)
+	if b then M.click(b, btn) M.run(0.3, 1 / 30) end
+	return b
+end
+function env.hover(what)
+	local b = button(what)
+	if not b then return nil end
+	local p, s = b.AbsolutePosition, b.AbsoluteSize
+	if M.mobile then
+		M.mouse(p.X + s.X / 2, p.Y + L.topbar + s.Y / 2)
+		M.mouse(env.ctx, "MouseButton1", true)
+		M.run(0.6, 1 / 30)
+	else M.mouse(p.X + s.X / 2, p.Y + L.topbar + s.Y / 2) M.run(0.3, 1 / 30) end
+	return b
+end
 function env.shot(name) snap(name, env.gui, opts) end
 function env.screen(name, order)
 	local I, E = env.ctx.env.Instance, env.ctx.env.Enum

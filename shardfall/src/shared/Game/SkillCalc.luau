@@ -61,7 +61,7 @@ end
 
 function SkillCalc.get(sheet, sk, lvl: number, runes)
 	local xa, xm, set = {}, {}, {}
-	local costMul = 1
+	local costAdd = 0
 	for _, r in runes or {} do
 		local rune = Data.runes[r[1]]
 		if rune and SkillCalc.runeFits(rune, sk) then
@@ -70,7 +70,7 @@ function SkillCalc.get(sheet, sk, lvl: number, runes)
 				if STATS[m[1]].agg == "more" then xm[m[1]] = (xm[m[1]] or 1) * (1 + v / 100) else xa[m[1]] = (xa[m[1]] or 0) + v end
 			end
 			for k, v in rune.set or {} do set[k] = v end
-			costMul *= rune.cost
+			costAdd += rune.cost - 1 -- доплаты рун складываются, а не перемножаются
 		end
 	end
 	local add, more, flags, meta = sheet.add, sheet.more, sheet.flags, sheet.meta
@@ -113,7 +113,8 @@ function SkillCalc.get(sheet, sk, lvl: number, runes)
 		local grow = 1 + 0.05 * (eff - 1)
 		local s = sk.s * grow
 		c.mult = s
-		local cm = if main and main.c.spell then main.c.spell * (if main.b.hands == 2 then 1.22 else 1) else 0.75
+		-- жезл и посох усиливают чары целиком, другое оружие — слабее, но его улучшение тоже считается
+		local cm = if main and main.c.spell then main.c.spell * (if main.b.hands == 2 then 1.22 else 1) elseif main then 0.8 * main.c.up else 0.75
 		local dt = sk.dt or "void"
 		if sk.adapt then
 			local best = -1
@@ -235,7 +236,7 @@ function SkillCalc.get(sheet, sk, lvl: number, runes)
 	local cd = (sk.cd or 0)
 	if set.mincd then cd = math.max(cd, set.mincd) end
 	c.cd = if cd > 0 then cd / math.max(0.25, 1 + cdr / 100) else 0
-	c.mana = math.max(0, math.floor((sk.mana or 0) * (1 + 0.02 * (meta.lvl - 1)) * costMul * math.max(0, 1 + A("mana_cost") / 100) + 0.5))
+	c.mana = math.max(0, math.floor((sk.mana or 0) * (1 + 0.02 * (meta.lvl - 1)) * math.max(0.3, 1 + costAdd) * math.max(0, 1 + A("mana_cost") / 100) + 0.5))
 	if sk.aura then c.reserve = sk.aura end
 
 	-- форма
@@ -273,7 +274,7 @@ function SkillCalc.get(sheet, sk, lvl: number, runes)
 	local ail = { ignite = A("ignite_ch") + (sk.ignite or 0), freeze = A("freeze_ch") + (sk.freeze or 0), shock = A("shock_ch") + (sk.shock or 0), bleed = A("bleed_ch") + (sk.bleed or 0), poison = A("poison_ch") + (sk.poison or 0), stun = A("stun_ch") + (sk.stun or 0) }
 	c.ail = ail
 	c.ailMult = sk.ailmult or 1
-	c.dotInc = 1 + (A("dot_inc") + sheet.dmgInc * 0.5) / 100
+	c.dotInc = 1 + A("dot_inc") / 100 -- общие увеличения уже внутри удара, второй раз не умножаем
 	c.dotMore = M("dot_more")
 	c.isMinion, c.isTotem = isMinion, isTotem
 

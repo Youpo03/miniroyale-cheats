@@ -1,0 +1,279 @@
+--!nonstrict
+--[[ Готовые приёмы из деталей: кольца, круги, сектора, молнии, осколки, глыбы, клубы, шипы, столбы света, сферы.
+Функции с первым доводом e — рисуют внутри эффекта и возвращают объект с set(…); остальные живут сами. Цвета — hex. ]]
+local Ctl = require(script.Parent.Parent.Ctl)
+local F = require(script.Parent.Core)
+local Kit = require(Ctl.Shared.Models.Kit)
+
+local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
+local NEON, FIELD, GLASS, SMOOTH = Enum.Material.Neon, Enum.Material.ForceField, Enum.Material.Glass, Enum.Material.SmoothPlastic
+local pi, sin, cos, min, max, floor, clamp, random = math.pi, math.sin, math.cos, math.min, math.max, math.floor, math.clamp, math.random
+local hex = Kit.hex
+local S = {}
+
+local function rnd(a: number, b: number): number return a + (b - a) * random() end
+local function out(q: number): number return 1 - (1 - q) ^ 3 end
+S.rnd, S.out = rnd, out
+--- Сколько штук рисовать с учётом богатства (не меньше low).
+local function many(n: number, low: number?): number return max(low or 1, floor(n * min(1, 0.35 + 0.65 * F.k * min(F.q, 1)) + 0.5)) end
+S.many = many
+local function seg(p, a: Vector3, b: Vector3, w: number, d: number?)
+	if (b - a).Magnitude < 0.02 then return end
+	p.Size, p.CFrame = Kit.seg(a, b, w, d)
+end
+S.seg = seg
+
+---------------------------------------------------------------- плоское
+--- Кольцо из n брусков. set(радиус, ширина, высота, прозрачность, основание?)
+function S.hoop(e, base: CFrame, n: number, c, mat: Enum.Material?)
+	local h = { base = base }
+	for i = 1, n do h[i] = e:part("Block", c, mat) end
+	local k = 2 * math.tan(pi / n)
+	function h.set(r: number, w: number, y: number, tr: number, b: CFrame?)
+		local at = b or h.base
+		local size = V(r * k + w * 0.4, y, w)
+		for i = 1, n do
+			local p = h[i]
+			p.Size, p.CFrame, p.Transparency = size, at * A(0, i * 2 * pi / n, 0) * CF(0, 0, -r), tr
+		end
+	end
+	return h
+end
+--- Черта по земле через точки (замкнутая, если closed): повторяет рельеф.
+function S.line(e, pts, c, w: number, y: number?, closed: boolean?, tr: number?)
+	local l = {}
+	for i = 1, #pts - (if closed then 0 else 1) do
+		local a, b = pts[i], pts[i % #pts + 1]
+		local d = b - a
+		if d.Magnitude > 0.05 then
+			local p = e:part("Block", c, NEON, tr or 0)
+			p.Size, p.CFrame = V(w, y or 0.12, d.Magnitude + w * 0.5), CFrame.lookAt((a + b) / 2, b)
+			l[#l + 1] = p
+		end
+	end
+	return l
+end
+--- Плоский круг. set(радиус, прозрачность, основание?)
+function S.disc(e, base: CFrame, c, y: number?, mat: Enum.Material?)
+	local p = e:part("Cylinder", c, mat)
+	return { part = p, set = function(r: number, tr: number, b: CFrame?)
+		p.Size, p.CFrame, p.Transparency = V(y or 0.08, r * 2, r * 2), (b or base) * A(0, 0, pi / 2), tr
+	end }
+end
+--- Сектор остриём в основании, вперёд по −Z, arc — радианы. set(длина, прозрачность)
+function S.fan(e, base: CFrame, arc: number, c, y: number?)
+	local n = max(2, math.ceil(arc / 0.3))
+	local h, list = arc / n / 2, {}
+	for i = 1, n do
+		local mid = base * A(0, -arc / 2 + (i - 0.5) * arc / n, 0)
+		for s = -1, 1, 2 do list[#list + 1] = { e:part("Wedge", c), mid.Position, mid.LookVector, mid.RightVector * s } end
+	end
+	local ch, sh = cos(h), sin(h)
+	return { parts = list, set = function(len: number, tr: number)
+		local a, b = max(len * ch, 0.05), max(len * sh, 0.05)
+		for _, q in list do
+			local p, at, f, s = q[1], q[2], q[3], q[4]
+			p.Size = V(y or 0.08, b, a)
+			p.CFrame = CFrame.fromMatrix(at + f * (a / 2) + s * (b / 2), s:Cross(f), s, f)
+			p.Transparency = tr
+		end
+	end }
+end
+
+---------------------------------------------------------------- молния
+--- Ломаная дуга a→b. o: c ореол, hot сердцевина, w толщина, life, amp размах, fork ветви, step длина звена
+function S.bolt(a: Vector3, b: Vector3, o)
+	local d = b - a
+	local len = d.Magnitude
+	if len < 0.4 then return end
+	local w, life = o.w or 0.22, o.life or 0.24
+	local e = F.new(life, 0, life * 0.5)
+	local n = clamp(floor(len / (o.step or 2.4)), 2, 14)
+	local dir = d / len
+	local u = (if math.abs(dir.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis):Cross(dir).Unit
+	local v = dir:Cross(u)
+	local amp = o.amp or min(2.2, len * 0.11)
+	local hot, halo = o.hot or "ffffff", o.c or "ffe85a"
+	local pts, core = {}, {}
+	for i = 1, n do core[i] = e:part("Block", hot) end
+	local forks = {}
+	for i = 1, if F.low then 0 else (o.fork or 0) do
+		local g = { at = random(1, max(1, n - 1)), dir = (dir * rnd(0.4, 1) + u * rnd(-1, 1) + v * rnd(-1, 1)).Unit * len * rnd(0.12, 0.26) }
+		for j = 1, 3 do g[j] = e:part("Block", halo) end
+		forks[i] = g
+	end
+	local glow = e:beam(halo, w * 9, w * 9, { tex = "implode", tr = { 0.25, 0.25 }, bright = 1.6 })
+	glow.a0.CFrame, glow.a1.CFrame = CF(a - dir * len * 0.12), CF(b + dir * len * 0.12)
+	local function jag()
+		pts[0], pts[n] = a, b
+		for i = 1, n - 1 do
+			local q = i / n
+			local k = amp * (0.4 + 0.6 * sin(q * pi))
+			pts[i] = a + d * q + u * rnd(-k, k) + v * rnd(-k, k)
+		end
+		for i = 1, n do seg(core[i], pts[i - 1], pts[i], w * (1.15 - 0.4 * i / n)) end
+		for _, g in forks do
+			local p = pts[g.at]
+			for j = 1, 3 do
+				local q = p + g.dir / 3 + V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)) * amp * 0.45
+				seg(g[j], p, q, w * (0.75 - j * 0.17))
+				p = q
+			end
+		end
+	end
+	jag()
+	local left = 0.055
+	e:on(function(_, dt)
+		left -= dt
+		if left <= 0 and e.t < life * 0.7 then
+			left = 0.055
+			jag()
+		end
+		local tr = 1 - e.a
+		for i = 1, n do core[i].Transparency = tr end
+		for _, g in forks do for j = 1, 3 do g[j].Transparency = tr end end
+		glow.beam.Width0, glow.beam.Width1 = w * 9 * e.a, w * 9 * e.a
+	end)
+	return e
+end
+
+---------------------------------------------------------------- разлетающееся
+--[[ Осколки, камни, щепки: летят по дуге, один раз отскакивают, у земли тают.
+o: mesh (имя или список), c (цвет или список), mat, s {мин, макс} размер, long (вытянутость), v {скорость}, up {вверх}, life, r (откуда), g, dir (в одну сторону), cone, ground ]]
+function S.chunks(pos: Vector3, n: number, o)
+	n = many(n)
+	local e = F.new(o.life or 1.1, 0, 0.3)
+	local list = {}
+	local floorY = o.ground or F.y(pos.X, pos.Z, pos.Y)
+	local g = o.g or 70
+	for i = 1, n do
+		local mesh = if type(o.mesh) == "table" then o.mesh[random(#o.mesh)] else o.mesh or "Rock_Small_01"
+		local c = if type(o.c) == "table" then o.c[random(#o.c)] else o.c or "8a7f70"
+		local p = e:mesh(mesh, c, o.mat or SMOOTH, o.tr)
+		local s = rnd(o.s and o.s[1] or 0.4, o.s and o.s[2] or 1)
+		local base = Kit.size(mesh)
+		local size = base * (s / max(base.X, base.Y, base.Z))
+		if o.long then size = V(size.X, size.Y * o.long, size.Z) end
+		local an = if o.dir then math.atan2(-o.dir.X, -o.dir.Z) + rnd(-1, 1) * (o.cone or 0.5) else (i + rnd(-0.4, 0.4)) / n * 2 * pi
+		local f = F.fwd(an)
+		local sp, up = rnd(o.v and o.v[1] or 8, o.v and o.v[2] or 18), rnd(o.up and o.up[1] or 10, o.up and o.up[2] or 24)
+		list[i] = { p = p, size = size, x = pos + f * (o.r or 0.5) * rnd(0.3, 1), v = f * sp + V(0, up, 0), rot = A(rnd(0, 6), rnd(0, 6), rnd(0, 6)), w = V(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)), low = s * 0.3, hop = true }
+	end
+	e:on(function(q, dt)
+		local k = min(1, q * 8) * e.a
+		for _, c in list do
+			c.v -= V(0, g * dt, 0)
+			c.x += c.v * dt
+			if c.x.Y < floorY + c.low and c.v.Y < 0 then
+				c.x = V(c.x.X, floorY + c.low, c.x.Z)
+				if c.hop then
+					c.hop = false
+					c.v = V(c.v.X * 0.45, -c.v.Y * 0.32, c.v.Z * 0.45)
+					c.w *= 0.5
+				else c.v, c.w = Vector3.zero, Vector3.zero end
+			end
+			c.rot = A(c.w.X * dt, c.w.Y * dt, c.w.Z * dt) * c.rot
+			c.p.Size, c.p.CFrame = c.size * max(0.02, k), CF(c.x) * c.rot
+		end
+	end)
+	return e
+end
+--[[ Округлые клубы: надуваются, меняют цвет и сжимаются. o: c1, c2, s размер, r разлёт, up подъём, life, mat, flat (стелются кольцом), dir ]]
+function S.puffs(pos: Vector3, n: number, o)
+	n = many(n, 2)
+	local e = F.new(o.life or 0.6)
+	local list = {}
+	local c1, c2 = hex(o.c1), hex(o.c2 or o.c1)
+	local turn = rnd(0, 6)
+	for i = 1, n do
+		local p = e:mesh("Rock_Round_01", c1, o.mat or SMOOTH)
+		local an = turn + i / n * 2 * pi + rnd(-0.3, 0.3)
+		local y = if o.flat then rnd(0, 0.12) else rnd(-0.2, 1)
+		local f = V(sin(an), y, cos(an))
+		if o.dir then f = (f * 0.6 + o.dir).Unit end
+		list[i] = { p = p, f = f * rnd(0.6, 1), s = (o.s or 2) * rnd(0.65, 1.2), rot = A(rnd(0, 6), rnd(0, 6), 0), lag = rnd(0, 0.18) }
+	end
+	e:on(function(q)
+		for _, c in list do
+			local t = clamp((q - c.lag) / (1 - c.lag), 0, 1)
+			local s = c.s * (if t < 0.25 then out(t / 0.25) else 1 - ((t - 0.25) / 0.75) ^ 1.6)
+			local x = pos + c.f * (o.r or 3) * out(t) + V(0, (o.up or 1.5) * t, 0)
+			c.p.Size, c.p.CFrame, c.p.Color = Vector3.one * max(0.05, s), CF(x) * c.rot * A(0, t * 1.4, 0), c1:Lerp(c2, min(1, t * 1.5))
+			if t <= 0 or t >= 1 then c.p.Transparency = 1 else c.p.Transparency = 0 end
+		end
+	end)
+	return e
+end
+--[[ Шипы и кристаллы из земли. list: { {x, z, высота, задержка, наклон Vector3?}… }.
+o: mesh, c, mat, tr, w ширина в долях высоты, hold сколько стоят, life, rise, tip (второй цвет сердцевины) ]]
+function S.spikes(list, o)
+	local rise, hold, sink = o.rise or 0.12, o.hold or 0.5, o.sink or 0.35
+	local last = 0
+	for _, q in list do last = max(last, q[4] or 0) end
+	local e = F.new(last + rise + hold + sink)
+	local all = {}
+	for i, q in list do
+		local mesh = if type(o.mesh) == "table" then o.mesh[(i - 1) % #o.mesh + 1] else o.mesh or "Rock_Spike_03"
+		local c = if type(o.c) == "table" then o.c[(i - 1) % #o.c + 1] else o.c
+		local base = Kit.size(mesh)
+		local h = q[3]
+		local size = if o.w then V(h * o.w, h, h * o.w) else base * (h / base.Y)
+		local y = F.y(q[1], q[2], o.y)
+		local tilt = q[5] or V(rnd(-0.25, 0.25), 1, rnd(-0.25, 0.25))
+		all[i] = { p = e:mesh(mesh, c, o.mat or SMOOTH, 1), size = size, at = F.aim(V(q[1], y, q[2]), tilt) * A(0, rnd(0, 6), 0), d = q[4] or 0, h = h }
+	end
+	e:on(function()
+		for _, s in all do
+			local t = e.t - s.d
+			if t > 0 then
+				local k = if t < rise then out(t / rise) * 1.08 elseif t < rise + hold then 1 + 0.08 * max(0, 1 - (t - rise) / 0.1) else max(0, 1 - ((t - rise - hold) / sink) ^ 2)
+				if k <= 0.02 then s.p.Transparency = 1 else
+					s.p.Transparency = o.tr or 0
+					s.p.Size = V(s.size.X * min(1, 0.45 + 0.55 * k), s.size.Y, s.size.Z * min(1, 0.45 + 0.55 * k))
+					s.p.CFrame = s.at * CF(0, s.h * (k - 0.5) - s.h * 0.06, 0)
+				end
+			end
+		end
+	end)
+	return e
+end
+
+---------------------------------------------------------------- объёмное
+--- Столб света: сердцевина и мягкий ореол, вырастает и сужается. o: c, hot, h, life, base (кольцо у земли)
+function S.pillar(pos: Vector3, r: number, o)
+	local life, h = o.life or 0.5, o.h or 40
+	local e = F.new(life, 0, life * 0.5)
+	local core, shell = e:part("Cylinder", o.hot or "ffffff"), e:part("Cylinder", o.c, NEON, 0.6)
+	local halo = e:beam(o.c, r * 5, r * 5, { tex = "implode", tr = { 0.2, 0.2 }, bright = 1.3 })
+	halo.a0.CFrame, halo.a1.CFrame = CF(pos - V(0, h * 0.28, 0)), CF(pos + V(0, h * 1.1, 0))
+	e:on(function(q)
+		local k = (if q < 0.18 then out(q / 0.18) else 1 - ((q - 0.18) / 0.82) ^ 1.5) * r
+		local cf = CF(pos + V(0, h / 2, 0)) * A(0, 0, pi / 2)
+		core.Size, core.CFrame, core.Transparency = V(h, max(0.05, k), max(0.05, k)), cf, 0.05 + 0.6 * q
+		shell.Size, shell.CFrame, shell.Transparency = V(h, max(0.05, k * 1.9), max(0.05, k * 1.9)), cf, 0.62 + 0.38 * q
+		halo.beam.Width0, halo.beam.Width1 = k * 5, k * 5
+	end)
+	return e
+end
+--- Вспухающая сфера силового поля. o: c, life, from (доля начала), tr
+function S.dome(pos: Vector3, r: number, o)
+	local e = F.new(o.life or 0.4, 0, (o.life or 0.4) * 0.6)
+	local p = e:part("Ball", o.c, o.mat or FIELD, o.tr or 0)
+	e:on(function(q)
+		local k = r * ((o.from or 0.2) + (1 - (o.from or 0.2)) * out(q))
+		p.Size, p.CFrame, p.Transparency = Vector3.one * k * 2, CF(pos), 1 - (1 - (o.tr or 0)) * e.a
+	end)
+	return e
+end
+--- Яркий шар, который схлопывается: вспышка в точке удара.
+function S.pop(pos: Vector3, r: number, c, life: number?)
+	local e = F.new(life or 0.16)
+	local p = e:part("Ball", c)
+	e:on(function(q)
+		local k = if q < 0.3 then out(q / 0.3) else 1 - (q - 0.3) / 0.7
+		p.Size, p.CFrame, p.Transparency = Vector3.one * max(0.05, r * 2 * k), CF(pos), 0.1 + 0.5 * q
+	end)
+	return e
+end
+S.NEON, S.FIELD, S.GLASS, S.SMOOTH = NEON, FIELD, GLASS, SMOOTH
+return S

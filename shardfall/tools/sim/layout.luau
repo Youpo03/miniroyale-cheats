@@ -1193,40 +1193,72 @@ Offset Spread BlurRadius ShowBehindParent Mode Archivable AlwaysOnTop LightInflu
 	end
 	local function guiOf(ctx) return ctx.player and ctx.player:FindFirstChild("PlayerGui") end
 	local function only(ctx) return function(x) return x == ctx or x == nil end end
+	local okKey, noKey = pcall(function() return Enum.KeyCode.Unknown end)
+	if not okKey then noKey = Enum.KeyCode.World95 end -- в списке Lune нет KeyCode.Unknown: берём клавишу, которой нет ни у кого
+	--- InputObject один и тот же от начала до конца (движение мыши — всегда один): на этом держится перетаскивание
 	local function input(ctx, kind, state, delta)
-		local io = M.newRaw("InputObject")
-		io._p.UserInputType = Enum.UserInputType[kind]
-		io._p.UserInputState = Enum.UserInputState[state]
-		io._p.Position = Vector3.new(ctx.mouse.X, ctx.mouse.Y - TOPBAR, delta or 0)
-		io._p.Delta = Vector3.zero
-		io._p.KeyCode = Enum.KeyCode.Unknown
+		ctx.io = ctx.io or {}
+		local io = ctx.io[kind]
+		local new = not io or state == "Begin"
+		if new then
+			io = M.newRaw("InputObject")
+			io._p.UserInputType, io._p.KeyCode, io._p.Delta = Enum.UserInputType[kind], noKey, Vector3.zero
+			ctx.io[kind] = io
+		end
+		local p = io._p
+		local pos, st = Vector3.new(ctx.mouse.X, ctx.mouse.Y - TOPBAR, delta or 0), Enum.UserInputState[state]
+		local was, ws = p.Position, p.UserInputState
+		if not new and not delta then p.Delta = pos - was end
+		p.Position, p.UserInputState = pos, st
+		if not new then
+			if was ~= pos then fireProp(io, "Position") end
+			if ws ~= st then fireProp(io, "UserInputState") end
+		end
 		return io
 	end
 	local function uis() return In.svc("UserInputService") end
-	--- курсор в точку экрана (полные координаты, с верхней панелью)
+	--- кто теперь под курсором: MouseEnter/MouseLeave и начало-конец ввода
+	local function hover(ctx, list, io, f, quiet)
+		local now, was = {}, ctx.over or {}
+		local x, y = ctx.mouse.X, ctx.mouse.Y - TOPBAR
+		for _, n in list do now[n] = true end
+		for n in was do
+			if not now[n] and not n._dead then
+				fire(n._sig.MouseLeave, f, x, y)
+				if not quiet then fire(n._sig.InputEnded, f, io) end
+			end
+		end
+		for i = #list, 1, -1 do
+			local n = list[i]
+			if not was[n] and not n._dead then
+				fire(n._sig.MouseEnter, f, x, y)
+				if not quiet then fire(n._sig.InputBegan, f, io) end
+			end
+		end
+		ctx.over = now
+		return now
+	end
+	--- курсор в точку экрана (полные координаты, с верхней панелью); у телефона событий нет, пока палец не касается экрана
 	local function move(ctx, x, y)
-		local old = ctx.mouse
 		ctx.mouse = Vector2.new(x, y)
+		if M.mobile and not ctx.finger then return end
 		local pg = guiOf(ctx)
 		local f = only(ctx)
 		local io = input(ctx, if M.mobile then "Touch" else "MouseMovement", "Change")
-		if old then io._p.Delta = Vector3.new(x - old.X, y - old.Y, 0) end
 		if pg then
-			local now, was = {}, ctx.over or {}
 			local list = Y.at(pg, x, y - TOPBAR)
-			for _, n in list do now[n] = true end
-			for n in was do if not now[n] and not n._dead then fire(n._sig.MouseLeave, f, x, y) fire(n._sig.InputEnded, f, io) end end
-			for n in now do
-				if not was[n] then fire(n._sig.MouseEnter, f, x, y) fire(n._sig.InputBegan, f, io) end
-				fire(n._sig.MouseMoved, f, x, y)
+			local now = hover(ctx, list, io, f)
+			for _, n in list do
+				if n._dead then continue end
+				fire(n._sig.MouseMoved, f, x, y - TOPBAR)
 				fire(n._sig.InputChanged, f, io)
 			end
-			ctx.over = now
 			-- нажатый элемент видит движение и за своими пределами
 			local held = ctx.held
 			if held and not now[held] and not held._dead then fire(held._sig.InputChanged, f, io) end
 		end
 		fire(uis()._sig.InputChanged, f, io, false)
+		if M.mobile then fire(uis()._sig.TouchMoved, f, io, false) end
 	end
 	local NAME = { MouseButton1 = "MouseButton1", MouseButton2 = "MouseButton2", Touch = "MouseButton1" }
 	--- нажать или отпустить кнопку мыши там, где курсор
@@ -1241,6 +1273,7 @@ Offset Spread BlurRadius ShowBehindParent Mode Archivable AlwaysOnTop LightInflu
 		if pg and processed == nil then
 			local list = Y.at(pg, x, y - TOPBAR)
 			for _, n in list do if sinks(n) then top = n break end end
+			if kind == "Touch" and down then hover(ctx, list, io, f, true) end
 			for _, n in list do
 				fire(n._sig[if down then "InputBegan" else "InputEnded"], f, io)
 				if n == top then break end
@@ -1262,10 +1295,15 @@ Offset Spread BlurRadius ShowBehindParent Mode Archivable AlwaysOnTop LightInflu
 			if button == "MouseButton1" then fire(top._sig.Activated, f, io, 1) end
 			if M.mobile then fire(top._sig.TouchTap, f, { Vector2.new(x, y - TOPBAR) }) end
 		end
+		if kind == "Touch" then
+			ctx.finger = down or nil
+			fire(uis()._sig[if down then "TouchStarted" else "TouchEnded"], f, io, if processed ~= nil then processed else top ~= nil)
+			if not down then hover(ctx, {}, io, f, true) end
+		end
 		return top
 	end
 	local function center(n)
-		if type(n) == "table" and n.X == nil or M.isInst(n) then
+		if M.isInst(n) then
 			local L = ensure(n)
 			if not L then return nil end
 			-- центр с учётом повёрнутых предков
@@ -1373,7 +1411,9 @@ Offset Spread BlurRadius ShowBehindParent Mode Archivable AlwaysOnTop LightInflu
 		M.viewport = Vector2.new(w, h)
 		local cam = camera()
 		if cam then fireProp(cam, "ViewportSize") end
+		for _, c in M.contexts do if c.player then for _, g in c.player.PlayerGui:GetChildren() do if g._i.anc.ScreenGui then Y.dirty(g, "_ch") end end end end
 	end
+	M.setViewport = M.resize
 
 	---------------------------------------------------------------- подключение
 	local function method(class, k, f)
@@ -1466,6 +1506,20 @@ Offset Spread BlurRadius ShowBehindParent Mode Archivable AlwaysOnTop LightInflu
 	end
 	method("Path2D", "GetPositionOnCurveArcLength", function(self, t) local p = along(self, arc(self, t)) return roblox.UDim2.fromOffset(p.X, p.Y) end)
 	method("Path2D", "GetTangentOnCurveArcLength", function(self, t) local _, d = along(self, arc(self, t)) return d.Unit end)
+	-- прокрутить дальше конца холста нельзя: значение возвращается к пределу
+	Getters.CanvasPosition = function(self)
+		if self._c ~= "ScrollingFrame" then return false end
+		local p = self._p.CanvasPosition or ZERO
+		local L = (p.X ~= 0 or p.Y ~= 0) and ensure(self)
+		if L and L.sf and L.sk > 0 then
+			local x, y = (L.cx or 0) / L.sk, (L.cy or 0) / L.sk
+			if math.abs(p.X - x) > 0.01 or math.abs(p.Y - y) > 0.01 then
+				p = Vector2.new(x, y)
+				self._p.CanvasPosition = p
+			end
+		end
+		return true, p
+	end
 	Getters.TextFits = function(self, i) if i.props.TextFits then return true, Y.textFits(self) end return false end
 	Getters.ContentText = function(self, i)
 		if not i.props.ContentText then return false end

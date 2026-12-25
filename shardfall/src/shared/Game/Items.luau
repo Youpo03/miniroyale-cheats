@@ -290,7 +290,7 @@ function Items.computed(item)
 	local L = {}
 	Items.each(item, function(st, v) if LOCAL[st] then L[st] = (L[st] or 0) + v end end)
 	local up = Balance.upgradeMult(item.up or 0) * (1 + (item.q or 0) / 100)
-	local out: any = { def = {} }
+	local out: any = { def = {}, up = up }
 	if b.cat == "weapon" then
 		local inc = 1 + (L.l_phys_inc or 0) / 100
 		local add = L.l_phys or 0
