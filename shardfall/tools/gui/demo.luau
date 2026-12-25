@@ -61,7 +61,7 @@ return function(env)
 		Ui.text(c, "Обычный текст с переносом на несколько строк, чтобы было видно межстрочный интервал и поля карточки.", { wrap = true, o = 6 })
 		Ui.text(c, "Мелкая подпись", { size = 11, color = "faint", o = 7 })
 		local all = Ui.frame(c, { s = U(1, 0, 0, 0), auto = "y", list = "x", gap = 4, wrap = true, o = 8 })
-		for i, n in { "gold", "power", "bag", "hero", "skills", "tree", "map", "quest", "guild", "chat", "settings", "warn", "info", "lock", "check", "cross", "plus", "search", "sort", "filter" } do Comp.icon(all, n, { size = 24, color = "gold", o = i }) end
+		for i, n in { "gold", "power", "bag", "hero", "skills", "tree", "map", "quests", "guild", "chat", "settings", "warn", "info", "lock", "check", "cross", "plus", "search", "sort", "filter" } do Comp.icon(all, n, { size = 24, color = "gold", o = i }) end
 	end })
 	Toast.show("Привет, это уведомление", { icon = "info" })
 	Toast.show("Не хватает золота", { color = "bad" })

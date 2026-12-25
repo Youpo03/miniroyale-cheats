@@ -149,7 +149,9 @@ function Ui.text(parent, t: string?, o)
 	end
 	i.Text = t or ""
 	i.FontFace = Theme.font[o.font or "body"]
-	i.TextSize = Theme.size[o.size or "body"] or o.size
+	local n = Theme.size[o.size or "body"] or o.size
+	-- на телефоне мелкие подписи крупнее: масштаб экрана и так уменьшает их в полтора раза
+	i.TextSize = if Ui.compact and n < 14 and not o.exact then n + (14 - n) * 0.5 else n
 	i.TextColor3 = color(o.color or "text")
 	i.TextXAlignment = XA[o.x or "l"]
 	i.TextYAlignment = YA[o.y or (if o.wrap then "t" else "c")]

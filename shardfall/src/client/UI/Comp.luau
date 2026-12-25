@@ -540,6 +540,7 @@ local modalRoot
 --- Диалог по центру поверх всего. build(тело, закрыть). Возвращает функцию закрытия.
 function Comp.modal(title: string, o, build): () -> ()
 	o = o or {}
+	if Ctl.Tip then Ctl.Tip.hide() end -- подсказка нажатой кнопки иначе остаётся поверх диалога
 	if not modalRoot or not modalRoot.Parent or not modalRoot.Parent.Parent then modalRoot = Ui.screen("Modal", 50) end
 	local shade = Ui.press(modalRoot, { s = U(1, 0, 1, 200), p = U(0, 0, 0, -100), bg = "000000", tr = 1, sound = false })
 	Ui.tween(shade, 0.15, { BackgroundTransparency = 0.45 })

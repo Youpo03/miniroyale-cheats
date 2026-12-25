@@ -28,7 +28,8 @@ local function ready(): boolean
 end
 Workspace.ChildAdded:Connect(function(c) if c.Name == "World" then solid = nil end end)
 
-local function formula(x: number, z: number): number return WorldMap.height(x, z) or WorldMap.SEA or 0 end
+local VOID = -60 -- под островами ничего нет
+local function formula(x: number, z: number): number return WorldMap.height(x, z) or VOID end
 --- Луч сверху вниз; невидимые преграды пропускаем. top — откуда, y — где примерно ждём землю.
 local function ray(x: number, z: number, top: number, len: number): number?
 	local from = V3(x, top, z)
@@ -93,10 +94,14 @@ function Height.at(x: number, z: number, y: number?): number
 	local fx, fz = gx - ix, gz - iz
 	local a, b = node(ix, iz, layer, y), node(ix + 1, iz, layer, y)
 	local c, d = node(ix, iz + 1, layer, y), node(ix + 1, iz + 1, layer, y)
-	-- край уступа: не размазываем ступень между узлами, берём ближний
+	-- край уступа или острова: ступень между узлами не размазываем
 	if math.max(a, b, c, d) - math.min(a, b, c, d) > 5 then
-		if fx < 0.5 then return if fz < 0.5 then a else c end
-		return if fz < 0.5 then b else d
+		local best = if fx < 0.5 then (if fz < 0.5 then a else c) else (if fz < 0.5 then b else d)
+		if y then
+			-- известно, где стоят: берём узел ближе всего по высоте
+			for _, h in { a, b, c, d } do if math.abs(h - y) < math.abs(best - y) then best = h end end
+		elseif best == VOID then best = math.max(a, b, c, d) end
+		return best
 	end
 	local p = a + (b - a) * fx
 	return p + (c + (d - c) * fx - p) * fz

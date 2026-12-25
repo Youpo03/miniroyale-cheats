@@ -1,7 +1,7 @@
 --[[ Окно настоящего клиента. Герой с полным набором вещей, самоцветов, рун и материалов.
 tools/gui.sh win out.png [ш в] <окно|-> [имя=значение …]
   class=mage · lvl=60 · lang=en · empty=1 — герой без вещей · do="wp;points 5" — команды админа через ;
-  hover=inv/2 | equip/main | "Надпись" — навести мышь (подсказка) · menu=inv/2 — нажать на ячейку · click="Надпись" или Имя — нажать кнопку
+  hover=inv/2 | equip/main | "Надпись" — навести мышь (подсказка) · menu=inv/2 — нажать на ячейку · click="Надпись", Имя элемента или значок (filter) — нажать кнопку; несколько — через ;
 остальное уходит окну: win bag tab=stats pack=gems → Win.open("bag", {tab = "stats", pack = "gems"}) ]]
 local OWN = { class = 1, lvl = 1, lang = 1, empty = 1, ["do"] = 1, hover = 1, menu = 1, click = 1 }
 return function(env)

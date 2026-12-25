@@ -49,7 +49,7 @@ local P = {
 	ember = { tex = "implode", size = { 0.24, 0.28, 0.03 }, tr = { 0, 0.05, 0.8 }, life = { 0.6, 1.5 }, speed = { 3, 10 }, spread = 60, acc = V(0, 4, 0), drag = 1.7, bright = 2.6 },
 	zap = { tex = "vortex", size = { 0.5, 1 }, tr = { 0, 0.4 }, life = { 0.06, 0.14 }, speed = 0, bright = 2.6 },
 	-- на земле
-	ring = { tex = "ring", face = FLAT, size = { { 0, 0.15 }, { 0.3, 0.68 }, { 1, 1 } }, tr = { { 0, 0 }, { 0.5, 0.3 }, { 1, 1 } }, life = 0.42, speed = 0.02, z = 0.3, bright = 3.4 },
+	ring = { tex = "ring", face = FLAT, size = { { 0, 0.15 }, { 0.3, 0.68 }, { 1, 1 } }, tr = { { 0, 0 }, { 0.5, 0.3 }, { 1, 1 } }, life = 0.42, speed = 0.02, z = 0.3, bright = 1.8 },
 	spot = { tex = "implode", face = FLAT, size = { 0.75, 1, 1 }, tr = { { 0, 0.1 }, { 0.3, 0.25 }, { 1, 1 } }, life = 0.55, speed = 0.02, z = 0.2, bright = 1.2 },
 	scorch = { tex = "implode", face = FLAT, size = { 0.85, 1, 1 }, tr = { { 0, 0.15 }, { 0.55, 0.3 }, { 1, 1 } }, life = 2.4, speed = 0.02, z = 0.12, light = 0, c = "0c0808" },
 	rune = { tex = "vortex", face = FLAT, size = { { 0, 0.5 }, { 0.25, 1 }, { 1, 1.08 } }, tr = { { 0, 0.4 }, { 0.2, 0 }, { 0.7, 0.2 }, { 1, 1 } }, life = 0.8, speed = 0.02, spin = 110, z = 0.3, bright = 2.4 },

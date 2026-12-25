@@ -6,7 +6,7 @@ local UserInput = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local Ctl = require(script.Parent.Parent.Ctl)
 
-local Here = { t = 0, dt = 0, pos = nil :: Vector3?, root = nil :: BasePart?, focus = Vector3.zero, cam = Vector3.zero, cf = CFrame.new(), jump = false, level = 3 }
+local Here = { t = 0, dt = 0, pos = nil :: Vector3?, root = nil :: BasePart?, focus = Vector3.zero, cam = Vector3.zero, cf = CFrame.new(), jump = false, moved = 9, level = 3 }
 local tx, ty = 1, 1
 local slow, dropT, drop = 1 / 60, 0, 0 -- среднее время кадра; на сколько ступеней убавили красоту
 
@@ -36,6 +36,7 @@ function Here.tick(dt: number)
 	Here.root, Here.pos = root, root and root.Position or nil
 	local f = Here.pos or Here.cam + Here.cf.LookVector * 45
 	Here.jump = (f - Here.focus).Magnitude > 110 -- перенос: можно строить быстрее, экран всё равно сменился
+	Here.moved = if Here.jump then 0 else Here.moved + dt -- секунд после переноса
 	Here.focus = f
 	-- кадры стабильно ниже 27 в секунду — убираем часть украшений, минуту всё плавно — возвращаем
 	slow += (dt - slow) * 0.02

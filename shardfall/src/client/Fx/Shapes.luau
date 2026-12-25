@@ -186,19 +186,19 @@ function S.puffs(pos: Vector3, n: number, o)
 	local c1, c2 = hex(o.c1), hex(o.c2 or o.c1)
 	local turn = rnd(0, 6)
 	for i = 1, n do
-		local p = e:mesh("Rock_Round_01", c1, o.mat or SMOOTH)
+		local p = e:part("Ball", c1, o.mat or SMOOTH)
 		local an = turn + i / n * 2 * pi + rnd(-0.3, 0.3)
 		local y = if o.flat then rnd(0, 0.12) else rnd(-0.2, 1)
 		local f = V(sin(an), y, cos(an))
 		if o.dir then f = (f * 0.6 + o.dir).Unit end
-		list[i] = { p = p, f = f * rnd(0.6, 1), s = (o.s or 2) * rnd(0.65, 1.2), rot = A(rnd(0, 6), rnd(0, 6), 0), lag = rnd(0, 0.18) }
+		list[i] = { p = p, f = f * rnd(0.6, 1), s = (o.s or 2) * rnd(0.65, 1.2), lag = rnd(0, 0.18) }
 	end
 	e:on(function(q)
 		for _, c in list do
 			local t = clamp((q - c.lag) / (1 - c.lag), 0, 1)
 			local s = c.s * (if t < 0.25 then out(t / 0.25) else 1 - ((t - 0.25) / 0.75) ^ 1.6)
 			local x = pos + c.f * (o.r or 3) * out(t) + V(0, (o.up or 1.5) * t, 0)
-			c.p.Size, c.p.CFrame, c.p.Color = Vector3.one * max(0.05, s), CF(x) * c.rot * A(0, t * 1.4, 0), c1:Lerp(c2, min(1, t * 1.5))
+			c.p.Size, c.p.CFrame, c.p.Color = Vector3.one * max(0.05, s), CF(x), c1:Lerp(c2, min(1, t * 1.5))
 			if t <= 0 or t >= 1 then c.p.Transparency = 1 else c.p.Transparency = 0 end
 		end
 	end)
@@ -274,6 +274,141 @@ function S.pop(pos: Vector3, r: number, c, life: number?)
 		p.Size, p.CFrame, p.Transparency = Vector3.one * max(0.05, r * 2 * k), CF(pos), 0.1 + 0.5 * q
 	end)
 	return e
+end
+
+---------------------------------------------------------------- удары по земле
+--- Кольцо удара: яркий обод бежит от центра. o: w толщина, h высота, life, from (с какой доли радиуса)
+function S.shock(x: number, z: number, r: number, c, o)
+	o = o or {}
+	local life, from = o.life or 0.34, o.from or 0.25
+	local e = F.new(life, 0, life * 0.6)
+	local h = S.hoop(e, F.lay(x, z, o.y or 0.3, r * 0.6), clamp(floor(r * 1.5) + 6, 12, if F.low then 14 else 30), c)
+	e:on(function(q) h.set(r * (from + (1 - from) * out(q)), (o.w or 0.6) * (1 - q) + 0.06, (o.h or 0.3) * (1 - q) + 0.05, 1 - e.a * 0.95) end)
+	return e
+end
+--- Трещины от центра: тёмные, а с glow — раскалённые внутри. o: w, life, c, glow, len {от, до}
+function S.cracks(x: number, z: number, r: number, n: number, o)
+	o = o or {}
+	local life = o.life or 1.6
+	local e = F.new(life, 0, life * 0.4)
+	local list, turn = {}, rnd(0, 6)
+	n = many(n, 3)
+	for i = 1, n do
+		local a = if o.yaw then o.yaw + rnd(-1, 1) * (o.cone or 0.5) else turn + (i + rnd(-0.3, 0.3)) / n * 2 * pi
+		local px, pz, len = x, z, r * rnd(0.65, 1.05)
+		for j = 1, 3 do
+			local d = F.fwd(a + rnd(-0.5, 0.5)) * len / 3
+			local nx, nz = px + d.X, pz + d.Z
+			list[#list + 1] = { e:part("Block", o.c or "17110e", SMOOTH, 1), o.glow and e:part("Block", o.glow, NEON, 1), F.at(px, pz, 0.1), F.at(nx, nz, 0.1), (o.w or r * 0.07) * (1.2 - j * 0.3), (j - 1) * 0.03 }
+			px, pz = nx, nz
+		end
+	end
+	e:on(function()
+		for _, q in list do
+			local t = clamp((e.t - q[6]) / 0.05, 0, 1)
+			if t > 0 then
+				local a, b = q[3], q[3]:Lerp(q[4], t)
+				local cf, len = CFrame.lookAt((a + b) / 2, b), (b - a).Magnitude
+				q[1].Size, q[1].CFrame, q[1].Transparency = V(q[5], 0.08, len + q[5] * 0.4), cf, 1 - e.a
+				if q[2] then q[2].Size, q[2].CFrame, q[2].Transparency = V(q[5] * 0.5 * (1 - 0.6 * e.t / life), 0.14, len + q[5] * 0.2), cf, 1 - e.a end
+			end
+		end
+	end)
+	return e
+end
+--- Венец: шипы кольцом, наклонены наружу (lean). o — как у S.spikes, ещё delay
+function S.crown(x: number, z: number, r: number, n: number, h: number, o)
+	local list, turn = {}, rnd(0, 6)
+	n = many(n, 4)
+	for i = 1, n do
+		local f, rr, lean = F.fwd(turn + (i + rnd(-0.25, 0.25)) / n * 2 * pi), r * rnd(0.86, 1.1), o.lean or 0.6
+		list[i] = { x + f.X * rr, z + f.Z * rr, h * rnd(0.65, 1.2), (o.delay or 0) + rnd(0, 0.05), V(f.X * lean, 1, f.Z * lean) }
+	end
+	return S.spikes(list, o)
+end
+--- Жгут: лента дугой из a в b, выгнута вверх на lift. Возвращает узел; двигать S.bend(узел, a, b, lift).
+function S.tendril(e, a: Vector3, b: Vector3, lift: number, c, w0: number, w1: number, o)
+	o = o or {}
+	o.seg, o.c0, o.c1 = o.seg or 10, lift, -lift
+	local n = e:beam(c, w0, w1, o)
+	S.bend(n, a, b, lift)
+	return n
+end
+function S.bend(n, a: Vector3, b: Vector3, lift: number)
+	n.a0.CFrame, n.a1.CFrame = CFrame.fromMatrix(a, V(0, 1, 0), V(1, 0, 0)), CFrame.fromMatrix(b, V(0, 1, 0), V(1, 0, 0))
+	n.beam.CurveSize0, n.beam.CurveSize1 = lift, -lift
+end
+local RISE = { { 0, 0.15 }, { 0.5, 0.55 }, { 1, 1 } }
+--- Лучи вверх из земли кольцом радиуса r. Возвращает список узлов (яркость — их beam.Width)
+function S.rays(e, x: number, z: number, r: number, n: number, h: number, c, w: number)
+	local list = {}
+	for i = 1, many(n, 3) do
+		local f = F.fwd(i / n * 2 * pi + rnd(-0.2, 0.2))
+		local p = F.at(x + f.X * r, z + f.Z * r)
+		local b = e:beam(c, w, w * 1.6, { tr = RISE, bright = 1.4 })
+		b.a0.CFrame, b.a1.CFrame = CF(p), CF(p + V(f.X * 0.6, h * rnd(0.7, 1.15), f.Z * 0.6))
+		b.w = w
+		list[#list + 1] = b
+	end
+	return list
+end
+--- Две светлые нити вьются вокруг точки снизу вверх. at() → точка у ног. o: r, h, turns, life, w, n
+function S.helix(at, c, o)
+	local T, r, h = o.life or 0.7, o.r or 3, o.h or 7
+	local e = F.new(T)
+	local n = o.n or 2
+	local list = {}
+	local p0 = at()
+	for i = 1, n do list[i] = e:trail(c, 0.35, p0, p0, { face = true, tr = { 0, 0.3, 1 }, bright = 1.8 }) end
+	e:on(function(q)
+		local p = at()
+		local k = out(q)
+		for i, t in list do
+			local a = i / n * 2 * pi + k * (o.turns or 1.6) * 2 * pi
+			local rr = r * (o.close and (1 - 0.8 * k) or (0.75 + 0.25 * sin(q * pi)))
+			local x = p + V(sin(a) * rr, 0.3 + h * k, cos(a) * rr)
+			t.a0.CFrame, t.a1.CFrame = CF(x), CF(x + V(0, (o.w or 0.5), 0))
+		end
+	end)
+	return e
+end
+--- Всплывающие знаки «плюс» вокруг точки (лечение). at() → точка у ног
+function S.pluses(at, r: number, n: number, c, h: number?)
+	local e = F.new(1.1, 0, 0.4)
+	local list = {}
+	for i = 1, many(n, 3) do
+		local an, rr = i / n * 2 * pi + rnd(-0.5, 0.5), r * rnd(0.5, 1)
+		list[i] = { e:part("Block", c), e:part("Block", c), sin(an) * rr, cos(an) * rr, rnd(0, 0.35), rnd(0.75, 1.2), rnd(0.5, 2.5) }
+	end
+	e:on(function()
+		local p = at()
+		for _, q in list do
+			local t = clamp((e.t - q[5]) / 0.75, 0, 1)
+			if t <= 0 or t >= 1 then q[1].Transparency, q[2].Transparency = 1, 1 else
+				local s = q[6] * sin(min(1, t * 2.4) * pi / 2) * min(1, (1 - t) * 3)
+				local cf = CF(p + V(q[3], q[7] + (h or 4.5) * out(t), q[4])) * A(0, t * 3, 0)
+				q[1].Size, q[1].CFrame, q[1].Transparency = V(s, s * 0.32, s * 0.32), cf, 0
+				q[2].Size, q[2].CFrame, q[2].Transparency = V(s * 0.32, s, s * 0.32), cf, 0
+			end
+		end
+	end)
+	return e
+end
+--- Полумесяц из светящихся звеньев, выпуклый вперёд. set(положение, размах r, толщина, прозрачность)
+function S.moon(e, n: number, hot, c, bend: number)
+	local a, b = {}, {}
+	for i = 1, n do a[i], b[i] = e:part("Block", hot), e:part("Block", c, NEON, 0.45) end
+	return function(at: CFrame, r: number, w: number, tr: number)
+		local R = r / sin(bend)
+		local len = 2 * R * math.tan(bend / n) * 1.12
+		for i = 1, n do
+			local an = ((i - 0.5) / n - 0.5) * 2 * bend
+			local k = cos(an / bend * pi / 2) ^ 0.7
+			local cf = at * CF(0, 0, R * cos(bend) * 0.4) * A(0, an, 0)
+			a[i].Size, a[i].CFrame, a[i].Transparency = V(len, 0.16, max(0.05, w * 0.34 * k)), cf * CF(0, 0, -R), tr
+			b[i].Size, b[i].CFrame, b[i].Transparency = V(len, 0.1, max(0.05, w * k)), cf * CF(0, 0, -R + w * 0.42 * k), 0.4 + 0.6 * tr
+		end
+	end
 end
 S.NEON, S.FIELD, S.GLASS, S.SMOOTH = NEON, FIELD, GLASS, SMOOTH
 return S

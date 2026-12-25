@@ -204,10 +204,11 @@ function Slot.popup(frame, info, list, extra)
 		end)
 	end
 	if extra then extra(acts) end
-	-- высота по содержимому, но не больше экрана; рядом с ячейкой
+	-- высота по содержимому (по списку, а не по холсту: холст может зависеть от самой высоты), но не больше экрана; рядом с ячейкой
+	local inner = box:FindFirstChildOfClass("UIListLayout")
 	local function fit()
 		if not f.Parent or not frame.Parent then return end
-		local h = math.min(max - 24, math.max(box.AbsoluteCanvasSize.Y, acts.AbsoluteSize.Y) / Ui.scale + 2)
+		local h = math.min(max - 24, math.max(inner.AbsoluteContentSize.Y, acts.AbsoluteSize.Y) / Ui.scale + 2)
 		box.Size = U(0, 318, 0, h)
 		local p = (frame.AbsolutePosition - layer.AbsolutePosition) / Ui.scale
 		local w = frame.AbsoluteSize.X / Ui.scale
@@ -215,7 +216,7 @@ function Slot.popup(frame, info, list, extra)
 		f.Position = U(0, x, 0, 100 + math.clamp(p.Y - 40, 8, math.max(8, Ui.size.Y - h - 28)))
 	end
 	fit()
-	box:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(fit)
+	inner:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
 	acts:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	Ui.pop(f, 0.96, 0.12)
 	if Ctl.Audio then Ctl.Audio.ui("item_take") end
@@ -320,7 +321,7 @@ local function endDrag(m: Vector2?)
 		ghost = nil
 	end
 	if d and d.on then
-		d.api.frame.Icon.Visible = true
+		d.api.icon.Visible = true
 		if m then
 			local to = under(m)
 			if to and to ~= d.api then
@@ -339,7 +340,7 @@ local function startDrag()
 	if Ctl.Tip then Ctl.Tip.hide() end
 	if not ghostRoot or not ghostRoot.Parent or not ghostRoot.Parent.Parent then ghostRoot = Ui.screen("Drag", 80) end
 	ghost = Slot.icon(ghostRoot, drag.api.item, { s = U(0, 62, 0, 62), a = V2(0.5, 0.5), z = 5 })
-	drag.api.frame.Icon.Visible = false
+	drag.api.icon.Visible = false
 	if Ctl.Audio then Ctl.Audio.ui("item_take") end
 end
 UserInput.InputChanged:Connect(function(i)
@@ -396,7 +397,8 @@ function Slot.new(parent, o)
 	local st = Ui.stroke(bg, "line", 1)
 	local em = o.empty and Comp.icon(f, o.empty, { size = math.floor(n * 0.52), color = "3a4156", a = "c", z = 1 }) or nil
 	local ic: any = Slot.icon(f, nil, { s = U(1, -4, 1, -4), a = "c", z = 2 })
-	ic.Name = "Icon"
+	ic.Name = "Item"
+	api.icon = ic
 	local up = Ui.text(f, "", { size = 12, font = "black", color = "goldHi", edge = "000000", s = U(1, -5, 0, 14), a = V2(1, 1), p = U(1, -4, 1, -2), x = "r", z = 5 })
 	local lk = Comp.icon(f, "lock", { size = 12, color = "gold", p = U(0, 3, 0, 3), z = 5 })
 	lk.Visible = false

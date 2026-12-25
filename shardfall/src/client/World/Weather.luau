@@ -8,7 +8,7 @@ local Sky = require(script.Parent.Sky)
 local V, CF = Vector3.new, CFrame.new
 
 local Weather = { id = nil :: string?, wind = Vector3.zero, storm = 0 }
-local box, near, list = nil, nil, {} -- высокая деталь над головой и низкая у земли
+local box, near, low, list = nil, nil, nil, {} -- детали над головой, вокруг и у земли; list — работающие частицы
 local LEAF, DUST = "ember", "smoke"
 -- top — сыплется сверху, иначе рождается вокруг; k — как меняется со временем
 local SETS = {
@@ -56,12 +56,12 @@ local function make(key: string)
 		local f = Ctl.folder("Weather")
 		box = Kit.part(f, V(120, 1, 120), CF(0, 6000, 0), "ffffff", Enum.Material.SmoothPlastic, { tr = 1, shadow = false, name = "Top" })
 		near = Kit.part(f, V(110, 22, 110), CF(0, 6000, 0), "ffffff", Enum.Material.SmoothPlastic, { tr = 1, shadow = false, name = "Air" })
-		list.floor = Kit.part(f, V(100, 1, 100), CF(0, 6000, 0), "ffffff", Enum.Material.SmoothPlastic, { tr = 1, shadow = false, name = "Low" })
+		low = Kit.part(f, V(100, 1, 100), CF(0, 6000, 0), "ffffff", Enum.Material.SmoothPlastic, { tr = 1, shadow = false, name = "Low" })
 	end
 	for _, d in SETS[key] or {} do
 		local o = table.clone(d)
 		if d.top then o.dir = "Bottom" end
-		local e = Kit.emitter(if d.top then box elseif d.floor then list.floor else near, o)
+		local e = Kit.emitter(if d.top then box elseif d.floor then low else near, o)
 		if d.squash then e.Squash = NumberSequence.new(d.squash) end
 		e.Rate = 0
 		table.insert(list, { e = e, d = d, key = key, k = 0, goal = 1 })
@@ -144,7 +144,7 @@ function Weather.step()
 	f += if look.Magnitude > 0.05 then look.Unit * 22 else V(0, 0, 0)
 	box.CFrame = CF(f.X, f.Y + 34, f.Z)
 	near.CFrame = CF(f.X, f.Y + 9, f.Z)
-	list.floor.CFrame = CF(f.X, f.Y - 1.5, f.Z)
+	low.CFrame = CF(f.X, f.Y - 1.5, f.Z)
 end
 function Weather.clear()
 	for k in table.clone(on) do on[k] = nil end

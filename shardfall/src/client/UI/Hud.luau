@@ -318,8 +318,8 @@ end
 local function traitText(e): string
 	local l = {}
 	for _, t in e.traits or {} do
-		local d = Data.traits and Data.traits[t]
-		table.insert(l, if d then Theme.rich(Loc.t(d.name), d.color or "goldHi") else tostring(t))
+		local d = Data.elites[t]
+		table.insert(l, if d then Theme.rich(Loc.t(d), d.color or "goldHi") else tostring(t))
 	end
 	return table.concat(l, "  ·  ")
 end
@@ -616,16 +616,16 @@ end
 local function buildBig()
 	local N = 116
 	local inner = 4 * 42 + 5 * 3 + 14 + 46 + 5 * 52 + 62 + 42 + 7 * 6
-	local W = inner + 2 * (N - 14)
+	local W = inner + 2 * (N + 12)
 	local base = Ui.frame(root, { name = "Bar", s = U(0, W, 0, 150), a = "b", p = U(0.5, 0, 1, -12) })
 	-- плита под панелью
-	local plate = Ui.frame(base, { s = U(1, -N, 0, 78), a = "b", p = U(0.5, 0, 1, -2), bg = "ffffff", corner = 8, z = 0 })
+	local plate = Ui.frame(base, { s = U(1, -N, 0, 86), a = "b", p = U(0.5, 0, 1, -2), bg = "ffffff", corner = 8, z = 0 })
 	Ui.grad(plate, { "1b2030", "0b0d14" }, 90)
 	Ui.stroke(plate, "goldDim", 1.5, 0.2)
 	Ui.frame(plate, { s = U(1, -60, 0, 1), a = "t", p = U(0.5, 0, 0, 4), bg = "gold", tr = 0.65 })
 	parts.hp = orb(base, N, { a = "bl", p = U(0, 6, 1, -6), c1 = "ff6a58", c2 = "8a0f1e", ghost = "ffe0b0", over = "bff0ff", over2 = "4aa8e8", z = 3 })
 	parts.mp = orb(base, N, { a = "br", p = U(1, -6, 1, -6), c1 = "6fb0ff", c2 = "10307a", ghost = "8ab8ff", over = "0a0f1c", over2 = "141c30", top = true, z = 3 })
-	local row = Ui.frame(base, { s = U(0, inner, 0, 62), a = "b", p = U(0.5, 0, 1, -16), list = "x", gap = 6, ay = "c", ax = "c", z = 2 })
+	local row = Ui.frame(base, { s = U(0, inner, 0, 62), a = "b", p = U(0.5, 0, 1, -23), list = "x", gap = 6, ay = "c", ax = "c", z = 2 })
 	parts.flasks, parts.cells = {}, {}
 	local fl = Ui.frame(row, { s = U(0, 4 * 42 + 9, 0, 56), list = "x", gap = 3, ay = "c", o = 1 })
 	for i = 1, 4 do parts.flasks[i] = Hud.flask(fl, i, 42, 54, { o = i, key = keyOf("flask" .. i) }) end
@@ -638,15 +638,15 @@ local function buildBig()
 	parts.dodge.look("dodge", "dodge", "a0ffe0")
 	if Ctl.Tip then Ctl.Tip.text(parts.dodge.frame, { L("Dodge", "Уклонение"), L("A roll through attacks: for an instant nothing can hit you.", "Перекат сквозь удары: на миг тебя ничто не заденет."), "a0ffe0" }) end
 	-- опыт
-	parts.xp = Comp.bar(base, { s = U(1, -2 * N + 6, 0, 6), a = "b", p = U(0.5, 0, 1, -4), c1 = "c8a0ff", c2 = "7a4ad0", z = 2 })
-	local lv = Ui.frame(base, { s = U(0, 40, 0, 20), a = "c", p = U(0.5, 0, 1, -7), bg = "12151f", corner = 6, stroke = { "gold", 1.5, 0.1 }, z = 6 })
+	parts.xp = Comp.bar(base, { s = U(0, inner, 0, 6), a = "b", p = U(0.5, 0, 1, -4), c1 = "c8a0ff", c2 = "7a4ad0", z = 2 })
+	local lv = Ui.frame(base, { s = U(0, 40, 0, 18), a = "c", p = U(0.5, 0, 1, -7), bg = "12151f", corner = 6, stroke = { "gold", 1.5, 0.1 }, z = 6 })
 	parts.lvl = Ui.text(lv, "", { size = 13, font = "black", color = "goldHi", s = U(1, 0, 1, 0), x = "c" })
 	if Ctl.Tip then Ctl.Tip.text(parts.xp.frame, function()
 		local need = Balance.xpToNext(State.char.lvl)
 		return { Loc.f("lvl_n", State.char.lvl), Format.int(State.char.xp) .. " / " .. Format.int(need) .. "  (" .. floor(State.char.xp / max(1, need) * 100) .. "%)" }
 	end) end
-	parts.buffs = buffRow(root, 32, { s = U(0, 620, 0, 34), a = "b", p = U(0.5, 0, 1, -112), list = "x", gap = 4, ax = "c", ay = "b" })
-	parts.note = Ui.text(root, "", { size = 14, font = "bold", color = "warn", edge = "000000", x = "c", s = U(0, 500, 0, 18), a = "b", p = U(0.5, 0, 1, -152) })
+	parts.buffs = buffRow(root, 32, { s = U(0, 620, 0, 34), a = "b", p = U(0.5, 0, 1, -118), list = "x", gap = 4, ax = "c", ay = "b" })
+	parts.note = Ui.text(root, "", { size = 14, font = "bold", color = "warn", edge = "000000", x = "c", s = U(0, 500, 0, 18), a = "b", p = U(0.5, 0, 1, -158) })
 	parts.top = Ui.frame(root, { s = U(0, 600, 0, 0), auto = "y", a = "t", p = U(0.5, 0, 0, 8), list = "y", gap = 6, ax = "c" })
 	parts.party = Ui.frame(root, { s = U(0, 180, 0, 0), auto = "y", a = "l", p = U(0, 16, 0.46, 0), list = "y", gap = 8 })
 	local corner = Ui.frame(root, { s = U(0, 6 * 38 + 5 * 5, 0, 2 * 38 + 5), a = "br", p = U(1, -14, 1, -14), grid = { 38, 38, 5 } })
@@ -751,7 +751,7 @@ function Hud.deny(slot, why: string?)
 	if t and os.clock() - denied > 0.5 then
 		denied = os.clock()
 		Hud.note(Loc.t(t), if why == "mana" then "manaHi" else "warn")
-		if Ctl.Audio then Ctl.Audio.ui(if why == "mana" then "nomana" else "deny") end
+		if Ctl.Audio then Ctl.Audio.ui("error") end
 	end
 end
 

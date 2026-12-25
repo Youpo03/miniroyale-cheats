@@ -36,9 +36,14 @@ local function check(kind: string, dir: string, tbl: string)
 		ex[name] = exports(src[p], name)
 	end
 	local n = 0
+	-- поля самой общей таблицы (Ctl.Net, Ctl.Data …) — не модули
+	local own = {}
+	local at = `{string.match(dir, "^src/%w+")}/{tbl}.luau`
+	if fs.isFile(at) then for k in string.gmatch(strip(fs.readFile(at)), "[\n%s,{]" .. "(%u%w*) = ") do own[k] = true end for k in string.gmatch(strip(fs.readFile(at)), tbl .. "%.(%u%w*) = ") do own[k] = true end end
 	for p, s in src do
 		for a, b in string.gmatch(s, tbl .. "%.(%u[%w_]*)%.([%w_]+)") do
 			n += 1
+			if own[a] then continue end
 			if not ex[a] then
 				print(`{p}: нет модуля {tbl}.{a}`)
 				bad += 1

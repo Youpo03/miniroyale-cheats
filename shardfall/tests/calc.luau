@@ -1,6 +1,7 @@
 --!nocheck
 -- Проверка расчётов: предметы, древо, лист героя, навыки. Запуск: lune run tests/calc
 local M = require("../tools/sim/roblox")
+local makeHero = require("./hero") -- только здесь: внутри M.exec require Lune зависает
 M.loadProject("default.project.json", ".")
 local RS = M.game:GetService("ReplicatedStorage")
 local fails = 0
@@ -48,7 +49,7 @@ M.exec(M.server, function()
 		ok(Tree.canDrop(taken, c.id, path[#path]), "можно убрать конец")
 	end
 	-- средний герой на уровне: автоматический сбор
-	local hero = require("./hero")(D, Items, Tree, Sheet, SC, Rng)
+	local hero = makeHero(D, Items, Tree, Sheet, SC, Rng)
 	local MAIN = { warrior = "cleave", paladin = "holy_strike", mage = "fireball", assassin = "viper_strike", ranger = "power_shot", blademaster = "flurry", wanderer = "shard_burst" }
 	print(string.format("%-12s %4s %8s %8s %8s %6s %6s %6s %6s", "класс", "ур", "жизнь", "ур/с", "моб хп", "TTK", "ударов", "атрсилы", "крит"))
 	for _, lvl in { 1, 5, 10, 20, 30, 45, 60, 80, 100 } do

@@ -5,7 +5,7 @@
   w, h — размер экрана · mobile — телефон · back — картинка мира под интерфейсом (png) · bg — цвет фона hex · wait — сколько секунд дать на анимации (0.6)
   billboards = false — не рисовать таблички над героями · zoom — во сколько раз крупнее · crop = {x, y, w, h} — вырезать кусок
 env: M · req("Core/Rng" | "client/UI/Ui" | модуль) · ctx, player, gui (PlayerGui) · args · run(сек) · shot(имя) — снять ещё один кадр в <выход>_<имя>.png
-  screen() → пустой ScreenGui во весь экран · find("текст" | "Имя" | функция) → элемент · click(что), hover(что) — нажать, навести мышь по-настоящему
+  screen() → пустой ScreenGui во весь экран · find("текст" | "Имя" | "значок" | функция) → элемент · click(что), hover(что) — нажать, навести мышь по-настоящему
   в полном режиме ещё T (tests/lib), c (клиент: c:admin, c.h), Ctl, open(окно, арг), slot("inv/3") → ячейка на экране
   outfit() — герою полный набор: вещи на кукле и в рюкзаке, самоцветы, руны, материалы, золото
 Настройка mobile по умолчанию включается сама при высоте экрана меньше 500. Доводы сценария вида имя=значение разбирает env.opt. ]]
@@ -387,9 +387,16 @@ if opts.full then
 		local tmp = env.ctx.env.Instance.new("Folder")
 		local key = env.Ctl.Slot.icon(tmp, it):GetAttribute("Key")
 		tmp:Destroy()
-		return env.find(function(o3) return o3._n == "Slot" and o3:FindFirstChild("Icon") and o3.Icon:GetAttribute("Key") == key end) or note(`ячейки {ref} на экране нет`)
+		return env.find(function(o3) local v = o3._n == "Slot" and o3:FindFirstChildOfClass("ViewportFrame") return v and v:GetAttribute("Key") == key end) or note(`ячейки {ref} на экране нет`)
 	end
 	function env.open(id, arg)
+		local W = env.Ctl.Win
+		if W and W.defs and not W.defs[id] then
+			local t = {}
+			for k in W.defs do table.insert(t, k) end
+			table.sort(t)
+			note(`окна {id} нет, есть: {table.concat(t, " ")}`)
+		end
 		local ok3, w = pcall(function() return M.exec(env.ctx, function() return env.Ctl.Win.open(id, arg) end) end)
 		if not ok3 then note(`окно {id}: ` .. string.sub(tostring(w), 1, 500)) end
 		M.run(0.4)
@@ -413,21 +420,25 @@ function env.req(path)
 	return M.require(env.ctx, o)
 end
 function env.run(sec) M.run(sec or 0.3, 1 / 30) end
---- Видимый элемент по надписи, имени или проверке; при нескольких — верхний.
+--- Видимый элемент по надписи, имени, значку (Icons) или проверке; при нескольких — верхний из тех, что не обрезаны прокруткой и краем экрана.
 function env.find(what, root)
-	local best
+	local list = {}
 	local function walk(o, on)
 		for _, c in o._ch do
 			local vis = on
 			if c._i.anc.GuiObject then vis = on and c.Visible elseif c._i.anc.LayerCollector then vis = on and c.Enabled end
 			if vis then
-				if c._i.anc.GuiObject and (if type(what) == "function" then what(c) else c._n == what or c._i.props.Text and c.ContentText == what) then best = c end
+				if c._i.anc.GuiObject and (if type(what) == "function" then what(c) else c._n == what or c._i.props.Text and c.ContentText == what or c:GetAttribute("Icon") == what) then table.insert(list, c) end
 				walk(c, vis)
 			end
 		end
 	end
 	walk(root or env.gui, true)
-	return best
+	for i = #list, 1, -1 do
+		local p, s = list[i].AbsolutePosition, list[i].AbsoluteSize
+		if table.find(L.at(env.gui, p.X + s.X / 2, p.Y + s.Y / 2), list[i]) then return list[i] end
+	end
+	return list[#list]
 end
 local function button(what)
 	local o = if M.isInst(what) then what else env.find(what)

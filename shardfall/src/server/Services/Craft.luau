@@ -205,7 +205,7 @@ function Craft.upgrade(h, ref: string)
 		it.pf = nil
 		Svc.Progress.max(h.player, "plusMax", it.up)
 		if it.up >= 5 then Svc.Quest.event(h.player, { k = "act", id = "plus5", n = 1 }) end
-		if it.up >= 12 then Svc.Session.news(h, "plus", { b = it.b, r = it.r, u = it.u, st = it.st, il = it.il, up = it.up }) end
+		if it.up >= 12 then Svc.Session.news(h, "plus", { n = it.n, b = it.b, r = it.r, u = it.u, st = it.st, il = it.il, up = it.up }) end
 	else
 		it.pf = (it.pf or 0) + 1
 		if before >= Costs.UP_DROP then it.up = before - 1 end

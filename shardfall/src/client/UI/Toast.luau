@@ -44,7 +44,7 @@ function Toast.show(t: string, o)
 	local bg = Ui.frame(f, { auto = "xy", bg = "0b0d14", tr = 0.18, corner = 6, stroke = { col, 1, 0.5 }, pad = { 14, 8 }, list = "x", gap = 8 })
 	if o.icon then Comp.icon(bg, o.icon, { size = 18, color = col, o = 1 }) end
 	local tx = Ui.text(bg, t, { size = 14, font = "bold", color = col, o = 2, rich = o.rich })
-	if #t > 90 then
+	if (utf8.len(t) or #t) > (if o.rich then 130 else 62) then
 		tx.AutomaticSize = Enum.AutomaticSize.Y
 		tx.Size = U(0, 470, 0, 0)
 		tx.TextWrapped = true
@@ -75,16 +75,17 @@ function Toast.err(key)
 end
 
 ---------------------------------------------------------------- крупная надпись
-local bigs, busy = {}, false
+local bigs, busy = {}, nil
 local function nextBig()
-	if busy then return end
+	if busy and busy.Parent then return end
+	busy = nil
 	local q = table.remove(bigs, 1)
 	if not q then return end
-	busy = true
 	ensure()
 	local o = q[3]
 	local col = Theme.color(o.color or "goldHi")
 	local f = Ui.frame(root, { s = U(0, 760, 0, 130), a = "c", p = U(0.5, 0, 0.27, 0) })
+	busy = f
 	local band = Ui.frame(f, { s = U(1, 0, 1, 0), bg = "05060a", tr = 0.25 })
 	Ui.grad(band, nil, 0, { 1, 0.25, 0.1, 0.25, 1 })
 	local l1 = Ui.frame(f, { s = U(0, 0, 0, Ui.hair()), a = V2(0.5, 0), p = U(0.5, 0, 0, 6), bg = col })
@@ -109,7 +110,7 @@ local function nextBig()
 		end
 		task.wait(0.45)
 		f:Destroy()
-		busy = false
+		if busy == f then busy = nil end
 		nextBig()
 	end)
 end

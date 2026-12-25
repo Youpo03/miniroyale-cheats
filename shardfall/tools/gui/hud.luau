@@ -46,6 +46,21 @@ return function(env)
 	Ctl.Hud.rebuild()
 	env.run(0.4)
 	if o.note then Ctl.Hud.deny(3, "mana") env.run(0.15) end
+	if o.feed then
+		local M = env.M
+		local Net = M.exec(M.server, function() return M.require(M.server, M.game:GetService("ReplicatedStorage").Shared.Core.Net) end)
+		local function net(...) local a = { ... } M.exec(M.server, function() Net.fire(env.player, table.unpack(a)) end) end
+		local w = o.feed
+		if w == "level" then Ctl.emit("level", 1, Ctl.uid, tonumber(o.at) or 30)
+		elseif w == "res" then net("Resonance", { "pyre" })
+		else
+			net("SkillUp", "fireball", 4)
+			net("Learned", { "meteor" })
+			net("Studied", "wolf")
+			net("News", { k = "found", name = "Kate", uid = 9, b = "sword_5", r = 5, il = 40 })
+		end
+		env.run(0.7)
+	end
 	if o.click then for t in string.gmatch(o.click, "[^;]+") do env.click(t) end end
 	if o.hover then env.hover(o.hover) end
 end, function(args)

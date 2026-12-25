@@ -77,7 +77,7 @@ local function found(h, it)
 		end
 	end
 	if it.st and not (h.P.data.acc.known.set and h.P.data.acc.known.set[string.gsub(it.st, "/", ":")]) then h.P:set("acc/known/set/" .. string.gsub(it.st, "/", ":"), true) end
-	if it.r >= 5 or it.u then Svc.Session.news(h, "found", { b = it.b, r = it.r, u = it.u, st = it.st, il = it.il }) end
+	if it.r >= 5 or it.u then Svc.Session.news(h, "found", { n = it.n, b = it.b, r = it.r, u = it.u, st = it.st, il = it.il }) end
 end
 
 --- Подбирает запись. false — нет места.

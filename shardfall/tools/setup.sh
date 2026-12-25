@@ -42,6 +42,14 @@ if ! ls "$S"/preview/mat/*.png >/dev/null 2>&1; then
 	done
 fi
 
+# шрифты, которых нет в поставке Studio целиком (Merriweather 700/900 и другие) — только для картинок окон
+if [ ! -d "$S/fonts2/cloud" ]; then
+	mkdir -p "$S/fonts2/cloud"
+	for u in "merriweather@5/files/merriweather-latin-700-normal.woff2" "merriweather@5/files/merriweather-latin-900-normal.woff2" "merriweather@5/files/merriweather-cyrillic-700-normal.woff2" "merriweather@5/files/merriweather-cyrillic-900-normal.woff2"; do
+		curl -sfL -o "$S/fonts2/cloud/$(basename "$u")" "https://cdn.jsdelivr.net/npm/@fontsource/$u" || true
+	done
+fi
+
 # 4. рендер картинок
 cp tools/preview/{viewer.html,render.js,package.json} "$S/preview/" 2>/dev/null
 [ -d "$S/preview/node_modules/three" ] || (cd "$S/preview" && npm i three@0.170.0 >/dev/null 2>&1)
