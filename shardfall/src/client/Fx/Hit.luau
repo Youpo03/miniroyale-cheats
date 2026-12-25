@@ -8,14 +8,16 @@ local F = require(script.Parent.Core)
 local S = require(script.Parent.Shapes)
 local Swing = require(script.Parent.Swing)
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
-local pi, sin, cos, min, max, floor, random = math.pi, math.sin, math.cos, math.min, math.max, math.floor, math.random
+local pi, sin, min, max, floor, random = math.pi, math.sin, math.min, math.max, math.floor, math.random
 local rnd, out, NEON, FIELD, GLASS, SMOOTH = S.rnd, S.out, S.NEON, S.FIELD, S.GLASS, S.SMOOTH
+local clamp = math.clamp
 local METAL = Enum.Material.Metal
 local EL = F.EL
 local H = {}
 
 local ICE = { mesh = { "Gem_04", "Gem_05", "Gem_01" }, c = { "d8f4ff", "9adcff", "f4fdff" }, mat = GLASS, w = 0.3, tr = 0.12 }
 local STONE = { mesh = { "Rock_Spike_03", "Rock_Spike_01" }, c = { "8d7f6a", "75695a" } }
+local FLAMES = { mesh = "Candle_Flame_01", c = { "ffd65a", "ff8a24", "ff5414" }, mat = NEON, w = 0.42, rise = 0.1, hold = 0.16, sink = 0.26 } -- язычки пламени из земли
 local RUBBLE = { "Rock_Small_01", "Rock_Small_02", "Rock_01" }
 local ROCKS = { "8d806c", "a39680", "6b6152" }
 local function up(p: Vector3, h: number): Vector3 return V(p.X, p.Y + h, p.Z) end
@@ -29,7 +31,7 @@ local BOOM = {}
 function BOOM.fire(p: Vector3, r: number, o)
 	F.flash(up(p, r * 0.4 + 1), "ff8f38", r * 3.2, 3.4, 0.4)
 	S.pop(up(p, r * 0.22), r * 0.4, "fff2b8", 0.14)
-	S.puffs(up(p, r * 0.16), 15, { c1 = "fff0a0", cm = "ff8a1c", c2 = "8a1a04", s = r * 0.42, r = r * 0.66, up = r * 0.34, life = 0.44, mat = NEON })
+	S.puffs(up(p, r * 0.16), 18, { c1 = "fff0a0", cm = "ff7a18", c2 = "5a1004", s = r * 0.36, r = r * 0.7, up = r * 0.34, life = 0.44, mat = NEON })
 	F.burst("core", up(p, 1), 8 + r * 0.4, { s = r * 0.5, v = r * 0.3, vol = box(r * 0.5) })
 	F.burst("flame", up(p, 0.4), 12, { s = r * 0.42, vol = box(r), v = 1.5, c = "fff3a8>ff8a1a>c82a06" })
 	F.burst("spark", up(p, 1), 18, { c = "fff2b0>ff7a18", v = r * 0.12, s = 1.1 })
@@ -252,7 +254,10 @@ function BLAST.raise(p, r, dt) -- мёртвые встают: земля, ко�
 	F.flash(up(p, 2), "7af0c0", 16, 1.6, 0.45)
 end
 function BLAST.hit(p, r, dt)
-	if dt ~= "phys" then return H.boom(dt, p, r) end
+	if dt ~= "phys" then
+		H.boom(dt, p, r)
+		return
+	end
 	F.snd("boom_earth", up(p, 1), { vol = 0.8 })
 	if r > 9 then quake(p, r, {}) else
 		BOOM.phys(p, r)
@@ -538,8 +543,9 @@ local function ray(x, z, yaw, len, w, hot, c, dark) -- луч по земле: �
 	e:on(function(q)
 		local k = (if q < 0.15 then q / 0.15 else 1 - ((q - 0.15) / 0.85) ^ 1.5)
 		local mid = CFrame.lookAt((a + b) / 2, b)
-		core.Size, core.CFrame, core.Transparency = V(w * 0.45 * k + 0.05, 1.6 * k + 0.05, len), mid, 0
-		shell.Size, shell.CFrame, shell.Transparency = V(w * k + 0.05, 2.4 * k + 0.05, len), mid, 0.5 + q * 0.4
+		-- у тёмного луча чёрная сердцевина лежит поверх сияния, у светлого — просвечивает изнутри
+		core.Size, core.CFrame, core.Transparency = if dark then V(w * 0.5 * k + 0.05, 2.8 * k + 0.05, len) else V(w * 0.45 * k + 0.05, 1.6 * k + 0.05, len), mid, 0
+		shell.Size, shell.CFrame, shell.Transparency = V(w * (if dark then 0.82 else 1) * k + 0.05, 2.4 * k + 0.05, len), mid, (if dark then 0.15 else 0.5) + q * 0.4
 		halo.beam.Width0, halo.beam.Width1 = w * 2.4 * k, w * 2.4 * k
 	end)
 	return e
@@ -555,20 +561,29 @@ function LINE.sun(x, z, yaw, len, w)
 end
 function LINE.void(x, z, yaw, len, w)
 	F.snd("boom_void", F.at(x, z, 1))
-	ray(x, z, yaw, len, w, "10021e", "a04aff", true)
-	along(x, z, yaw, len, S.many(7, 3), 0.08, function(q, p)
-		F.burst("wisp", up(p, 1.2), 4, { s = w * 0.5, acc = V(0, 5, 0) })
-		F.burst("dark", up(p, 1), 1, { s = w * 0.7 })
+	ray(x, z, yaw, len, w, "10021e", "b060ff", true)
+	local f = F.fwd(yaw)
+	for i = -1, 1, 2 do -- по краям бегут жгуты
+		local s = V(-f.Z, 0, f.X) * w * 0.4 * i
+		S.bolt(F.at(x + s.X, z + s.Z, 2.4), F.at(x + f.X * len + s.X, z + f.Z * len + s.Z, 2.4), { c = "b46aff", hot = "f6e0ff", w = 0.26, amp = w * 0.5, step = 3.6, fork = 2, life = 0.4 })
+	end
+	along(x, z, yaw, len, S.many(9, 4), 0.08, function(q, p)
+		F.burst("wisp", CFrame.lookAt(up(p, 1), up(p, 1) + f), 5, { s = w * 0.6, v = 1.6, vol = V(w * 0.9, 0.5, len / 9), acc = V(0, 6, 0) })
+		F.burst("streak", CFrame.lookAt(up(p, 0.4), up(p, 0.4) + f), 2, { s = 1.3, vol = V(w, 0.2, len / 9), c = "f0d8ff>8a2aff" })
 		if q > 0.4 and q < 0.6 then F.flash(up(p, 3), "a050ff", 30, 2.4, 0.35) end
 	end)
 end
 function LINE.fire(x, z, yaw, len, w)
 	F.snd("boom_fire", F.at(x, z, 1))
-	along(x, z, yaw, len, S.many(8, 4), 0.22, function(q, p)
-		F.burst("flame", up(p, 0.4), 6, { s = w * 0.6, v = 1.8, c = "fff3a8>ff8a1a>c82a06" })
-		F.burst("core", up(p, 1), 2, { s = w * 0.45 })
-		F.burst("ember", up(p, 0.6), 3, { c = "ffe08a>ff5a14" })
-		F.burst("scorch", lay(p, w, 0.12), 1, { s = w * 1.8 })
+	local n, f = S.many(9, 4), F.fwd(yaw)
+	row(x, z, yaw, len, w * 0.8, len * 0.5, 0.2, 3.4, FLAMES)
+	along(x, z, yaw, len, n, 0.2, function(q, p)
+		local at, vol = CFrame.lookAt(up(p, 0.5), up(p, 0.5) + f), V(w * 0.8, 0.4, len / n * 1.1)
+		F.burst("flame", at, 9, { s = w * 0.62, v = 2, vol = vol, c = "fff3a8>ff8a1a>c82a06" })
+		F.burst("core", at, 3, { s = w * 0.55, vol = vol })
+		F.burst("ember", at, 4, { vol = vol, c = "ffe08a>ff5a14", v = 1.4 })
+		F.burst("scorch", lay(p, w, 0.12), 1, { s = w * 1.9 })
+		F.burst("spot", lay(p, w), 1, { s = w * 2, c = "ff6a14", life = 1.3 })
 		if q > 0.4 and q < 0.6 then F.flash(up(p, 3), "ff8a34", 30, 2.6, 0.4) end
 	end)
 end
@@ -624,45 +639,63 @@ function H.line(fx: string, x: number, z: number, yaw: number, len: number, w: n
 	f(x, z, yaw, len, w, dt)
 end
 
+-- дыхание стихии: струя (вид, сколько, размер, цвета), крапинки (вид, цвета), след на земле (вид, цвет)
 local BREATH = {
-	fire = { "flame", 7, 4.2, "fff3a8>ff8a1a>b82006", "ember", "ffe08a>ff5a14", "scorch" },
-	cold = { "mist", 6, 4.4, "f4fdff>9adcff", "snow", nil, "spot", "7ac8ff" },
-	void = { "wisp", 7, 4, "e0a0ff>4a10a0", "spark", "f6d8ff>8a2aff", "spot", "7a2af0" },
-	light = { "zap", 4, 4, "ffffff>ffe25a", "spark", "ffffff>ffd83a", "spot", "ffe25a" },
-	phys = { "dust", 6, 3.8, "e0d0b0", "spark", "fff6e0>ffc070" },
-	poison = { "wisp", 7, 4, "b8f060>2a5a14", "drop", "c8ff6a>4aa020", "spot", "5ac020" },
+	fire = { "flame", 7, 3.4, "fff3a8>ff8a1a>b82006", "ember", "ffe08a>ff5a14", "scorch" },
+	cold = { "mist", 5, 4, "f4fdff>9adcff", "snow", nil, "spot", "7ac8ff" },
+	void = { "wisp", 6, 3.6, "e0a0ff>4a10a0", "spark", "f6d8ff>8a2aff", "spot", "7a2af0" },
+	light = { "zap", 5, 3.4, "ffffff>ffe25a", "spark", "ffffff>ffd83a", "spot", "ffe25a" },
+	phys = { "dust", 5, 3.4, "e0d0b0", "spark", "fff6e0>ffc070" },
+	poison = { "wisp", 6, 3.6, "c8ff6a>3a7a1c", "drop", "d8ff8a>4aa020", "spot", "5ac020" },
 }
 local AS = { ice = "cold", hit = "phys", acid = "poison", spit = "poison", sun = "fire", thunder = "light" }
---- Конус: волна стихии бежит от вершины к краю.
+--- Конус: струя стихии вырывается из пасти и заполняет сектор до края.
 function H.cone(fx: string, x: number, z: number, yaw: number, len: number, arc: number, dt: string?, id)
 	local kind = AS[fx] or fx
 	if kind == "phys" and dt then kind = dt end
 	local b = BREATH[kind] or BREATH.phys
 	local a = math.rad(arc)
 	local p = F.at(x, z)
-	F.cry("boom", if b == BREATH.phys then "phys" else kind, up(p, 2))
-	if b == BREATH.phys then
-		Swing.slash({ x = x, z = z, yaw = yaw, reach = len, arc = a, c = "fff0d8", c2 = "c8a878", time = 0.15, w = 1.3, y = 2, tilt = 0 })
+	local solid = b == BREATH.phys
+	F.cry("boom", if solid then "phys" else kind, up(p, 2))
+	if solid then
+		Swing.slash({ x = x, z = z, yaw = yaw, reach = len, arc = a, c = "fff0d8", c2 = "c8a878", w = 1.3, y = 2, tilt = 0 })
+	else
+		local f = F.fwd(yaw)
+		F.flash(F.at(x + f.X * len * 0.5, z + f.Z * len * 0.5, 3), EL[kind] and EL[kind].a or "ffffff", len * 1.3, 2.8, 0.45)
 	end
-	local rows = S.many(4, 3)
-	for i = 1, rows do
-		local q = (i - 0.4) / rows
-		F.after(q * 0.24, function()
-			local n = max(2, floor(a * len * q / 7 + 0.5))
-			for j = 1, n do
-				local f = F.fwd(yaw + a * ((j - 0.5) / n - 0.5))
-				local g = F.at(x + f.X * len * q, z + f.Z * len * q)
-				F.burst(b[1], up(g, 1), b[2], { s = b[3] + len * 0.05 * q, c = b[4], dir = f + V(0, 0.25, 0), spread = 22, v = 1.5 + len * 0.05 })
-				if j % 2 == 1 then F.burst(b[5], up(g, 1), 3, { c = b[6], dir = f + V(0, 0.4, 0), spread = 30 }) end
-				if b[7] and (i + j) % 2 == 0 then F.burst(b[7], lay(g, 4, 0.14), 1, { s = 7 + len * 0.08, c = b[8], life = 0.7 }) end
-			end
-			if i == 2 and b ~= BREATH.phys then
-				local f = F.fwd(yaw)
-				F.flash(F.at(x + f.X * len * 0.5, z + f.Z * len * 0.5, 3), EL[kind] and EL[kind].a or "ffffff", len * 1.3, 2.8, 0.4)
+	-- струя: несколько волн по веерным направлениям; самые быстрые частицы долетают до края
+	local dirs = clamp(math.ceil(arc / 16), 3, 8)
+	local reach, chip = F.reach(b[1], len * 0.95, 6), F.reach(b[5], len, 6)
+	for wave = 0, if solid then 0 else 3 do
+		F.after(wave * 0.055, function()
+			for j = 1, dirs do
+				local f = F.fwd(yaw + a * ((j - 0.5) / dirs - 0.5) + rnd(-0.05, 0.05))
+				local g = F.at(x + f.X * 1.5, z + f.Z * 1.5, 1.5)
+				F.burst(b[1], g, b[2], { s = b[3] + len * 0.05, c = b[4], dir = f + V(0, 0.03, 0), spread = arc / dirs * 0.5, v = reach, drag = 6, acc = V(0, 5, 0) })
+				if (j + wave) % 2 == 0 then F.burst(b[5], g, 3, { c = b[6], dir = f + V(0, 0.12, 0), spread = arc / dirs * 0.6, v = chip, drag = 6 }) end
 			end
 		end)
 	end
-	if kind == "light" then for i = -1, 1 do local f = F.fwd(yaw + i * a * 0.32) S.bolt(up(p, 2), F.at(x + f.X * len, z + f.Z * len, 1), { c = "ffe25a", w = 0.3, amp = 2.4, fork = 2, step = 3.5 }) end end
+	-- земля: волна добегает до края и оставляет след
+	local n = S.many(3 + len * a * 0.22, 4)
+	local list = {}
+	for i = 1, n do
+		local q = 0.2 + 0.76 * math.sqrt((i - 0.5) / n)
+		local f = F.fwd(yaw + a * 0.92 * ((i * 0.618) % 1 - 0.5))
+		local gx, gz = x + f.X * len * q, z + f.Z * len * q
+		list[i] = { gx, gz, rnd(1.2, 2.2) + len * 0.03, q * 0.2, V(f.X * 0.9, 1, f.Z * 0.9) }
+		F.after(q * 0.2, function()
+			local g = F.at(gx, gz)
+			F.burst(if solid then "dust" else b[1], up(g, 0.6), 3, { s = b[3] * 0.9, c = b[4], vol = V(3, 0.3, 3), v = 1.2 })
+			if b[7] then F.burst(b[7], lay(g, 4, 0.14), 1, { s = 5 + len * 0.12, c = b[8], life = 0.9 }) end
+		end)
+	end
+	if kind == "cold" then S.spikes(list, with(ICE, { hold = 0.4 }))
+	elseif kind == "fire" then S.spikes(list, FLAMES)
+	elseif solid then S.spikes(list, with(STONE, { hold = 0.25 }))
+	elseif kind == "light" then for i = -1, 1 do local f = F.fwd(yaw + i * a * 0.32) S.bolt(up(p, 2), F.at(x + f.X * len, z + f.Z * len, 1), { c = "ffe25a", w = 0.3, amp = 2.4, fork = 2, step = 3.5 }) end
+	elseif kind == "void" then for i = -1, 1 do local f = F.fwd(yaw + i * a * 0.3) S.bolt(up(p, 2), F.at(x + f.X * len, z + f.Z * len, 1), { c = "a050ff", hot = "f0d8ff", w = 0.24, amp = 2.8, fork = 1, step = 3, life = 0.34 }) end end
 	F.shake(0.1 + len * 0.004, 0.25, p, 50)
 end
 
@@ -677,14 +710,17 @@ function H.ring(fx: string, x: number, z: number, r: number, inner: number, dt: 
 	S.shock(x, z, r, (EL[kind] or EL.phys).hot, { from = inner / r, w = 1, h = 0.6, life = 0.45 })
 	local n = S.many(floor(mid * 0.62), 8)
 	if kind == "cold" then S.crown(x, z, mid, n * 1.2, w * 0.36, with(ICE, { hold = 0.5, lean = 0.4 })) S.crown(x, z, inner + w * 0.85, n, w * 0.24, with(ICE, { hold = 0.45, lean = 0.8, delay = 0.06 }))
+	elseif kind == "fire" then
+		S.crown(x, z, inner + w * 0.3, n * 1.2, w * 0.34, with(FLAMES, { lean = 0.2 }))
+		S.crown(x, z, inner + w * 0.75, n * 1.4, w * 0.4, with(FLAMES, { lean = 0.2, delay = 0.08 }))
 	elseif kind == "phys" then S.crown(x, z, mid, n, w * 0.3, with(STONE, { hold = 0.4, lean = 0.6 })) end
 	local b = BREATH[kind] or BREATH.phys
 	for i = 1, n do
 		local f = F.fwd(i / n * 2 * pi + rnd(-0.1, 0.1))
 		local g = F.at(x + f.X * mid, z + f.Z * mid)
-		F.burst(b[1], up(g, 0.6), 4, { s = w * 0.55, c = b[4], v = 1.4, vol = V(w * 0.6, 0.4, w * 0.6) })
+		F.burst(b[1], up(g, 0.6), 6, { s = w * 0.42, c = b[4], v = 1.8, vol = V(w * 0.75, 0.4, w * 0.75) })
 		if i % 2 == 0 then F.burst(b[5], up(g, 1), 3, { c = b[6], v = 1.1 }) end
-		if b[7] and i % 2 == 1 then F.burst(b[7], lay(g, 5, 0.14), 1, { s = w * 1.7, c = b[8] }) end
+		if b[7] then F.burst(b[7], lay(g, 5, 0.14), 1, { s = w * 1.3, c = b[8] }) end
 	end
 	F.shake(0.25, 0.35, p, r + 40)
 end

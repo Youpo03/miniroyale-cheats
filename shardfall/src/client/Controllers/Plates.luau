@@ -9,13 +9,13 @@ local Data, Loc = Ctl.Data, Ctl.Loc
 local U, max, min, exp, clamp, abs = UDim2.new, math.max, math.min, math.exp, math.clamp, math.abs
 
 local Plates = {}
-local LIMIT, FAR_FOE, FAR_ELITE, FAR_HERO = 40, 75, 110, 130
+local LIMIT, SPARE, FAR_FOE, FAR_ELITE, FAR_HERO = 40, 8, 75, 110, 130 -- видно сразу · хранить свободных · дальность
 local STATES = { { 1, "ail_ignite", "ff8a3a" }, { 2, "ail_chill", "8ad8ff" }, { 4, "ail_shock", "ffe25a" }, { 8, "ail_poison", "8ae04a" }, { 16, "ail_bleed", "ff5a5a" }, { 32, "ail_stun", "fff0a0" }, { 64, "barrier", "b8d0ff" }, { 128, "enrage", "ff6a3a" } }
 local MASK = 255
 local base: Part? -- невидимая деталь в начале координат: точки таблички — её Attachment, поэтому их место сразу мировое
 local pool, shown = {}, {} -- запас; ключ (существо или игрок) → табличка
 local picks, dist = {}, {}
-local hx, hy, hz = 0, 0, 0
+local hx, hz = 0, 0
 
 local function text(parent, o) return Ui.text(parent, "", { s = U(0, 0, 0, o.h), auto = "x", size = o.size, font = o.font, color = o.color, x = "c", edge = "07080c", edgeW = o.w or 1.6, edgeTr = 0.1, rich = o.rich, exact = true, o = o.o }) end
 local function make()
@@ -50,7 +50,7 @@ end
 local function free(key)
 	local p = shown[key]
 	shown[key] = nil
-	p.key, p.e, p.player = nil, nil, nil
+	p.key, p.e, p.player, p.av = nil, nil, nil, nil
 	p.gui.Enabled = false
 	table.insert(pool, p)
 end
@@ -96,7 +96,7 @@ local function mob(p, e, aimed: boolean)
 	if tr then
 		for i, id in tr do
 			local t = Data.elites[id]
-			if t then line ..= (if i > 1 then " · " else "") .. `<font color="{hex(Theme.shade(Theme.color(t.color), 0.2))}">{Loc.t(t.name)}</font>` end
+			if t then line ..= (if i > 1 then " · " else "") .. `<font color="{hex(Theme.shade(Theme.color(t.color), 0.2))}">{Loc.t(t)}</font>` end
 		end
 	end
 	p.top.Visible = line ~= ""
@@ -135,7 +135,7 @@ function Plates.slow()
 	local root = me and me:FindFirstChild("HumanoidRootPart")
 	local cam = Workspace.CurrentCamera
 	local c = if root then root.Position elseif cam then cam.CFrame.Position else Vector3.zero
-	hx, hy, hz = c.X, c.Y, c.Z
+	hx, hz = c.X, c.Z
 	table.clear(picks)
 	table.clear(dist)
 	local aimed = E and E.aimed
@@ -166,12 +166,18 @@ function Plates.slow()
 		end
 	end
 	if #picks > LIMIT then table.sort(picks, near) end
+	-- сначала освободить ненужные, потом брать: всего табличек никогда не больше LIMIT
+	local many = min(#picks, LIMIT)
 	for _, p in shown do p.seen = false end
+	for i = 1, many do
+		local p = shown[picks[i]]
+		if p then p.seen = true end
+	end
+	for key, p in shown do if not p.seen then free(key) end end
 	local small = max(0.78, min(1, Ui.scale))
-	for i = 1, min(#picks, LIMIT) do
+	for i = 1, many do
 		local key = picks[i]
 		local p = shown[key] or take(key)
-		p.seen = true
 		local d = math.sqrt(dist[key])
 		if typeof(key) == "Instance" then
 			p.player, p.av = key, A.list[key]
@@ -185,7 +191,12 @@ function Plates.slow()
 		local s = clamp(1.16 - d / 150, 0.62, 1.1) * small
 		if abs(p.scale.Scale - s) > 0.02 then p.scale.Scale = s end
 	end
-	for key, p in shown do if not p.seen then free(key) end end
+	-- бой кончился: лишний запас уничтожаем по одной, без рывка
+	if #pool > SPARE then
+		local p = table.remove(pool)
+		p.gui:Destroy()
+		p.at:Destroy()
+	end
 end
 function Plates.step(dt: number)
 	local E, A = Ctl.Entities, Ctl.Avatars

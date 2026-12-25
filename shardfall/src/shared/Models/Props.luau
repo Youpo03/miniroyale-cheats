@@ -190,7 +190,7 @@ function Props.gate(parent, cf: CFrame, kind: string, tiles: string)
 		o.want = if open then 1 else 0
 		if instant then o.k = o.want end
 		apply()
-		if kind == "gate" and not wood then for _, q in ipairs(bars) do q[1].Transparency = if open and instant then 1 else 0 end end
+		if kind == "gate" and (instant or not wood) then for _, q in ipairs(bars) do q[1].Transparency = if open and instant then 1 else 0 end end
 	end
 	function o.step(_, dt)
 		if o.k ~= o.want then

@@ -139,16 +139,16 @@ function image(ctx, q, B, draw, a, g) {
 const JOIN = { Round: 'round', Bevel: 'bevel', Miter: 'miter', round: 'round', bevel: 'bevel', miter: 'miter' };
 function text(ctx, q, B) {
   const t = q.tx; if (!t.l || !t.l.length) return; const X0 = q.x, Y0 = q.y;
-  const each = (k, f) => { k.fontKerning = 'none'; k.textBaseline = 'alphabetic'; for (const ln of t.l) { const y = R(Y0 + ln.y); for (const e of ln.r) { k.font = `${e.e}px F${e.f.replace(/\W/g, '_')}`; let x = R(X0 + e.x); f(e, x, y, ln, k); } } };
+  const each = (k, f) => { k.fontKerning = 'none'; k.textBaseline = 'alphabetic'; for (const ln of t.l) { const y = R(Y0 + ln.y); for (const e of ln.r || []) { k.font = `${e.e}px F${e.f.replace(/\W/g, '_')}`; let x = R(X0 + e.x); f(e, x, y, ln, k); } } };
   const glyphs = (e, x, f) => { for (let i = 0; i < e.s.length; i++) { if (e.s[i] !== ' ') f(e.s[i], x); x += e.w[i]; } return x; };
-  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9; for (const ln of t.l) for (const e of ln.r) { const w = e.w.reduce((p, v) => p + v, 0); x1 = Math.min(x1, X0 + e.x); x2 = Math.max(x2, X0 + e.x + w); y1 = Math.min(y1, Y0 + ln.t); y2 = Math.max(y2, Y0 + ln.t + ln.h); }
+  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9; for (const ln of t.l) for (const e of ln.r || []) { const w = e.w.reduce((p, v) => p + v, 0); x1 = Math.min(x1, X0 + e.x); x2 = Math.max(x2, X0 + e.x + w); y1 = Math.min(y1, Y0 + ln.t); y2 = Math.max(y2, Y0 + ln.t + ln.h); }
   if (x2 < x1) return;
   const outline = (test, s, dy = 0, blur = 0, dx = 0) => { // обводка всех букв одним слоем, чтобы прозрачность не складывалась на стыках
     const m = s.t * 2 + 4 + blur * 3; const l = layer(x1 - m + dx, y1 - m + dy, x2 - x1 + 2 * m, y2 - y1 + 2 * m, k => { if (blur) k.filter = `blur(${blur * Z}px)`; const st = paint(k, s.c, 1, s.g, ...B); k.strokeStyle = st; k.fillStyle = st; k.lineJoin = JOIN[s.j] || 'round'; k.miterLimit = 4; k.lineWidth = s.t * 2; each(k, (e, x, y) => { if (test(e)) glyphs(e, x + dx, (c, gx) => { if (s.t > 0) k.strokeText(c, gx, y + dy); if (blur || !s.t) k.fillText(c, gx, y + dy); }); }); }); put(ctx, l, s.a);
   };
   for (const s of q.sh || []) if (s.m === 'Text') outline(() => true, { t: 0, c: s.c, a: s.a, g: s.g }, s.y, s.b / 2, s.x);
   for (const s of t.st || []) outline(e => !e.k, s);
-  const own = new Map(); for (const ln of t.l) for (const e of ln.r) if (e.k) own.set(JSON.stringify(e.k), e.k);
+  const own = new Map(); for (const ln of t.l) for (const e of ln.r || []) if (e.k) own.set(JSON.stringify(e.k), e.k);
   for (const [id, s] of own) outline(e => e.k && JSON.stringify(e.k) === id, s);
   if (t.sa) each(ctx, (e, x, y) => { ctx.fillStyle = css(t.sc, t.sa * .55); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) glyphs(e, x + i * t.sw, (c, gx) => ctx.fillText(c, gx, y + j * t.sw)); });
   if (t.a <= 0) return;

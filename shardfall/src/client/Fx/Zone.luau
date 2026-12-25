@@ -90,7 +90,7 @@ function KIND.poisoncloud(e, p, r, c)
 end
 KIND.acid = KIND.poisoncloud
 function KIND.smoke(e, p, r, c)
-	field(e, p, r, { smoke = { rate = 16 + r * 1.8, s = 7.5 + r * 0.2, v = 0.7, h = 4, c = "a8a0b0>5a5464", life = 1.7, acc = V(0, 1.2, 0) }, mist = { rate = 6, s = 8, h = 3, c = "c8c0d0>7a7288" } })
+	field(e, p, r, { smoke = { rate = 18 + r * 1.8, s = 6.5 + r * 0.2, k = 1.12, v = 1.1, h = 3, c = "a8a0b0>5a5464", life = 1.7, spread = 180, acc = V(0, 1, 0) }, mist = { rate = 8, s = 7, k = 0.9, h = 3, c = "d8d0e0>7a7288" } })
 	F.burst("smoke", V(p.X, p.Y + 1.6, p.Z), 14, { s = 6, v = 4, c = "c8c0d0>5a5464", spread = 90 })
 end
 function KIND.blizzard(e, p, r, c)
@@ -98,7 +98,7 @@ function KIND.blizzard(e, p, r, c)
 	local base = F.lay(p.X, p.Z, 0, r * 0.5)
 	local wind = {}
 	for i = 1, S.many(4, 2) do wind[i] = { e:trail("ffffff>9adcff", 0.42, p, p, { face = true, tr = { 0.2, 0.6, 1 }, bright = 1.3 }), i * 1.57, rnd(0.45, 0.98), rnd(1.5, 7), rnd(4.4, 6.4) } end
-	local shard, t = {}, 0
+	local shard = {}
 	for i = 1, S.many(8, 4) do shard[i] = { e:mesh("Jewel_05", if i % 2 == 0 then "e8faff" else "9adcff", if i % 2 == 0 then NEON else GLASS), rnd(0, 1) } end
 	return function(_, dt)
 		for _, w in wind do
@@ -125,13 +125,12 @@ end
 function KIND.rift(e, p, r, c)
 	local base = F.lay(p.X, p.Z, 0.16, r * 0.5)
 	local hole = S.disc(e, base, "050009", 0.1, SMOOTH)
-	local rim, rim2 = S.hoop(e, base, 24, "b46aff"), S.hoop(e, base, 16, "f0c8ff")
+	local rim, rim2 = S.hoop(e, base, 24, "b46aff"), S.hoop(e, base, if F.low then 14 else 26, "f0c8ff")
 	field(e, p, r, { wisp = { rate = 12 + r * 0.7, s = 3.6, v = 0.6, acc = V(0, 4, 0) } })
-	local pull = e:stream("suck", { at = CF(p + V(0, 2.5, 0)), vol = V(r * 1.9, 4, r * 1.9), rate = 34, v = r * 2, s = 1.6 })
+	e:stream("suck", { at = CF(p + V(0, 2.5, 0)), vol = V(r * 1.9, 4, r * 1.9), rate = 34, v = r * 2, s = 1.6 })
 	local arms = {}
 	for i = 1, S.many(5, 3) do arms[i] = { e:trail("e0a0ff>7a2af0>1c0638", 0.5, p, p, { tr = { 0, 0.4, 1 }, bright = 1.5 }), i * 1.256 } end
 	local lamp = e:light(p + V(0, 4, 0), "9a40ff", r * 2, 2.2)
-	local t = 0
 	return function(q, dt)
 		local k = r * e.a
 		hole.set(max(0.1, k * 0.62 + 0.3 * sin(e.t * 5)), 0, base)
@@ -176,19 +175,21 @@ end
 KIND.holy = KIND.consecrate
 function KIND.lava(e, p, r, c)
 	local base = F.lay(p.X, p.Z, 0.12, r * 0.5)
-	local skin, hot = S.disc(e, base, "c83a0a", 0.12, NEON), S.disc(e, base * CF(0, 0.04, 0), "ffa02a", 0.12, NEON)
+	local skin, hot, heart = S.disc(e, base, "a82a08", 0.12, NEON), S.disc(e, base * CF(0, 0.04, 0), "f0560e", 0.12, NEON), S.disc(e, base * CF(0, 0.08, 0), "ffa030", 0.12, NEON)
 	local crust = {}
-	for i = 1, S.many(9, 5) do
-		crust[i] = { e:mesh(if i % 2 == 0 then "Rock_01" else "Rock_Small_01", "2a1812", SMOOTH), F.fwd(i * 2.4) * r * math.sqrt(i / 10) * 0.86, rnd(1.2, 2.6), rnd(0, 6) }
+	local n = S.many(16, 7)
+	for i = 1, n do -- застывшая корка плавает поверх жара
+		crust[i] = { e:mesh(if i % 2 == 0 then "Rock_01" else "Rock_Small_01", if i % 3 == 0 then "4a2416" else "2a1610", SMOOTH), F.fwd(i * 2.4) * r * math.sqrt(i / (n + 1)) * 0.92, r * rnd(0.13, 0.27), rnd(0, 6) }
 	end
 	field(e, p, r, { flame = { rate = 12 + r * 1.4, s = 2.4, c = "fff3a8>ff8a1a>b82006" }, ember = { rate = 10 + r, c = "ffe08a>ff5a14", v = 1.2 }, smoke = { rate = 3, s = 4, y = 2 } })
 	local lamp = e:light(p + V(0, 3, 0), "ff7a24", r * 2.4, 1.9)
 	return function()
 		local k = r * out(min(1, e.t * 4)) * (if e.a < 1 and e.t > 1 then e.a else 1)
 		skin.set(max(0.05, k), 0)
-		hot.set(max(0.05, k * (0.78 + 0.04 * sin(e.t * 3))), 0.1)
+		hot.set(max(0.05, k * (0.84 + 0.03 * sin(e.t * 3))), 0)
+		heart.set(max(0.05, k * (0.44 + 0.07 * sin(e.t * 2.1))), 0.1)
 		for i, q in crust do
-			q[1].Size = V(1, 0.34, 1) * q[3] * max(0.02, k / r)
+			q[1].Size = V(1, 0.24, 0.8) * q[3] * max(0.02, k / r)
 			q[1].CFrame = base * CF(q[2].X * k / r, 0.06 + 0.08 * sin(e.t * 1.7 + i), q[2].Z * k / r) * A(0.06 * sin(e.t + i), q[4] + e.t * 0.12, 0)
 		end
 		lamp:set(nil, e.a * (0.85 + 0.15 * sin(e.t * 7)))
@@ -212,7 +213,7 @@ function KIND.whirlpool(e, p, r, c)
 	local base = F.lay(p.X, p.Z, 0.1, r * 0.5)
 	local d = S.disc(e, base, "1a5a80", 0.1, GLASS)
 	local step = whirl(e, p, r, { "e8fbff", "7ac8e8", "3a8ab8" }, { mist = { rate = 8 + r * 0.5, s = 4, c = "d8f4ff" }, drop = { rate = 16, s = 1.4, c = "f0fcff>7ac8e0", v = 0.5 } }, 4.5, 0.4)
-	local pull = e:stream("suck", { at = CF(p + V(0, 0.8, 0)), vol = V(r * 1.8, 0.6, r * 1.8), rate = 18, v = r * 1.8, s = 1.3, c = "f0fcff>7ac8e0" })
+	e:stream("suck", { at = CF(p + V(0, 0.8, 0)), vol = V(r * 1.8, 0.6, r * 1.8), rate = 18, v = r * 1.8, s = 1.3, c = "f0fcff>7ac8e0" })
 	return function()
 		d.set(max(0.1, r * e.a), 0.35)
 		step()
@@ -220,7 +221,7 @@ function KIND.whirlpool(e, p, r, c)
 end
 function KIND.sand(e, p, r, c) return whirl(e, p, r, { "f0d8a0", "d0b070", "a88850" }, { dust = { rate = 24 + r, s = 5, v = 1, c = "e0c890", h = 4 }, spark = { rate = 8, c = "fff0c8>d0a860", v = 0.4 } }, 5.5, 7) end
 -- краски каймы и подсветки
-local TINT = { poisoncloud = "poison", acid = "poison", smoke = "arcane", firezone = "fire", blizzard = "cold", rift = "void", consecrate = "holy", lava = "fire", whirlpool = "cold", sand = "phys" }
+local TINT = { poisoncloud = "poison", acid = "poison", smoke = "arcane", firezone = "fire", blizzard = "cold", rift = "void", consecrate = "holy", lava = "fire", whirlpool = "cold", sand = "sand" }
 Z.KIND = KIND
 
 function Z.open(id, fx: string, x: number, z: number, r: number, sec: number, dt: string?, follow, mine: boolean?)
@@ -239,7 +240,7 @@ function Z.open(id, fx: string, x: number, z: number, r: number, sec: number, dt
 	local light = not (fx == "rift" or fx == "consecrate" or fx == "lava") and tint ~= "arcane" and e:light(p + V(0, 3.5, 0), c.a, r * 2, 1.3)
 	pool(e, base * CF(0, -0.1, 0), r, c.b, 0.3)
 	local step = make(e, p, r, c)
-	F.cry("zone", if tint == "arcane" then "shadow" else tint, p)
+	F.cry("zone", if tint == "arcane" then "shadow" elseif tint == "sand" then "wind" else tint, p)
 	e:on(function(_, dt2)
 		local q = p
 		if follow then
@@ -282,34 +283,35 @@ local function arcs(x, z, r, from, to, n) -- точки дуги на земле
 	end
 	return t
 end
---[[ Полоски, из которых складывается заполнение: каждая — отрезок по земле от внутреннего края к внешнему; рост — вдоль отрезка.
-Для круга и конуса — лучи-ломтики, для полосы — плитки поперёк, поэтому фигура повторяет рельеф. ]]
+--[[ Ломтики, из которых складывается заполнение: каждый лежит по земле от внутреннего края к внешнему и растёт наружу, поэтому фигура повторяет рельеф.
+Круг и сектор — пары клиньев, кольцо — ещё и плитка между ними. → paint(доля, прозрачность основы, прозрачность заливки) ]]
 local function slices(e, x, z, r0, r1, from, to, n, c)
 	local half = (to - from) / n / 2
-	local list = {}
+	local sh, ch = math.sin(half), math.cos(half)
+	local list, inner = {}, r0 * sh
+	local function set() return { e:part("Wedge", c, NEON, 1), e:part("Wedge", c, NEON, 1), if r0 > 0 then e:part("Block", c, NEON, 1) else nil } end
 	for i = 1, n do
-		local mid = from + (i - 0.5) * 2 * half
-		local f = F.fwd(mid)
-		local a, b = F.at(x + f.X * r0, z + f.Z * r0, 0.16), F.at(x + f.X * r1, z + f.Z * r1, 0.16)
+		local f = F.fwd(from + (i - 0.5) * 2 * half)
+		local a, b = F.at(x + f.X * r0 * ch, z + f.Z * r0 * ch, 0.16), F.at(x + f.X * r1 * ch, z + f.Z * r1 * ch, 0.16)
 		local d = (b - a).Unit
 		local s = d:Cross(V(0, 1, 0)).Unit
-		local u = s:Cross(d)
-		list[i] = { e:part("Wedge", c, NEON, 1), e:part("Wedge", c, NEON, 1), a, d, s, u, e:part("Wedge", c, NEON, 1), e:part("Wedge", c, NEON, 1) }
+		list[i] = { a, d, s, s:Cross(d), set(), set() }
 	end
-	local th, chh = math.sin(half), math.cos(half)
-	local function lay(p1, p2, q, len, tr, h) -- два клина составляют ломтик длиной len
-		local L, B = max(0.05, len * chh), max(0.05, len * th)
+	local function lay(ps, q, len: number, tr: number, h: number)
+		local L, B = max(0.05, len * ch), max(0.05, len * sh)
+		local mid = q[1] + q[2] * (L / 2) + q[4] * h
 		for i = 1, 2 do
-			local p, s = if i == 1 then p1 else p2, if i == 1 then q[5] else -q[5]
-			p.Size = V(0.06, B, L)
-			p.CFrame = CFrame.fromMatrix(q[3] + q[4] * (L / 2) + s * (B / 2) + q[6] * h, s:Cross(q[4]), s, q[4])
-			p.Transparency = tr
+			local p, s = ps[i], if i == 1 then q[3] else -q[3]
+			p.Size, p.Transparency = V(0.06, B, L), tr
+			p.CFrame = CFrame.fromMatrix(mid + s * (inner + B / 2), s:Cross(q[2]), s, q[2])
 		end
+		local p = ps[3]
+		if p then p.Size, p.CFrame, p.Transparency = V(inner * 2, 0.06, L), CFrame.fromMatrix(mid, q[3], q[4]), tr end
 	end
-	return function(q, base: number, fill: number)
+	return function(q: number, base: number, fill: number)
 		for _, s in list do
-			lay(s[1], s[2], s, r1, base, 0)
-			lay(s[7], s[8], s, r1 * max(0.02, q), fill, 0.06)
+			lay(s[5], s, r1 - r0, base, 0)
+			lay(s[6], s, (r1 - r0) * max(0.02, q), fill, 0.06)
 		end
 	end
 end
@@ -373,23 +375,9 @@ function Z.warn(kind: string, x: number, z: number, a: number, b: number, yaw: n
 			add(edge(e, { F.at(o.X - s.X, o.Z - s.Z, 0.32), F.at(o.X, o.Z, 0.32), F.at(o.X + s.X, o.Z + s.Z, 0.32) }, rc, 0.28))
 		end
 	else
-		-- кольцо: трапеции между краями, волна идёт от внутреннего к внешнему
+		-- кольцо: волна идёт от внутреннего края к внешнему
 		local r0, r1 = b, a
-		local n = clamp(floor(r1 * 0.9) + 8, 18, if F.low then 24 else 48)
-		local tiles, tg = {}, math.tan(pi / n)
-		for i = 1, n do
-			local f = F.fwd(i / n * 2 * pi)
-			tiles[i] = { e:part("Block", fc, NEON, 1), e:part("Block", fc, NEON, 1), F.at(x + f.X * r0, z + f.Z * r0, 0.16), F.at(x + f.X * r1, z + f.Z * r1, 0.16) }
-		end
-		paint = function(q, tb, tf)
-			for _, t in tiles do
-				local p1, p2 = t[3], t[4]
-				t[1].Size, t[1].CFrame, t[1].Transparency = V((r0 + r1) * tg, 0.06, (p2 - p1).Magnitude), CFrame.lookAt((p1 + p2) / 2, p2), tb
-				local to = p1:Lerp(p2, max(0.02, q)) + V(0, 0.06, 0)
-				local from = p1 + V(0, 0.06, 0)
-				t[2].Size, t[2].CFrame, t[2].Transparency = V((2 * r0 + (r1 - r0) * q) * tg, 0.06, (to - from).Magnitude), CFrame.lookAt((from + to) / 2, to), tf
-			end
-		end
+		paint = slices(e, x, z, max(0.5, r0), r1, 0, 2 * pi, clamp(floor(r1 * 0.4) + 6, 14, if F.low then 14 else 24), fc)
 		add(edge(e, arcs(x, z, r1, 0, 2 * pi, clamp(floor(r1 * 1.1) + 10, 24, 56)), rc, 0.3))
 		add(edge(e, arcs(x, z, r0, 0, 2 * pi, clamp(floor(r0 * 1.1) + 8, 14, 40)), rc, 0.3))
 	end

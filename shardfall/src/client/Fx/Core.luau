@@ -30,6 +30,7 @@ F.EL = {
 	poison = { hot = "eaffb0", a = "a6f04a", b = "4fae24", d = "1e4a10", smoke = "6a9a3a" },
 	blood = { hot = "ffb0a8", a = "f0403c", b = "a81420", d = "4a060c", smoke = "6a1a1e" },
 	heal = { hot = "f0ffe8", a = "9cf7a0", b = "44d070", d = "14703a", smoke = "d0ffd8" },
+	sand = { hot = "fff4d8", a = "e8cc90", b = "b88c50", d = "5a4428", smoke = "d8c090" },
 	arcane = { hot = "f4f0ff", a = "b8a4ff", b = "7a62f4", d = "2c1e78", smoke = "7a6ac0" },
 }
 --- Краски стихии (неизвестная — физическая).
@@ -68,6 +69,7 @@ local P = {
 	suck = { tex = "implode", face = STREAK, squash = 2, size = { { 0, 0.1 }, { 0.4, 0.5 }, { 1, 0.1 } }, tr = { 0.7, 0.05, 0.2 }, life = { 0.4, 0.46 }, speed = 1, rot = 0, shape = "Sphere", inn = true, surf = true, bright = 2.2, c = "d890ff>7a2af0" },
 }
 F.P = P
+for name, k in { smoke = 0.55, dust = 0.5, mist = 0.55, wisp = 0.45, core = 0.45, dark = 0.4, flame = 0.35, glow = 0.45 } do P[name].lift = k end
 for _, p in P do
 	p.lo = if type(p.life) == "table" then p.life[1] else p.life
 	p.hi = if type(p.life) == "table" then p.life[2] else p.life
@@ -222,11 +224,22 @@ local function paint(n, o)
 		n.acc = acc
 		em.Acceleration = acc
 	end
-	local z = o.z or p.z or 0
+	local drag = o.drag or p.drag or 0
+	if n.drag ~= drag then
+		n.drag = drag
+		em.Drag = drag
+	end
+	local z = o.z or p.z or (if p.lift then s * p.lift else 0) -- крупные облака сдвинуты к камере, чтобы земля их не срезала
 	if n.z ~= z then
 		n.z = z
 		em.ZOffset = z
 	end
+end
+--- Во сколько раз ускорить частицы вида, чтобы самые быстрые пролетели len за свою жизнь.
+function F.reach(name: string, len: number, drag: number?): number
+	local p = P[name]
+	local d = drag or p.drag or 0
+	return len / (p.v2 * (if d > 0.01 then (1 - math.exp(-d * p.hi)) / d else p.hi))
 end
 --- Положение с «верхом» вдоль dir.
 function F.aim(pos: Vector3, dir: Vector3): CFrame
@@ -496,12 +509,9 @@ end
 ---------------------------------------------------------------- земля
 --- Высота земли в точке; near — примерная высота (этаж).
 function F.y(x: number, z: number, near: number?): number
-	local W = Ctl.World
-	local y = W and W.ground and W.ground(x, z, near)
-	if y then return y end
-	local D = Ctl.Dungeon
-	y = D and D.info and D.height and D.height(x, z)
-	return y or WorldMap.height(x, z) or near or 0
+	local D, W = Ctl.Dungeon, Ctl.World
+	if D and D.info and D.height then return D.height(x, z) end -- под землёй пол ровный
+	return W and W.ground and W.ground(x, z, near) or WorldMap.height(x, z) or near or 0
 end
 --- Точка на земле (h — приподнять).
 function F.at(x: number, z: number, h: number?, near: number?): Vector3 return V(x, F.y(x, z, near) + (h or 0), z) end

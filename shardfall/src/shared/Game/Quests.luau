@@ -145,6 +145,7 @@ end
 ---------------------------------------------------------------- где искать
 function Quests.npcPos(id: string): (number, number)
 	local n = Data.npcs[id]
+	if not n then return Data.places.hearth.x, Data.places.hearth.z end
 	return Layout.at(n.at, n.off[1], n.off[2])
 end
 --- Точка на карте для цели или nil.

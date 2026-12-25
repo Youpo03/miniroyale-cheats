@@ -131,6 +131,10 @@ function Folk.slow()
 			e.lang = Ctl.Loc.lang
 			e.name.Text, e.title.Text = Ctl.Loc.t(e.def.name), Ctl.Loc.t(e.def.title)
 		end
+		-- табличка разговора уже называет имя — второе под ней не нужно
+		local near = Ctl.Interact and Ctl.Interact.cur
+		local on = not (near and near.id == "npc:" .. id)
+		if e.name.Visible ~= on then e.name.Visible, e.title.Visible = on, on end
 		if char and e.check % 5 == 0 or e.kind == nil then
 			local m, story = nil, nil
 			if char then m, story = Quests.marker(char, id) end

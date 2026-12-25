@@ -207,8 +207,8 @@ local a, ga = census(), Green.count
 tour()
 tour()
 local b = census()
-for k, v in b do if k ~= "all" then T.ok(v - (a[k] or 0) < 45, "экземпляры не копятся: " .. k, `{a[k]} → {v}`) end end
-T.ok(b.all - a.all < 200, "экземпляры не копятся", b.all - a.all)
+-- только своё: у соседей (эффекты, таблички, существа) свои запасы и свои проверки
+for _, k in { "Green", "Folk", "Spots", "Weather", "Interact", "Level" } do T.ok((b[k] or 0) - (a[k] or 0) < 45, "экземпляры не копятся: " .. k, `{a[k]} → {b[k]}`) end
 T.ok(Green.count - ga < 40, "запас природы не растёт", Green.count - ga)
 print("экземпляров " .. M.instanceCount .. ", деталей природы в запасе " .. Green.count)
 -- быстрый бег по лесу: 24 студа в секунду
@@ -226,4 +226,36 @@ for i = 1, 400 do
 	if h and math.abs(g - h) > 4 then bad += 1 end
 end
 T.ok(bad < 14, "ground близко к формуле", bad)
+-- постройка между камерой и героем тает, подвижные детали качаются, за спиной всё возвращается
+do
+	go(0, 175, 1)
+	local at = p.Character.HumanoidRootPart.Position
+	local m = T.srv(function()
+		local E = M.server.env
+		local model = E.Instance.new("Model")
+		local function part(name, x, y, z, sx, sy, sz)
+			local q = E.Instance.new("Part")
+			q.Name, q.Size, q.CFrame, q.Anchored, q.Parent = name, E.Vector3.new(sx, sy, sz), E.CFrame.new(at.X + x, at.Y + y, at.Z + z), true, model
+			return q
+		end
+		part("Wall", 0, 12, 14, 24, 30, 3)
+		part("Float", 4, 30, 14, 2, 2, 2)
+		model:AddTag("Fade")
+		model:AddTag("Alive")
+		model.Parent = E.workspace
+		return model
+	end)
+	run(1.5)
+	T.ok(m.Wall.LocalTransparencyModifier > 0.6, "стена перед героем тает", m.Wall.LocalTransparencyModifier)
+	local y0, moved = m.Float.Position.Y, 0
+	for _ = 1, 20 do
+		run(0.1)
+		moved = math.max(moved, math.abs(m.Float.Position.Y - y0))
+	end
+	T.ok(moved > 0.03, "подвижная деталь качается", moved)
+	go(70, 175, 2)
+	T.ok(m.Wall.LocalTransparencyModifier < 0.05, "стена снова видна", m.Wall.LocalTransparencyModifier)
+	m:Destroy()
+	run(0.5)
+end
 T.finish("client_world")

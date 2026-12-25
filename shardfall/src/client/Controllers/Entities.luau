@@ -898,6 +898,7 @@ end
 function Entities.outline(id: number?)
 	if id == markId then return end
 	markId = id
+	Entities.aimed = id -- кто под прицелом (для табличек)
 	local e = id and list[id]
 	if not mark then return end
 	if not e or Ctl.State and Ctl.State.setting("outline", true) == false then

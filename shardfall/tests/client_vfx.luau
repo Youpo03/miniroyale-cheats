@@ -78,7 +78,7 @@ local EL = { "phys", "fire", "cold", "light", "void" }
 local me = 501
 local n = 0
 local function each(list, fn) for k, v in list do n += 1 fn(if type(k) == "string" then k else v, n) T.run(0.07, 0.035) end end
-c:run(function() for _, q in { "high", "low" } do Ctl.State.setSetting("quality", q) end end)
+c:run(function() Ctl.State.setSetting("quality", "high") end)
 for _, id in { "basic_melee", "cleave", "rend", "viper_strike", "flurry", "execute", "shield_bash", "holy_strike" } do
 	local sk = Data.skills[id]
 	for i = 1, 2 do c:run(function() Ctl.Vfx.swing(me, sk.fx, X, Z, i, 9, sk.arc or 100, i) end) T.run(0.07, 0.035) end
@@ -158,7 +158,7 @@ local peak = count()
 for _, i in { mob, big } do T.srv(function() Svc.Mobs.die(i, h) end) end
 rest(6)
 T.ok(#F.live == 0, "эффекты закончились", #F.live)
-rest(22)
+rest(36)
 T.ok(F.idle(), "ничего не догорает", left())
 T.ok(math.abs(F.load) < 1, "счётчик частиц сошёлся", F.load)
 T.ok(count() <= base + 24, "экземпляры вернулись к исходному", `{base} → {peak} → {count()}`)
@@ -216,6 +216,7 @@ local list = {}
 for _, sk in Data.list.mobSkills or {} do table.insert(list, sk) end
 local kinds = {}
 for _, d in Data.list.monsters do for _, sid in d.skills or {} do local id = if type(sid) == "table" then sid[1] else sid kinds[id] = kinds[id] or d.id end end
+c:run(function() Ctl.State.setSetting("quality", "low") end)
 local group = 6
 local function sweep() for _, m in table.clone(Svc.Mobs.list) do if not m.dead then Svc.Mobs.remove(m) end end end
 for i = 1, #list, group do

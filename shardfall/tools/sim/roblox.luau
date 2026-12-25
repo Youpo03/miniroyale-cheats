@@ -1635,7 +1635,14 @@ local function convert(nat) -- native Lune Instance -> имитация
 	return r
 end
 M.convert = convert
-local function attach(o, parent) rawset(o, "_par", parent) table.insert(parent._ch, o) rawset(o, "_ix", #parent._ch) parent._idx = nil end
+local function attach(o, parent)
+	rawset(o, "_par", parent) table.insert(parent._ch, o) rawset(o, "_ix", #parent._ch) parent._idx = nil
+	if inGame(parent) then -- метки загруженного тоже видны CollectionService
+		local function put(d) for t in d._tags do tagIndex[t] = tagIndex[t] or {} tagIndex[t][d] = true end end
+		put(o)
+		eachDesc(o, put)
+	end
+end
 function M.loadModel(path, parent)
 	local out = {}
 	for _, r in roblox.deserializeModel(fs.readFile(path)) do local o = convert(r) if o then table.insert(out, o) if parent then attach(o, parent) end end end

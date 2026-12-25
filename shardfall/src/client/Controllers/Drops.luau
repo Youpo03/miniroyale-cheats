@@ -10,7 +10,7 @@ local Kit, Icon3d = require(S.Models.Kit), require(S.Models.Icon3d)
 local Items, Text = require(S.Game.Items), require(S.Game.Text)
 local Ui, Theme = require(script.Parent.Parent.UI.Ui), require(script.Parent.Parent.UI.Theme)
 local CF, V3, angles, U = CFrame.new, Vector3.new, CFrame.Angles, UDim2.new
-local sin, cos, min, max, sqrt, pi, random, clamp, floor = math.sin, math.cos, math.min, math.max, math.sqrt, math.pi, math.random, math.clamp, math.floor
+local sin, cos, min, max, pi, random, clamp, floor = math.sin, math.cos, math.min, math.max, math.pi, math.random, math.clamp, math.floor
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
 
 local Drops = { list = {} }
@@ -144,7 +144,8 @@ local function describe(d, info)
 		local v = info[3] or nil
 		local uq = v and Data.uniques[v]
 		d.look = { b = info[1], r = info[2], u = if uq then v else nil, st = if v and not uq then v else nil }
-		d.r = if v then max(5, info[2]) else info[2]
+		d.r = if v then 5 else info[2] :: number
+		if info[2] > 5 then d.r = info[2] end
 		d.color = Items.color(d.look)
 		d.name = if v then Items.name(d.look) else Items.baseName(Data.bases[info[1]], Loc.lang)
 		d.il = info[4]
@@ -242,7 +243,7 @@ local function auto(d): boolean
 	if not d.item then return true end
 	if setting("autoLoot", true) ~= true then return false end
 	if d.look.r < (setting("lootMin", 1) or 1) and not d.look.u and not d.look.st then return false end
-	return not Ctl.State or not Ctl.State.char or Ctl.State.freeInv() ~= nil and Ctl.State.freeInv() ~= 0
+	return not Ctl.State or not Ctl.State.char or Ctl.State.freeInv() ~= nil
 end
 function Drops.step(dt: number)
 	clock += dt
@@ -327,7 +328,7 @@ function Drops.step(dt: number)
 				local k = u * u
 				if u >= 1 then
 					q.p.Parent = nil
-					table.insert(spare, q.p)
+					if #spare < 18 then table.insert(spare, q.p) else q.p:Destroy() end
 					table.remove(coins, i)
 					ring = ring or q.last
 				else q.p.CFrame = CF(q.tx + (c.X - q.tx) * k, q.g + (c.Y - q.g) * k + sin(u * pi) * 1.2, q.tz + (c.Z - q.tz) * k) * angles(t * q.s, q.a + t * q.s, 0) end

@@ -75,7 +75,7 @@ local function tour(cmd, id, look)
 	T.ok(I.id == id, id .. ": то самое подземелье", I.id)
 	T.ok(D.room and D.room.kind == "start", id .. ": герой в первой комнате", D.room and D.room.kind)
 	T.ok(p.Character.HumanoidRootPart.Position.Y > 999, id .. ": стоит на полу")
-	T.ok(Lighting.ClockTime < 0.1 and Lighting.FogEnd < 400, id .. ": свет подземелья", `{Lighting.ClockTime} {Lighting.FogEnd}`)
+	T.ok(Lighting.FogEnd < 400 and not Lighting:FindFirstChildOfClass("Atmosphere"), id .. ": свет подземелья", Lighting.FogEnd)
 	T.ok(D.height(I.ox, I.oz) == 1000 and c:run(function() return C.World.ground(I.ox + 5, I.oz + 5) end) == 1000, id .. ": высота пола")
 	local on = 0
 	for _, z in D.view.zones do if z.on then on += 1 end end
@@ -96,9 +96,9 @@ local function tour(cmd, id, look)
 	T.ok(cur() == "dg:reward", id .. ": награда предлагается", cur())
 	press(0.8)
 	T.ok(cur() ~= "dg:reward", id .. ": награда взята", cur())
-	to(r.x, r.z - 10)
+	to(r.x, r.z - 12)
 	T.ok(cur() == "dg:home", id .. ": портал домой", cur())
-	press()
+	press(0.9)
 	T.ok(until_(function() return D.info == nil end, 5), id .. ": вышли")
 	run(1)
 	T.ok(level() == 0, id .. ": уровень убран", level())
@@ -123,8 +123,16 @@ local function look(I)
 			end
 		elseif d.t == "shrine" and st == "ready" then
 			T.ok(cur() == "dg:" .. d.id, "святилище предлагается", cur())
+			press()
+			local function modals()
+				local n, root = 0, p.PlayerGui:FindFirstChild("Modal")
+				for _, g in root and root:GetDescendants() or {} do if g:IsA("TextLabel") then n += 1 end end
+				return n
+			end
+			T.ok(modals() > 0, "окно даров открылось")
 			c:run(function() D.use(d.id, d.pick[2]) end)
-			run(0.4)
+			run(1)
+			T.ok(modals() == 0, "окно даров закрылось", modals())
 			T.ok(D.info.objs[d.id] == "used", "дар выбран", D.info.objs[d.id])
 		elseif d.t == "camp" then T.ok(cur() == "dg:" .. d.id, "привал предлагается", cur())
 		elseif d.t == "cursed" and st == "ready" then
@@ -203,6 +211,34 @@ for i, id in { "burrows", "mine", "crypt", "tomb", "citadel", "forge", "voidcita
 end
 if #M.errors == 0 then
 	tour("abyss 1", "abyss")
+	-- следующая глубина сразу после победы: старый уровень убирается, новый на его месте
+	c:admin("abyss 1")
+	until_(function() return D.info ~= nil end, 10)
+	c:admin("win")
+	T.ok(until_(function() return D.info.state == "done" end, 14), "бездна пройдена")
+	local old = D.info.inst
+	run(1)
+	c:run(function() C.Net.call("Dungeon.next") end)
+	T.ok(until_(function() return D.info and D.info.inst ~= old end, 10), "следующая глубина", D.info and D.info.tier)
+	run(1.5)
+	T.ok(D.info.tier == 2 and #ws.Local.Level:GetChildren() == 1, "уровень один", #ws.Local.Level:GetChildren())
+	T.ok(D.room and D.room.kind == "start" and D.info.state == "run", "начали заново", D.room and D.room.kind)
+	-- редкие события: охотник, жизни, поражение
+	local Net = M.require(M.server, M.game:GetService("ReplicatedStorage").Shared.Core.Net)
+	local function fire(...)
+		local a = table.pack(...)
+		T.srv(function() Net.fire(p, "Dg", table.unpack(a, 1, a.n)) end)
+		run(0.4)
+	end
+	fire("hunter")
+	fire("lives", 1, 712)
+	T.ok(D.info.lives == 1, "жизни обновились", D.info.lives)
+	fire("fail", "time")
+	T.ok(D.info.state == "fail", "поражение", D.info.state)
+	run(2)
+	T.srv(function() Svc.Dungeon.out(c.h, "fail") end)
+	run(1.5)
+	T.ok(D.info == nil and level() == 0, "после поражения чисто", level())
 	tour("trial", "trial")
 end
 local list = {}

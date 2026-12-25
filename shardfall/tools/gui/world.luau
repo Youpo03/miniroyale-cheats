@@ -16,10 +16,19 @@ return function(env)
 		local i = D.info
 		T.srv(function() Svc.Hero.move(c.h, c.h.space, (i and i.ox or 0) + x, (i and i.oz or 0) + z) end)
 	end
-	local first = env.shot
+	-- пустые надписи (таблички вдали) рисовальщик не понимает — прячем
+	local function clean()
+		for _, root in { env.gui, env.M.game:GetService("Workspace") } do
+			for _, d in root:GetDescendants() do if d:IsA("TextLabel") and d.Text == "" then d.Visible = false end end
+		end
+	end
+	local function shot(name)
+		clean()
+		env.shot(name)
+	end
 	c:admin(`dungeon {id} 1`)
 	env.run(0.07)
-	env.shot("load")
+	shot("load")
 	env.run(6)
 	local function find(kind) for _, d in D.plan.objs do if d.t == kind then return d end end return nil end
 	local s = find("shrine")
@@ -30,7 +39,7 @@ return function(env)
 		Ctl.Interact.press(true)
 		env.run(0.6)
 		Ctl.Interact.press(false)
-		env.shot("shrine")
+		shot("shrine")
 		Ctl.Win.closeAll()
 	end
 	local q = find("cursed")
@@ -42,11 +51,11 @@ return function(env)
 		env.run(1.5)
 		Ctl.Interact.press(false)
 		env.run(1)
-		env.shot("curse")
+		shot("curse")
 	end
 	c:admin("win")
 	env.run(1.1)
-	env.shot("boss")
+	shot("boss")
 	env.run(8)
 	T.srv(function() Svc.Dungeon.out(c.h, "left") end)
 	env.run(3)
@@ -55,4 +64,5 @@ return function(env)
 	local x, z = Quests.npcPos(o.npc or "borin")
 	to(x + 2, z + 5)
 	env.run(2.5)
+	clean()
 end, { full = { class = "mage", lvl = 40 }, wait = 1 }

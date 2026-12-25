@@ -45,7 +45,7 @@ local function drop(i: number)
 	live[#live] = nil
 	free[#free + 1] = q
 end
---[[ Надпись. o: size, color, life, up — на сколько поднимется, side — снос вбок, pop — рывок размера, font, key — копить, hold — сколько стоит, line ]]
+--[[ Надпись. o: size, color, life, up — на сколько поднимется, side — снос вбок, off — отступ сразу, pop — рывок размера, font, key — копить, hold — сколько стоит, line ]]
 local function add(pos: Vector3, text: string, o)
 	if #live >= MAX then
 		-- места нет: уступает самая старая из мелких
@@ -58,7 +58,8 @@ local function add(pos: Vector3, text: string, o)
 	end
 	local q = take()
 	q.p, q.t, q.life, q.up, q.side, q.pop, q.key, q.hold, q.big = pos, 0, o.life or 0.8, o.up or 46, o.side or 0, o.pop or 1.25, o.key, o.hold or 0, o.pop and o.pop > 1.5
-	q.x, q.y, q.dy, q.fall = nil, nil, 0, o.fall or 0
+	q.x, q.y, q.dy, q.fall, q.off = nil, nil, 0, o.fall or 0, o.off or 0
+	q.w, q.h = (utf8.len(text) or #text) * (o.size or 20) * 0.29, (o.size or 20) * 0.5 -- примерно половина ширины и высоты
 	local l = q.lab
 	l.Text, l.TextSize, l.TextColor3 = text, o.size or 20, if typeof(o.color) == "Color3" then o.color else Color3.fromHex(o.color or "ffffff")
 	l.FontFace = Theme.font[o.font or "black"]
@@ -99,7 +100,7 @@ function Floaters.number(pos: Vector3, v: number, code: number, id: any)
 	elseif kind == 3 then
 		add(pos, "-" .. Format.short(max(1, floor(v + 0.5))), { size = 23, color = "ff5a4a", side = -24 + fan(30), up = 20, fall = 44, life = 0.85, pop = 1.4, line = 2.4 })
 	elseif kind == 6 then
-		pile("h" .. tostring(id or 0), pos, v, "+", { size = 19, color = "82ee8c", side = 30 + fan(16), up = 46, life = 1.1, pop = 1.15 })
+		pile("h" .. tostring(id or 0), pos, v, "+", { size = 19, color = "82ee8c", off = 26, side = 10 + fan(14), up = 46, life = 1.1, pop = 1.15 })
 	else
 		local s = if kind == 4 then word("Block", "Блок") elseif kind == 5 then word("Dodge", "Уклонение") else word("Immune", "Неуязвим")
 		add(pos, if kind == 4 and v >= 1 then s .. " " .. Format.short(floor(v + 0.5)) else s, { size = 17, color = if kind == 5 then "c8ecff" elseif kind == 4 then "ffe2a0" else "c8c4cc", side = fan(24), up = 40, font = "bold", life = 0.8 })
@@ -131,13 +132,13 @@ function Floaters.init()
 		end
 	end)
 	Ctl.ev("xp", function(n)
-		local p = hero(3.8)
+		local p = hero(1)
 		if p and type(n) == "number" and n >= 1 then
 			local q = sums.xp
 			if q and q.t < 0.5 then
 				q.sum += n
 				q.p, q.lab.Text = p, `+{Format.short(floor(q.sum))} {word("XP", "опыта")}`
-			else add(p, `+{Format.short(floor(n))} {word("XP", "опыта")}`, { size = 15, color = "b9a4ff", font = "body", key = "xp", hold = 0.5, up = 34, life = 1.4, pop = 1.05, line = 1.4, side = 52 }).sum = n end
+			else add(p, `+{Format.short(floor(n))} {word("XP", "опыта")}`, { size = 15, color = "b9a4ff", font = "body", key = "xp", hold = 0.5, up = 34, life = 1.4, pop = 1.05, line = 1.4, off = 64 }).sum = n end
 		end
 	end)
 	Ctl.ev("clear", function() for i = #live, 1, -1 do drop(i) end end)
@@ -161,16 +162,24 @@ function Floaters.step(dt: number)
 		-- пока копится — стоит на месте, потом всплывает; обычные числа под конец чуть оседают
 		local t = max(0, q.t - q.hold) / (q.life - q.hold)
 		local go = 1 - (1 - min(1, t * 1.6)) ^ 3
-		local x = v.X / s + q.side * go
-		local y = v.Y / s - q.up * go + q.fall * t * t
+		local x = v.X / s + q.off + q.side * (0.4 + 0.6 * go)
+		local y = v.Y / s - q.up * go + q.fall * t * t + q.dy
 		if not q.x then
-			-- новое число не ложится на соседние: отодвигаем вверх
-			for _, o in live do
-				if o ~= q and o.x and math.abs(o.x - (v.X / s + q.side)) < 34 and math.abs(o.y - (y - q.up)) < 17 and not o.big then q.dy -= 15 end
+			-- новое число не ложится на соседние: встаёт над ними
+			for _ = 1, 5 do
+				local free = true
+				for _, o in live do
+					if o ~= q and o.x and math.abs(o.x - x) < (o.w + q.w) * 0.85 and math.abs(o.y - y) < (o.h + q.h) * 0.85 then
+						local up = max(4, y - (o.y - (o.h + q.h) * 0.9))
+						q.dy -= up
+						y -= up
+						free = false
+						break
+					end
+				end
+				if free or q.dy < -70 then break end
 			end
-			q.dy = max(q.dy, -60)
 		end
-		y += q.dy * go
 		q.x, q.y = x, y
 		l.Position = UDim2.fromOffset(x, y)
 		-- рывок: выскакивает крупным и за десятую долю секунды садится в свой размер

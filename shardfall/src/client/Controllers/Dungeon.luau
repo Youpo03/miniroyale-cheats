@@ -16,7 +16,7 @@ local U, L, NEON = Ui.U, Here.L, Enum.Material.Neon
 
 local Dungeon = { info = nil, plan = nil, view = nil, room = nil, inside = false, changed = Signal.new(), seen = {}, halls = {}, clear = {}, open = {}, curse = nil, boss = nil }
 local FLOOR, WALL = 1000, 16
-local SHOW = { 62, 88, 125 } -- на сколько видно зоны, по ступеням качества
+local SHOW = { 70, 100, 140 } -- на сколько видно зоны, по ступеням качества; туман прячет границу
 local FRAME = 0.014 -- секунд постройки в кадре под экраном загрузки
 local alive, fade = Alive.new(), Fade.new(6)
 local cur, coming = nil, nil -- построенный уровень и тот, что строится
@@ -202,13 +202,13 @@ local function openGate(R, id: number, instant: boolean?)
 end
 
 ---------------------------------------------------------------- свет
+local SUN = { ice = 1.45, crypt = 1.75 } -- светлым стенам света хватает меньше
 local AMB = { cave = "cave", mine = "mine", crypt = "crypt", tomb = "tomb", ice = "ice", forge = "forge", void = "void" }
-local SUN = { ice = 1.45, crypt = 1.75 } -- светлым стенам хватает меньшего
 local function light(R, sec: number)
 	local l = R.def.light
 	local won = R.info.state == "done"
 	Sky.set("dungeon", {
-		linear = { 95, SHOW[Here.level] * 1.5 + 95 }, clock = 14.3, sun = false, stars = 0, rays = 0, glare = 0, bright = (SUN[R.plan.tiles] or 1.95) + (if won then 0.4 else 0),
+		linear = { 80, SHOW[Here.level] + 100 }, clock = 14.3, sun = false, stars = 0, rays = 0, glare = 0, bright = (SUN[R.plan.tiles] or 1.95) + (if won then 0.4 else 0),
 		amb = Kit.mix(l.amb, if won then "ffd8a0" else "ffffff", if won then 0.3 else 0.2), out = Kit.mix(l.amb, "ffffff", 0.2), fog = Kit.shade(l.fog, -0.25), decay = l.fog, tint = l.tint, density = 0.3, haze = 0, offset = 0,
 		sat = 0.12, contrast = 0.12, bloom = 0.85, size = 28, th = 1.05, diff = 0, spec = 0.2, soft = 0.4, expo = 0.1,
 	}, sec)
@@ -298,7 +298,7 @@ local function build(info)
 		end
 		-- круг света у героя: рядом с ним всё видно и в самом тёмном зале
 		R.glow = Kit.part(view.root, V(0.2, 0.2, 0.2), R.base * CF(R.plan.start.x, 9, R.plan.start.z), "ffffff", nil, { tr = 1, shadow = false, name = "Glow" })
-		Kit.light(R.glow, Kit.mix(def.torch or "ffc890", "ffffff", 0.45), 46, 0.95)
+		Kit.light(R.glow, Kit.mix(def.torch or "ffc890", "ffffff", 0.45), 46, if SUN[plan.tiles] then 0.6 else 1.1)
 		R.built = true
 		Load.set(0.94)
 		Ctl.Net.send("DungeonReady", info.inst)
@@ -609,7 +609,7 @@ local function reward(R)
 		end })
 	local portal = { d = { id = "home", t = "home" }, x = g[3], z = g[4], zone = zone, st = "ready", o = Props.portal(parent, R.base * CF(g[3], 0, g[4]), "ffc860", 1.15, true) }
 	R.objs.home = portal
-	offer(R, "home", at(R, g[3], g[4]), { r = 11, h = 12.4, icon = "portal", text = function() return L("Return to the world", "Вернуться в мир") end, run = function() Dungeon.use("home") end })
+	offer(R, "home", at(R, g[3], g[4]), { r = 11, h = 12.4, hold = 0.6, pri = 4, icon = "portal", text = function() return L("Return to the world", "Вернуться в мир") end, run = function() Dungeon.use("home") end })
 	burst(at(R, g[3], g[4], 6), "ffc860", 50)
 	sound("portal", at(R, g[3], g[4], 4))
 end
@@ -672,7 +672,7 @@ local function walls(R)
 		local t = a / (a - b)
 		local px, pz, py = cx + (hx - cx) * t - e.x, cz + (hz - cz) * t - e.z, c.Y + (h.Y - c.Y) * t - oy
 		local side = math.abs(px * -e.dz + pz * e.dx)
-		if py < WALL + 3 and side < e.len / 2 + (if e.post then 12 else 15) then
+		if py < WALL + 9 and side < e.len / 2 + (if e.post then 12 else 15) then
 			for _, p in e.parts do fade:want(p, 0.86) end
 		end
 	end

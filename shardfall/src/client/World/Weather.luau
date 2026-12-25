@@ -1,6 +1,6 @@
 --!nonstrict
 --[[ Погода вокруг героя: частицы на детали, которая едет за ним. Дождь и гроза на болоте, пыльца и светляки в лесу, пыль в каньоне, снег во льдах, пепел и искры, звёздная пыль островов.
-Weather.set(регион | nil) — сменить (старая тает) · Weather.flash — вызывается при молнии · Weather.step(dt), Weather.slow() · сила ливня и ветра едина для всех: считается по серверному времени ]]
+Weather.set(регион | nil) — сменить (старая тает) · Weather.step(dt), Weather.slow() · сила ливня и ветра едина для всех: считается по серверному времени ]]
 local Ctl = require(script.Parent.Parent.Ctl)
 local Kit = require(Ctl.Shared.Models.Kit)
 local Here = require(script.Parent.Here)

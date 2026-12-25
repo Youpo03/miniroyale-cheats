@@ -5,7 +5,7 @@
 local F = require(script.Parent.Core)
 local S = require(script.Parent.Shapes)
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
-local pi, sin, cos, min, max, random = math.pi, math.sin, math.cos, math.min, math.max, math.random
+local pi, sin, cos, min, max = math.pi, math.sin, math.cos, math.min, math.max
 local rnd = S.rnd
 local W = {}
 
@@ -13,7 +13,8 @@ local EDGE, BODY, VEIL = { { 0, 0 }, { 0.45, 0.15 }, { 1, 1 } }, { { 0, 0.15 }, 
 local NARROW, HALF = { { 0, 1 }, { 1, 0.1 } }, { { 0, 1 }, { 1, 0.45 } }
 
 function W.slash(o)
-	local T, reach, arc = o.time or 0.13, o.reach, o.arc
+	local reach, arc = o.reach, o.arc
+	local T = o.time or 0.1 + arc * 0.03
 	local e = F.new(T + 0.03)
 	local side = if (o.i or 1) % 2 == 1 then 1 else -1
 	local h = o.y or 2.7
@@ -31,11 +32,11 @@ function W.slash(o)
 	local q, tick = 0, 0
 	e:on(function(_, dt)
 		if q >= 1 then return end
-		q = min(1, q + min(dt / T, 0.24)) -- при редких кадрах дуга всё равно остаётся круглой
+		q = min(1, q + min(dt / T, 0.2)) -- при редких кадрах дуга всё равно остаётся круглой
 		if q < 1 then e.life = max(e.life, e.t + 0.03) end
 		local pos = o.follow and o.follow()
 		if pos then last = pos + V(0, h, 0) end
-		local an = a0 * (1 - 2 * (1 - (1 - q) ^ 2.2))
+		local an = a0 * (1 - 2 * (1 - (1 - q) ^ 1.25))
 		for _, l in L do l[3].a0.CFrame, l[3].a1.CFrame = CF(point(an, reach * l[1])), CF(point(an, reach * l[2])) end
 		tick += dt
 		if o.spark and tick > 0.028 then

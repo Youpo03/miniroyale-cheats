@@ -125,9 +125,13 @@ turn — обороты тела · len — сколько длится вмес
 local REST = P({})
 local function D(t)
 	local d = { k = {}, on = {}, legs = t.legs or 1, full = t.full, aim = t.aim or 1, trail = t.trail, hand = t.hand, hold = t.hold, turn = t.turn, len = t.len or 1, roll = t.roll, keep = t.keep }
+	local hit = 0.42 -- удар приходится ровно на 0.42 времени приёма: сдвигаем позы, если задан чуть позже
+	for i = 1, #t, 3 do if t[i] > 0.42 and t[i] < 0.47 and (t[i + 2] == "i" or t[i + 2] == "l") then hit = t[i] end end
+	local function at(v: number): number return if v <= hit then v * 0.42 / hit elseif v < 1 then 0.42 + (v - hit) * 0.58 / (1 - hit) else v end
+	if d.trail then d.trail = { at(d.trail[1]), at(d.trail[2]) } end
 	for i = 1, #t, 3 do
 		local p = P(t[i + 1])
-		table.insert(d.k, { t = t[i], p = p, e = t[i + 2] })
+		table.insert(d.k, { t = at(t[i]), p = p, e = t[i + 2] })
 		for j = 1, 18 do if p[j * 3 - 2] ~= false then d.on[GROUP[j]] = true end end
 		if p[55] then d.on[3] = true end
 		if p[56] then d.on[4] = true end
@@ -157,11 +161,13 @@ local ACT = {}
 do
 	-- одноручное: справа налево, обратный, сверху
 	local fore = D({ 0.29, on(BACK, { T = { 5, -52, 0 }, H = { 0, 42, 0 }, A = { 98, -26, 66 }, E = 80, W = { 8, 0, -20 } }), "o",
-		0.45, on(LUNGE, { T = { -10, 34, 0 }, H = { 3, -26, 0 }, A = { 86, 0, -16 }, E = 8, W = { -64, 0, -84 } }), "i",
-		0.64, on(LUNGE, { T = { -12, 62, 0 }, H = { 3, -46, 0 }, A = { 56, 36, -46 }, E = 36, W = { -64, 0, -90 } }), "o", trail = { 0.31, 0.6 } })
+		0.37, on(LUNGE, { T = { -2, -26, 0 }, H = { 2, 20, 0 }, A = { 90, -4, 62 }, E = 12, W = { -84, 0, -84 } }), "i",
+		0.45, on(LUNGE, { T = { -10, 34, 0 }, H = { 3, -26, 0 }, A = { 86, 0, -16 }, E = 8, W = { -88, 0, -86 } }), "l",
+		0.64, on(LUNGE, { T = { -12, 62, 0 }, H = { 3, -46, 0 }, A = { 56, 36, -46 }, E = 36, W = { -84, 0, -90 } }), "o", trail = { 0.31, 0.6 } })
 	local back = D({ 0.27, on(LEGS, { T = { 0, 48, 0 }, H = { 0, -36, 0 }, A = { 82, 48, -40 }, E = 98, W = { -14, 0, 84 } }), "o",
-		0.45, on(LUNGE, { T = { -8, -16, 0 }, H = { 2, 12, 0 }, A = { 88, 0, 22 }, E = 8, W = { -64, 0, 86 } }), "i",
-		0.64, on(BACK, { T = { -4, -50, 0 }, H = { 0, 38, 0 }, A = { 74, -10, 66 }, E = 18, W = { -54, 0, 90 } }), "o", trail = { 0.3, 0.6 } })
+		0.36, on(LUNGE, { T = { -4, 26, 0 }, H = { 2, -20, 0 }, A = { 88, 14, -36 }, E = 30, W = { -84, 0, 86 } }), "i",
+		0.45, on(LUNGE, { T = { -8, -16, 0 }, H = { 2, 12, 0 }, A = { 88, 0, 22 }, E = 8, W = { -88, 0, 86 } }), "l",
+		0.64, on(BACK, { T = { -4, -50, 0 }, H = { 0, 38, 0 }, A = { 76, -10, 66 }, E = 14, W = { -80, 0, 90 } }), "o", trail = { 0.3, 0.6 } })
 	local chop = D({ 0.3, on(BACK, { T = { 16, -16, 0 }, H = { 6, 12, 0 }, A = { 176, 0, 16 }, E = 66, W = { 16, 0, 0 } }), "o",
 		0.45, on(LUNGE, { T = { -28, 12, 0 }, H = { 20, -6, 0 }, A = { 64, 0, -10 }, E = 6, W = { -50, 0, 0 } }), "i",
 		0.62, on(LUNGE, { T = { -34, 16, 0 }, H = { 24, -8, 0 }, A = { 34, 0, -16 }, E = 12, W = { -46, 0, 0 } }), "o", trail = { 0.32, 0.58 } })
@@ -176,8 +182,8 @@ do
 		0.45, on(LUNGE, { T = { -2, -8, 0 }, H = { 2, 6, 0 }, I = 1, g = 1, G = { 0, 0, -1.25 }, B = { 2, 8, 86 } }), "i",
 		0.65, on(BACK, { T = { 6, -52, 0 }, H = { 0, 40, 0 }, I = 1, g = 1, G = { 0.32, 0.28, -0.9 }, B = { -118, 40, 80 } }), "o", trail = { 0.3, 0.62 } })
 	local chop2 = D({ 0.3, on(BACK, { T = { 18, -8, 0 }, H = { 5, 6, 0 }, I = 1, g = 1, G = { 0, 1.3, -0.4 }, B = { 0, 138, 0 } }), "o",
-		0.45, on(LUNGE, { T = { -34, 6, 0 }, H = { 24, 0, 0 }, I = 1, g = 1, G = { 0, -0.3, -1.2 }, B = { 0, -16, 0 } }), "i",
-		0.64, on(LUNGE, { T = { -40, 8, 0 }, H = { 28, 0, 0 }, I = 1, g = 1, G = { 0, -0.4, -1.15 }, B = { 0, -30, 0 } }), "o", trail = { 0.32, 0.6 } })
+		0.45, on(LUNGE, { T = { -34, 6, 0 }, H = { 24, 0, 0 }, I = 1, g = 1, G = { 0, -0.3, -1.2 }, B = { 0, -4, 0 } }), "i",
+		0.64, on(LUNGE, { T = { -40, 8, 0 }, H = { 28, 0, 0 }, I = 1, g = 1, G = { 0, -0.4, -1.15 }, B = { 0, -10, 0 } }), "o", trail = { 0.32, 0.6 } })
 	local thrust = D({ 0.3, on(BACK, { T = { 2, -60, 0 }, H = { 0, 54, 0 }, I = 1, g = 1, G = { 0.8, -0.35, -0.12 }, B = { 60, 3, 0 }, S = 0.1 }), "o",
 		0.44, on(LUNGE, { T = { -16, -6, 0 }, H = { 6, 5, 0 }, I = 1, g = 1, G = { 0.3, -0.05, -1.2 }, B = { 6, 3, 0 }, S = -0.95 }), "i",
 		0.6, on(LUNGE, { T = { -18, -2, 0 }, H = { 7, 2, 0 }, I = 1, g = 1, G = { 0.28, -0.05, -1.22 }, B = { 3, 3, 0 }, S = -0.95 }), "o", trail = { 0.33, 0.5 } })
@@ -189,14 +195,15 @@ do
 	ACT.stab = { one = stab, two = thrust, dual = weave({ 0.24, stab, 1, "o", 0.38, stab, 2, "i", 0.46, mirror(stab), 1, "o", 0.6, mirror(stab), 2, "i", 0.72, mirror(stab), 3, "o", trail = { 0.28, 0.66 }, hand = "both" }) }
 	local mfore = mirror(fore)
 	ACT.flurry = {
-		one = weave({ 0.12, fore, 1, "o", 0.24, fore, 2, "i", 0.31, fore, 3, "o", 0.42, back, 2, "i", 0.48, back, 3, "o", 0.6, fore, 2, "i", 0.66, fore, 3, "o", 0.77, back, 2, "i", 0.84, back, 3, "o", trail = { 0.14, 0.84 } }),
-		dual = weave({ 0.12, fore, 1, "o", 0.24, fore, 2, "i", 0.33, mfore, 1, "o", 0.44, mfore, 2, "i", 0.52, fore, 1, "o", 0.62, fore, 2, "i", 0.7, cross, 1, "o", 0.8, cross, 2, "i", 0.88, cross, 3, "o", trail = { 0.14, 0.86 }, hand = "both" }),
+		one = weave({ 0.12, fore, 1, "o", 0.18, fore, 2, "i", 0.24, fore, 3, "l", 0.31, fore, 4, "o", 0.42, back, 3, "i", 0.48, back, 4, "o", 0.6, fore, 3, "i", 0.66, fore, 4, "o", 0.77, back, 3, "i", 0.84, back, 4, "o", trail = { 0.14, 0.84 } }),
+		dual = weave({ 0.12, fore, 1, "o", 0.24, fore, 3, "i", 0.32, mfore, 1, "o", 0.42, mfore, 3, "i", 0.51, fore, 1, "o", 0.62, fore, 3, "i", 0.7, cross, 1, "o", 0.8, cross, 2, "i", 0.88, cross, 3, "o", trail = { 0.14, 0.86 }, hand = "both" }),
 		two = weave({ 0.15, fore2, 1, "o", 0.3, fore2, 2, "i", 0.38, fore2, 3, "o", 0.52, back2, 2, "i", 0.6, back2, 3, "o", 0.74, fore2, 2, "i", 0.84, fore2, 3, "o", trail = { 0.17, 0.84 } }),
 	}
 	ACT.sweep = {
 		one = D({ 0.3, on(BACK, { T = { 4, -72, 0 }, H = { 0, 56, 0 }, A = { 94, -20, 84 }, E = 46, W = { 0, 0, -60 }, R = { 0, -18, 0 } }), "o",
-			0.45, on(LUNGE, { T = { -10, 26, 0 }, H = { 3, -20, 0 }, A = { 92, 0, 4 }, E = 2, W = { -76, 0, -86 }, R = { 0, 14, 0 } }), "i",
-			0.68, on(LUNGE, { T = { -12, 80, 0 }, H = { 3, -58, 0 }, A = { 84, 24, -52 }, E = 22, W = { -68, 0, -90 }, R = { 0, 34, 0 } }), "o", trail = { 0.3, 0.66 } }),
+			0.37, on(LUNGE, { T = { -2, -38, 0 }, H = { 2, 30, 0 }, A = { 92, 0, 74 }, E = 6, W = { -86, 0, -86 }, R = { 0, -4, 0 } }), "i",
+			0.45, on(LUNGE, { T = { -10, 26, 0 }, H = { 3, -20, 0 }, A = { 90, 0, 4 }, E = 2, W = { -88, 0, -86 }, R = { 0, 14, 0 } }), "l",
+			0.68, on(LUNGE, { T = { -12, 80, 0 }, H = { 3, -58, 0 }, A = { 84, 24, -52 }, E = 22, W = { -84, 0, -90 }, R = { 0, 34, 0 } }), "o", trail = { 0.3, 0.66 } }),
 		two = D({ 0.31, on(BACK, { T = { 4, -74, 0 }, H = { 0, 58, 0 }, I = 1, g = 1, G = { 0.36, 0.05, -0.95 }, B = { -140, 16, -80 }, R = { 0, -18, 0 } }), "o",
 			0.45, on(LUNGE, { T = { -12, 22, 0 }, H = { 4, -16, 0 }, I = 1, g = 1, G = { 0, -0.05, -1.28 }, B = { 6, 0, -90 }, R = { 0, 14, 0 } }), "i",
 			0.7, on(LUNGE, { T = { -14, 78, 0 }, H = { 4, -56, 0 }, I = 1, g = 1, G = { -0.34, -0.1, -1.02 }, B = { 130, 0, -92 }, R = { 0, 34, 0 } }), "o", trail = { 0.31, 0.68 } }),
@@ -206,8 +213,8 @@ do
 			0.42, on(DEEP, { T = { -50, 0, 0 }, H = { 36, 0, 0 }, A = { 66, 0, -14 }, E = 4, W = { -36, 0, 0 }, a = { 72, 0, 18 }, e = 16 }), "i",
 			0.66, on(DEEP, { T = { -54, 0, 0 }, H = { 40, 0, 0 }, A = { 58, 0, -14 }, E = 6, W = { -36, 0, 0 }, a = { 64, 0, 18 }, e = 18 }), "o", trail = { 0.31, 0.5 } }),
 		two = D({ 0.3, on(BACK, { T = { 20, 0, 0 }, H = { 6, 0, 0 }, I = 1, g = 1, G = { 0, 1.32, -0.35 }, B = { 0, 146, 0 } }), "o",
-			0.42, on(DEEP, { T = { -48, 0, 0 }, H = { 34, 0, 0 }, I = 1, g = 1, G = { 0, -0.35, -1.18 }, B = { 0, -20, 0 } }), "i",
-			0.68, on(DEEP, { T = { -52, 0, 0 }, H = { 38, 0, 0 }, I = 1, g = 1, G = { 0, -0.4, -1.15 }, B = { 0, -26, 0 } }), "o", trail = { 0.31, 0.52 } }),
+			0.42, on(DEEP, { T = { -48, 0, 0 }, H = { 34, 0, 0 }, I = 1, g = 1, G = { 0, -0.35, -1.18 }, B = { 0, 8, 0 } }), "i",
+			0.68, on(DEEP, { T = { -52, 0, 0 }, H = { 38, 0, 0 }, I = 1, g = 1, G = { 0, -0.4, -1.15 }, B = { 0, 7, 0 } }), "o", trail = { 0.31, 0.52 } }),
 	}
 	-- удар щитом: левое плечо вперёд
 	ACT.bash = { one = D({ 0.28, on(BACK, { T = { -4, 40, 0 }, H = { 0, -32, 0 }, a = { 34, -40, -16 }, e = 112 }), "o",
@@ -237,8 +244,8 @@ do
 		two = D({ 0.1, on(DEEP, { T = { -36, 0, 0 }, H = { 24, 0, 0 }, I = 1, g = 1, G = { 0.2, -0.4, -0.95 }, B = { -140, -10, 0 } }), "o",
 			0.45, { T = { 18, 0, 0 }, H = { -4, 0, 0 }, I = 1, g = 1, G = { 0, 1.3, -0.4 }, B = { 0, 140, 0 }, L = { 46, 0, 4 }, K = -96, l = { 12, 0, -4 }, k = -80 }, "o",
 			0.84, { T = { 12, 0, 0 }, H = { 2, 0, 0 }, I = 1, g = 1, G = { 0, 1.32, -0.35 }, B = { 0, 150, 0 }, L = { 56, 0, 4 }, K = -70, l = { 30, 0, -4 }, k = -60 }, "s",
-			1, on(DEEP, { T = { -50, 0, 0 }, H = { 36, 0, 0 }, I = 1, g = 1, G = { 0, -0.35, -1.18 }, B = { 0, -20, 0 } }), "i",
-			1.16, on(DEEP, { T = { -54, 0, 0 }, H = { 40, 0, 0 }, I = 1, g = 1, G = { 0, -0.4, -1.15 }, B = { 0, -26, 0 } }), "o", full = true, len = 1.4, trail = { 0.86, 1.1 } }),
+			1, on(DEEP, { T = { -50, 0, 0 }, H = { 36, 0, 0 }, I = 1, g = 1, G = { 0, -0.35, -1.18 }, B = { 0, 8, 0 } }), "i",
+			1.16, on(DEEP, { T = { -54, 0, 0 }, H = { 40, 0, 0 }, I = 1, g = 1, G = { 0, -0.4, -1.15 }, B = { 0, 7, 0 } }), "o", full = true, len = 1.4, trail = { 0.86, 1.1 } }),
 	}
 	-- сальто назад
 	ACT.vault = { one = D({ 0.2, { T = { 20, 0, 0 }, H = { 10, 0, 0 }, A = { 150, 0, 30 }, E = 20, a = { 150, 0, -30 }, e = 20, I = 0, g = 0, L = { 60, 0, 4 }, K = -40, l = { 60, 0, -4 }, k = -40, O = { 0, 0.5, 0 } }, "o",
@@ -301,8 +308,8 @@ do
 	}
 	-- вращения
 	ACT.spin = {
-		one = D({ 0.3, on(LEGS, { T = { -8, -10, 0 }, H = { 4, 0, 0 }, A = { 88, 0, 66 }, E = 6, W = { -70, 0, -84 }, a = { 70, 0, -70 }, e = 24 }), "o", 0.7, on(LEGS, { T = { -8, -10, 0 }, H = { 4, 0, 0 }, A = { 88, 0, 66 }, E = 6, W = { -70, 0, -84 }, a = { 70, 0, -70 }, e = 24 }), "s", hold = 0.5, turn = 2, trail = { 0.1, 0.9 }, aim = 0 }),
-		dual = D({ 0.3, on(LEGS, { T = { -8, 0, 0 }, H = { 4, 0, 0 }, A = { 88, 0, 68 }, E = 6, W = { -70, 0, -84 }, a = { 88, 0, -68 }, e = 6, w = { -70, 0, -84 } }), "o", 0.7, on(LEGS, { T = { -8, 0, 0 }, H = { 4, 0, 0 }, A = { 88, 0, 68 }, E = 6, W = { -70, 0, -84 }, a = { 88, 0, -68 }, e = 6, w = { -70, 0, -84 } }), "s", hold = 0.5, turn = 2, trail = { 0.1, 0.9 }, hand = "both", aim = 0 }),
+		one = D({ 0.3, on(LEGS, { T = { -8, -10, 0 }, H = { 4, 0, 0 }, A = { 88, 0, 66 }, E = 6, W = { -86, 0, -84 }, a = { 70, 0, -70 }, e = 24 }), "o", 0.7, on(LEGS, { T = { -8, -10, 0 }, H = { 4, 0, 0 }, A = { 88, 0, 66 }, E = 6, W = { -86, 0, -84 }, a = { 70, 0, -70 }, e = 24 }), "s", hold = 0.5, turn = 2, trail = { 0.1, 0.9 }, aim = 0 }),
+		dual = D({ 0.3, on(LEGS, { T = { -8, 0, 0 }, H = { 4, 0, 0 }, A = { 88, 0, 68 }, E = 6, W = { -86, 0, -84 }, a = { 88, 0, -68 }, e = 6, w = { -86, 0, -84 } }), "o", 0.7, on(LEGS, { T = { -8, 0, 0 }, H = { 4, 0, 0 }, A = { 88, 0, 68 }, E = 6, W = { -86, 0, -84 }, a = { 88, 0, -68 }, e = 6, w = { -86, 0, -84 } }), "s", hold = 0.5, turn = 2, trail = { 0.1, 0.9 }, hand = "both", aim = 0 }),
 		two = D({ 0.3, on(LEGS, { T = { -10, -10, 0 }, H = { 6, 0, 0 }, I = 1, g = 1, G = { 0.12, -0.05, -1.25 }, B = { -24, 0, -90 } }), "o", 0.7, on(LEGS, { T = { -10, -10, 0 }, H = { 6, 0, 0 }, I = 1, g = 1, G = { 0.12, -0.05, -1.25 }, B = { -24, 0, -90 } }), "s", hold = 0.5, turn = 2, trail = { 0.1, 0.9 }, aim = 0 }),
 	}
 	ACT.spinthrow = { one = D({ 0.24, on(DEEP, { T = { -18, 0, 0 }, H = { 6, 0, 0 }, A = { 70, 60, 0 }, E = 104, W = { 0, 0, 0 }, I = 0, g = 0, m = true }), "o",
@@ -732,8 +739,8 @@ local function hideOwn(av) -- своя одежда не торчит из до�
 	end
 end
 --- Подвижные детали: плащ, реликвия, парящие осколки. Остальные детали группы привариваем к первой — двигаем только её.
-local function movers(av, slot: string, m, items)
-	local sk, mv = av.sk, {}
+local function movers(av, slot: string, items)
+	local mv = {}
 	if slot == "cloak" then
 		local main, rest, half = {}, {}, {}
 		for _, e in items do
@@ -787,7 +794,7 @@ local function dress(av, slot: string)
 				local m, items = Armor.wear(av.model, { [slot] = v }, { fx = rich() })
 				m.Name = "Gear_" .. slot
 				av.gear[slot] = m
-				movers(av, slot, m, items)
+				movers(av, slot, items)
 			end
 		end)
 		if not ok then warn("[Avatars] " .. slot .. ": " .. tostring(err)) end
@@ -1253,7 +1260,13 @@ local function mannequin(class: string?)
 		out[i] = if n == "Head" then Kit.part(m, V3(1.22, 1.2, 1.2), b[2] * angles(0, 0, pi / 2), col, nil, { shape = "Cylinder" }) else Kit.part(m, b[1], b[2], col)
 		out[i].Name = n
 	end
-	return m, out
+	-- лицо: глаза и брови, чтобы было видно, куда смотрит
+	local face = {}
+	for _, x in { -0.24, 0.24 } do
+		table.insert(face, Kit.part(m, V3(0.13, 0.27, 0.06), CF(x, 0.06, -0.6), "17141a", nil, { shadow = false, name = "Eye" }))
+		table.insert(face, Kit.part(m, V3(0.27, 0.07, 0.06), CF(x, 0.29, -0.6) * angles(0, 0, if x < 0 then -0.12 else 0.12), "3a2a22", nil, { shadow = false, name = "Brow" }))
+	end
+	return m, out, face
 end
 --- Одетая кукла. look — таблица или JSON; без вещей — снаряжение класса. Ступни на нуле, лицом в −Z.
 function Avatars.doll(look, o)
@@ -1278,7 +1291,7 @@ function Avatars.doll(look, o)
 	end
 	parts, link, off = {}, {}, {}
 	local rootY = 2.35
-	local flat = {}
+	local flat, face = {}, nil
 	if sk then
 		local root, hum = model:FindFirstChild("HumanoidRootPart"), model:FindFirstChildOfClass("Humanoid")
 		rootY = root.Size.Y / 2 + hum.HipHeight
@@ -1287,7 +1300,7 @@ function Avatars.doll(look, o)
 		flat = sk.part
 	else
 		if model then model:Destroy() end
-		model, flat = mannequin(class)
+		model, flat, face = mannequin(class)
 		sk = plain()
 	end
 	model.Name = "Doll"
@@ -1306,6 +1319,11 @@ function Avatars.doll(look, o)
 		table.insert(parts, p)
 		table.insert(link, i)
 		table.insert(off, turn)
+	end
+	for _, p in face or {} do
+		table.insert(parts, p)
+		table.insert(link, 2)
+		table.insert(off, p.CFrame)
 	end
 	-- украшения внешности: сдвиг от своей части тела; то, что под доспехами, убираем
 	for _, a in model:GetChildren() do
@@ -1329,7 +1347,7 @@ function Avatars.doll(look, o)
 	-- доспехи
 	local wear = {}
 	for _, slot in SLOTS do if slot ~= "main" and slot ~= "off" then wear[slot] = looks[slot] end end
-	local gear, items = Armor.wear(model, wear, { fx = o.fx or false })
+	local _, items = Armor.wear(model, wear, { fx = o.fx or false })
 	local capeAt, capeRest, capeHalf = {}, {}, {}
 	for _, e in items do
 		local w = e[1]:FindFirstChildOfClass("Weld")

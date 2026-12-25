@@ -6,7 +6,6 @@ local Ctl = require(script.Parent.Parent.Ctl)
 local F = require(script.Parent.Core)
 local S = require(script.Parent.Shapes)
 local Swing = require(script.Parent.Swing)
-local Hit = require(script.Parent.Hit)
 local Props = require(Ctl.Shared.Models.Props)
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos, min, max, clamp = math.pi, math.sin, math.cos, math.min, math.max, math.clamp
@@ -77,14 +76,10 @@ end
 
 ---------------------------------------------------------------- рывки и скачки
 --- Лента за героем на время движения: полосы у ног, груди и головы сливаются в один смаз.
-local function smear(at, c: string, sec: number, h: number?, w: number?)
+local function smear(at, c: string, sec: number, h: number?)
 	local e = F.new(sec)
-	local p = at()
-	local t = e:trail(c, 0.24, p + V(0, 0.4, 0), p + V(0, h or 5, 0), { tr = { { 0, 0.35 }, { 0.5, 0.75 }, { 1, 1 } }, w = { 1, 0.7 }, bright = 1.2 })
-	e:on(function()
-		local q = at()
-		t.a0.CFrame, t.a1.CFrame = CF(q + V(0, 0.4, 0)), CF(q + V(0, h or 5, 0))
-	end)
+	local set = S.wake(e, at(), c, h or 5, 0.26)
+	e:on(function() set(at()) end)
 	return e
 end
 M.smear = smear
@@ -392,7 +387,7 @@ function M.gadget(gid, fx: string, x, z, sec, uid, r, n)
 	F.burst("ring", F.lay(x, z, 0.3), 1, { s = 14, c = c })
 	F.flash(p + V(0, 3, 0), c, 14, 1.4, 0.3)
 	local rim = trap and r and r > 0 and S.hoop(e, F.lay(x, z, 0.25, r * 0.5), 18, c)
-	local lamp = (fx == "totem" or fx == "firetrap") and e:light(p + V(0, if fx == "totem" then 7 else 2, 0), c, 14, 1.1)
+	if fx == "totem" or fx == "firetrap" then e:light(p + V(0, if fx == "totem" then 7 else 2, 0), c, 14, 1.1) end
 	e:on(function(_, dt)
 		if o.step then o.step(e.t, dt) end
 		if rim then rim.set(r * out(min(1, e.t * 3)), 0.14, 0.08, 1 - e.a * (0.3 + 0.12 * sin(e.t * 4))) end

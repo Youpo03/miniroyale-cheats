@@ -623,7 +623,7 @@ Combat.stepZones = stepZones
 
 --- Подтянуть к точке (отрицательное — отбросить).
 function Combat.pull(t, x: number, z: number, dist: number)
-	if t.def and (t.def.ai == "still" or t.boss) then return end
+	if t.def and (t.def.ai == "still" or t.boss) or not t.space then return end -- space нет у того, кого убрали в этот же миг
 	local dx, dz = x - t.x, z - t.z
 	local d = sqrt(dx * dx + dz * dz)
 	if d < 0.5 then return end

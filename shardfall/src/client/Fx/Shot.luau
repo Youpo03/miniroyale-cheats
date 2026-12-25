@@ -6,7 +6,7 @@ local Ctl = require(script.Parent.Parent.Ctl)
 local F = require(script.Parent.Core)
 local S = require(script.Parent.Shapes)
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
-local pi, sin, cos, min, max = math.pi, math.sin, math.cos, math.min, math.max
+local pi, sin, min, max = math.pi, math.sin, math.min, math.max
 local rnd, NEON, FIELD, GLASS, SMOOTH = S.rnd, S.NEON, S.FIELD, S.GLASS, S.SMOOTH
 local EL = F.EL
 local ONE = Vector3.one
@@ -28,7 +28,7 @@ local function arrow(c: string, w: number, s: number, extra)
 		local more = extra and extra(e, cf, r)
 		return function(at, dt)
 			m.CFrame = at
-			t((at * CF(0, 0, 1.2 * s)).Position)
+			t((at * CF(0, 0, -0.55 * s)).Position)
 			if more then more(at, dt) end
 		end
 	end
@@ -211,14 +211,16 @@ end
 local function blade(c1, c2, o) -- летящий серп
 	return function(e, cf, r, el)
 		local hot, col = c1 or el.hot, c2 or el.a
-		local set = S.moon(e, 9, hot, col, 1.05)
+		local set, on = S.moon(e, 9, hot, col, 1.05)
 		local ends = { tail(e, cf.Position, col, 0.5, 0.2), tail(e, cf.Position, col, 0.5, 0.2) }
+		local wake = e:trail(col, 0.13, cf.Position, cf.Position, { tr = { { 0, 0.45 }, { 0.6, 0.8 }, { 1, 1 } }, w = { 1, 0.3 } }) -- прозрачная волна за лезвием
 		local more = stream(e, cf, { [o.p] = { rate = o.rate or 24, s = o.s or 1.2, v = 0.4, c = o.c } })
 		return function(at, dt)
 			local lift = if o.low then at * CF(0, -1.4, 0) else at
 			set(lift, r * 0.95, r * 0.5, 0)
-			ends[1]((lift * CF(r * 0.86, 0, r * 0.3)).Position)
-			ends[2]((lift * CF(-r * 0.86, 0, r * 0.3)).Position)
+			ends[1](on(lift, r * 0.95, 0.94))
+			ends[2](on(lift, r * 0.95, -0.94))
+			wake.a0.CFrame, wake.a1.CFrame = CF(on(lift, r * 0.95, 0.6)), CF(on(lift, r * 0.95, -0.6))
 			more(lift * CF(rnd(-0.8, 0.8) * r, 0, 0))
 		end
 	end
@@ -242,7 +244,7 @@ local function dirk(mesh, size, c, mat, tc, w, extra) -- клинок остри
 		local more = extra and extra(e, cf, r)
 		return function(at, dt)
 			m.CFrame = at * A(0, 0, e.t * 10) * A(-pi / 2, 0, 0)
-			t((at * CF(0, 0, size * 0.4)).Position)
+			t((at * CF(0, 0, size * 0.1)).Position)
 			if more then more(at, dt) end
 		end
 	end

@@ -164,7 +164,7 @@ local function range(v) return if type(v) == "table" then NumberRange.new(v[1], 
 --[[ Частицы. o: tex (имя из Kit.TEX), color | colors {c1,c2}, size {…}, tr {…}, life, rate, speed, spread, acc {x,y,z}, rot, spin, light (0..1), drag, lock, face, enabled ]]
 function Kit.emitter(parent, o)
 	local e = Instance.new("ParticleEmitter")
-	e.Texture = Kit.TEX[o.tex or "glow"] or o.tex
+	e.Texture = Kit.TEX[if o.tex == "glow" then "implode" else o.tex or "implode"] or o.tex -- у forcefield_glow почти нет непрозрачных точек: частиц не видно
 	if o.colors then e.Color = ColorSequence.new(hex(o.colors[1]), hex(o.colors[2] or o.colors[1])) else e.Color = ColorSequence.new(hex(o.color or "ffffff")) end
 	e.Size = seq(o.size or 1)
 	e.Transparency = seq(o.tr or { 0.2, 1 })

@@ -201,9 +201,9 @@ function S.puffs(pos: Vector3, n: number, o)
 			local t = clamp((q - c.lag) / (1 - c.lag), 0, 1)
 			local s = c.s * (if t < 0.25 then out(t / 0.25) else 1 - ((t - 0.25) / 0.75) ^ 1.6)
 			local x = pos + c.f * (o.r or 3) * out(t) + V(0, (o.up or 1.5) * t, 0)
-			local k = min(1, c.cool + t * 0.95)
+			local k = min(1, c.cool + t * 1.25)
 			c.p.Size, c.p.CFrame, c.p.Color = Vector3.one * max(0.05, s), CF(x), if k < 0.5 then c1:Lerp(cm, k * 2) else cm:Lerp(c2, k * 2 - 1)
-			if t <= 0 or t >= 1 then c.p.Transparency = 1 else c.p.Transparency = tr end
+			c.p.Transparency = if t <= 0 or t >= 1 then 1 else tr + max(0, k - 0.6) * 2.2 * (1 - tr) -- остывшие тают
 		end
 	end)
 	return e
@@ -401,7 +401,7 @@ end
 --- Полумесяц из светящихся звеньев, выпуклый вперёд. set(положение, размах r, толщина, прозрачность)
 function S.moon(e, n: number, hot, c, bend: number)
 	local a, b = {}, {}
-	for i = 1, n do a[i], b[i] = e:part("Block", hot), e:part("Block", c, NEON, 0.45) end
+	for i = 1, n do a[i], b[i] = e:part("Block", hot), e:part("Block", c) end
 	return function(at: CFrame, r: number, w: number, tr: number)
 		local R = r / sin(bend)
 		local len = 2 * R * math.tan(bend / n) * 1.12
@@ -410,9 +410,22 @@ function S.moon(e, n: number, hot, c, bend: number)
 			local k = cos(an / bend * pi / 2) ^ 0.7
 			local cf = at * CF(0, 0, R * cos(bend) * 0.4) * A(0, an, 0)
 			a[i].Size, a[i].CFrame, a[i].Transparency = V(len, 0.16, max(0.05, w * 0.34 * k)), cf * CF(0, 0, -R), tr
-			b[i].Size, b[i].CFrame, b[i].Transparency = V(len, 0.1, max(0.05, w * k)), cf * CF(0, 0, -R + w * 0.42 * k), 0.4 + 0.6 * tr
+			b[i].Size, b[i].CFrame, b[i].Transparency = V(len, 0.1, max(0.05, w * k)), cf * CF(0, 0, -R + w * 0.42 * k), 0.1 + 0.9 * tr
 		end
+	end, function(at: CFrame, r: number, u: number): Vector3 -- точка на лезвии: u от -1 до 1
+		local R = r / sin(bend)
+		return (at * CF(0, 0, R * cos(bend) * 0.4) * A(0, u * bend, 0) * CF(0, 0, -R)).Position
 	end
+end
+local WAKE = { { 0.05, 0.17, 0.75, 0.25 }, { 0.3, 0.62, 1, 0.4 }, { 0.74, 0.93, 0.8, 0.25 } } -- низ, верх, жизнь, плотность
+local WHOLE = { { 0.08, 0.95, 1, 0.45 } }
+--- След тела при рывке: полосы на разной высоте. → set(точка у ног)
+function S.wake(e, p: Vector3, c: string, h: number, life: number)
+	local list = {}
+	for i, b in if F.k < 0.5 or F.low then WHOLE else WAKE do
+		list[i] = { e:trail(c, life * b[3], p + V(0, b[1] * h, 0), p + V(0, b[2] * h, 0), { tr = { { 0, b[4] }, { 0.5, 0.75 }, { 1, 1 } }, w = { 1, 0.3 }, bright = 1.3 }), b[1] * h, b[2] * h }
+	end
+	return function(q: Vector3) for _, t in list do t[1].a0.CFrame, t[1].a1.CFrame = CF(q + V(0, t[2], 0)), CF(q + V(0, t[3], 0)) end end
 end
 S.NEON, S.FIELD, S.GLASS, S.SMOOTH = NEON, FIELD, GLASS, SMOOTH
 return S

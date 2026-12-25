@@ -4,10 +4,9 @@
 local Ctl = require(script.Parent.Parent.Ctl)
 local F = require(script.Parent.Core)
 local S = require(script.Parent.Shapes)
-local Hit = require(script.Parent.Hit)
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
-local pi, sin, cos, min, max, clamp = math.pi, math.sin, math.cos, math.min, math.max, math.clamp
-local rnd, out, NEON, FIELD, GLASS, SMOOTH = S.rnd, S.out, S.NEON, S.FIELD, S.GLASS, S.SMOOTH
+local pi, sin, min, max, clamp = math.pi, math.sin, math.min, math.max, math.clamp
+local rnd, NEON, FIELD, GLASS, SMOOTH = S.rnd, S.NEON, S.FIELD, S.GLASS, S.SMOOTH
 local EL = F.EL
 local M = { own = {} } -- own[id] = список эффектов существа
 
@@ -97,7 +96,7 @@ function M.dash(id, x1, z1, x2, z2, sec: number, fx)
 	local look = RUSH[fx or ""] or { "fff0d8>c0a078>5a4632", "dust", nil }
 	sec = max(0.06, sec)
 	local e = hold(id, F.new(sec, 0, 0))
-	local t = e:trail(look[1], 0.32, a, a + V(0, s * 2, 0), { tr = { { 0, 0.3 }, { 0.5, 0.7 }, { 1, 1 } }, w = { 1, 0.6 }, bright = 1.2 })
+	local wake = S.wake(e, a, look[1], 1 + s * 2, 0.34)
 	local n1 = e:stream(look[2], { at = a, rate = 40, s = 1.4 + s, c = look[3], dir = V(0, 1, 0) - f, spread = 28 })
 	local n2 = e:stream("dust", { at = a, rate = 24, s = 1.4 + s, dir = V(0, 1, 0) - f, spread = 34 })
 	F.snd(if fx == "fire" then "boom_fire" else "boom_earth", a, { vol = 0.7, pitch = 1.2 })
@@ -105,7 +104,7 @@ function M.dash(id, x1, z1, x2, z2, sec: number, fx)
 	e:on(function(q)
 		local m = ent(id)
 		local p = if m then V(m.x, m.y, m.z) else a:Lerp(b, q)
-		t.a0.CFrame, t.a1.CFrame = CF(p + V(0, 0.4, 0)), CF(p + V(0, 0.6 + s * 2, 0))
+		wake(p)
 		n1.at.CFrame, n2.at.CFrame = F.aim(p + V(0, 1, 0), V(0, 1, 0) - f), F.aim(p + V(0, 0.4, 0), V(0, 1, 0) - f)
 	end)
 	F.after(sec, function()
