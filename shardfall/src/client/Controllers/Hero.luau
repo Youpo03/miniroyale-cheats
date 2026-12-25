@@ -40,6 +40,7 @@ local jumpOn = nil
 local flags = {}
 local serverHp, serverMp, spent, spentN = 1, 0, {}, 0
 local bud, bx, bz = 60, 0, 0 -- запас хода, который даёт сервер
+local jumpT = -9 -- когда тело переставили далеко
 local latT = -100
 
 local function inDungeon(): boolean return Ctl.player:GetAttribute("Dungeon") ~= nil end
@@ -280,8 +281,8 @@ local function place(x: number, y: number, z: number, yaw: number)
 		early = { x, y, z, yaw, os.clock() }
 		return
 	end
-	local p = root.Position
-	local far = sqrt((p.X - x) ^ 2 + (p.Z - z) ^ 2) > 60
+	-- тело сервер двигает ещё до этого сообщения: сравниваем с тем местом, где видели себя в прошлом кадре
+	local far = sqrt((bx - x) ^ 2 + (bz - z) ^ 2) > 60 or os.clock() - jumpT < 1
 	Hero.halt()
 	pushX, pushZ, faceT = 0, 0, 0
 	bud, bx, bz = 60, x, z
@@ -474,6 +475,11 @@ function Hero.step(dt: number)
 	local p = root.Position
 	local moved = sqrt((p.X - bx) ^ 2 + (p.Z - bz) ^ 2)
 	bud, bx, bz = max(0, min(70 + Hero.walk, bud + Hero.walk * 1.5 * dt) - moved), p.X, p.Z
+	if moved > 60 then
+		-- перенесли: старое движение тянуло бы обратно
+		jumpT = os.clock()
+		Hero.halt()
+	end
 	if hold and stepHold() then return end
 	local free = Hero.alive and Hero.flag("stun") == 0 and Hero.flag("freeze") == 0
 	local speed = if not free or Hero.flag("root") > 0 then 0 else Hero.walk * (1 - Hero.drag)

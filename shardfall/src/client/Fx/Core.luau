@@ -135,17 +135,24 @@ local function rest(sec: number, key: string, o, n: number?)
 	rests[#rests + 1] = { F.clock + sec, key, o, n or 0 }
 	F.load += n or 0
 end
--- то, что пролежало без дела весь промежуток, больше не нужно
+-- что пролежало без дела весь промежуток (8 с), больше не нужно: убираем понемногу каждый кадр
 local trimT = 0
-local function trim()
-	local left = 200
+local function trim(dt: number)
+	trimT += dt
+	if trimT > 8 then
+		trimT = 0
+		for _, p in pools do p.cut, p.low = p.low, #p.free end
+	end
+	local left = 6
 	for _, p in pools do
-		while p.low > 0 and #p.free > 0 and left > 0 do
-			kill(table.remove(p.free))
-			p.low -= 1
+		while (p.cut or 0) > 0 and left > 0 do
+			local o = table.remove(p.free)
+			p.cut -= 1
+			if not o then p.cut = 0 break end
+			kill(o)
 			left -= 1
+			p.low = min(p.low, #p.free)
 		end
-		p.low = #p.free
 	end
 end
 
@@ -550,8 +557,8 @@ function F.shake(p: number, sec: number, at: Vector3?, r: number?)
 end
 
 ---------------------------------------------------------------- цикл
-local QUAL = { low = { 0.5, 260, 2 }, auto = { 1, 700, 6 }, high = { 1.35, 1300, 8 } }
---- Настройка качества: low | auto | high.
+local QUAL = { low = { 0.5, 260, 2 }, weak = { 0.7, 420, 4 }, auto = { 1, 700, 6 }, high = { 1.35, 1300, 8 } }
+--- Качество: low | weak (слабое устройство) | auto | high — доля частиц, предел живых, огней.
 function F.quality(name: string)
 	local q = QUAL[name] or QUAL.auto
 	if F.mode == name then return end
@@ -615,11 +622,7 @@ function F.step(dt: number)
 			if k <= 0 then lampOff(l) else l.light.Brightness = l.b * k * k end
 		end
 	end
-	trimT += dt
-	if trimT > 8 then
-		trimT = 0
-		trim()
-	end
+	trim(dt)
 end
 --- Убрать всё немедленно (выход из мира, смена места).
 function F.clear()

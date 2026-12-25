@@ -135,6 +135,11 @@ local function stepChan(now: number)
 		endChan(true)
 		return
 	end
+	-- клавиша отпущена; даже самое короткое касание (и нажатие из очереди) даёт видимую вспышку
+	if not held[ch.slot] and now - ch.t >= 0.2 then
+		endChan(true)
+		return
+	end
 	if ch.sk.type == "beam" then
 		local x, z = Ctl.Input.aim(ch.sk.len)
 		local dx, dz = (x or p.X) - p.X, (z or p.Z) - p.Z
@@ -214,6 +219,7 @@ local function cast(slot: number, again: boolean?)
 		once[slot] = true
 	end
 	if Ctl.Avatars and Ctl.Avatars.cast then Ctl.Avatars.cast(Ctl.player, id, c.cast, x, z) end
+	emit("cast", Ctl.uid, id, c.cast, x, z) -- своему герою сервер этого события не шлёт, а эффекты его ждут
 	if TURN[sk.type] and not sk.self and sk.type ~= "dash" and sk.type ~= "leap" then H.face(yaw, max(0.25, c.cast * 0.6)) end
 	if sk.type == "melee" then
 		local hits = c.hits or 1
@@ -244,7 +250,6 @@ function Skill.hold(slot: number, down: boolean)
 		press(slot)
 	else
 		held[slot], once[slot] = nil, nil
-		if chan and chan.slot == slot then endChan(true) end
 	end
 end
 --- Зажатые клавиши: последняя нажатая — первой, основная атака — когда больше нечего.
@@ -316,9 +321,11 @@ end
 function Skill.flask(i: number)
 	local f = flaskOf(i)
 	if not Ctl.Hero.alive then return end
-	if not f then return refuse("flask" .. i, "empty") end
 	local now = Ctl.now()
-	if charges(i, f) < 1 then return refuse("flask" .. i, "cd") end
+	if not f or charges(i, f) < 1 then
+		refuse("flask" .. i, if f then "cd" else "empty")
+		return
+	end
 	if flaskT > now then
 		if flaskT - now <= BUFFER then queue = { slot = "flask" .. i, till = flaskT + 0.15, flask = i } end
 		return
@@ -374,7 +381,10 @@ local function nocast(slot: number, why: string?)
 		if q.slot == slot and d < bd then r, ri, bd = q, i, d end
 	end
 	local w = if why then WHY[why] or why else nil
-	if not r then return refuse(slot, w) end
+	if not r then
+		refuse(slot, w)
+		return
+	end
 	table.remove(sent, ri)
 	if chan and chan.rec == r then
 		chan = nil
@@ -416,7 +426,7 @@ function Skill.init()
 	State.on("char", function(list)
 		for _, path in list do
 			local part = string.match(path, "^char/(%a+)")
-			if not part or PARTS[part] then return stale(true) end
+			if not part or PARTS[part] then stale(true) end
 		end
 	end)
 	State.on("acc/pet", function() stale(true) end)

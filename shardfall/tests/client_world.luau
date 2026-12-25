@@ -40,7 +40,7 @@ c:admin("god")
 
 ---------------------------------------------------------------- город
 run(3)
-T.ok(C.World.region == "town" and C.World.place and C.World.place.id == "hearth", "герой в городе", C.World.region)
+T.ok(C.World.region == "town" and C.World.place == "hearth", "герой в городе", C.World.region)
 T.ok(count("Folk") >= 9, "жители города на месте", count("Folk"))
 T.ok(Green.done and count("Green") > 20, "природа поставлена", count("Green"))
 T.ok(Spots.find("wp:hearth").st == "on", "камень города открыт", Spots.find("wp:hearth").st)
@@ -69,7 +69,7 @@ for _, q in Data.list.places do
 	run(1.6)
 	regions[C.World.region or "?"] = true
 	T.ok(C.World.region == q.region, "регион места " .. q.id, C.World.region)
-	T.ok(C.World.place and C.World.place.id == q.id, "место " .. q.id, C.World.place and C.World.place.id)
+	T.ok(C.World.place == q.id, "место " .. q.id, C.World.place)
 	T.ok(Green.done, "природа достроена у " .. q.id)
 	if #M.errors > 0 then break end
 end

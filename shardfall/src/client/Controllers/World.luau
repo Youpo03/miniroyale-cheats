@@ -1,6 +1,6 @@
 --!nonstrict
 --[[ Открытый мир глазами игрока: свет, погода и музыка региона, природа, жители, точки, живые постройки, события.
-World.region (id), World.place (запись места или nil), World.changed (Signal: "region"|"place", id) · World.ground(x, z, y?) → высота земли, и в подземелье тоже
+World.region, World.place — id региона и места (nil — вне места), World.changed (Signal: "region"|"place", id) · World.ground(x, z, y?) → высота земли, и в подземелье тоже
 World.npc(id) → {model, pos} · World.mood(таблица|nil, сек?) — временный свет поверх остального (поля — World/Sky) · World.flash(сила, сек)
 Вся работа — в помощниках client/World/*; здесь они запускаются по очереди и делят кадр. ]]
 local CollectionService = game:GetService("CollectionService")
@@ -81,7 +81,7 @@ local function light(sec: number?)
 	local t = Sky.look(Data.regions[r].light)
 	for k, v in LOOK[r] or {} do t[k] = v end
 	Sky.set("region", t, sec)
-	Sky.set("place", World.place and PLACE[World.place.id] or nil, sec)
+	Sky.set("place", World.place and PLACE[World.place] or nil, sec)
 end
 function World.mood(t, sec: number?) Sky.set("mood", t, sec or (t and t.sec) or 1.5) end
 function World.flash(k: number, sec: number?) Sky.flash(k, sec) end
@@ -108,7 +108,8 @@ local function where()
 	local f = Here.focus
 	local id = (Here.pos and Ctl.player:GetAttribute("Region")) or WorldMap.regionAt(f.X, f.Z)
 	if not Data.regions[id] then id = WorldMap.regionAt(f.X, f.Z) end
-	local p = WorldMap.placeAt(f.X, f.Z, 14)
+	local q = WorldMap.placeAt(f.X, f.Z, 14)
+	local p = q and q.id or nil
 	local quick = if World.region == nil then 0 elseif Here.moved < 0.6 then 0.8 else 3
 	if World.region ~= id then
 		World.region, World.place = id, p
@@ -119,7 +120,7 @@ local function where()
 	elseif World.place ~= p then
 		World.place = p
 		light(quick)
-		World.changed:Fire("place", p and p.id or nil)
+		World.changed:Fire("place", p)
 	end
 end
 
@@ -242,7 +243,6 @@ function World.spot(key: string) return Spots.find(key) end
 ---------------------------------------------------------------- миг темноты при переносе
 local shade
 local function blink()
-	if Ctl.Flow and Ctl.Flow.fade then return end
 	if not shade then
 		local root = Ui.screen("Blink", 90, { full = true })
 		shade = Ui.frame(root, { s = Ui.U(1, 0, 1, 0), bg = "05060a", tr = 1 })

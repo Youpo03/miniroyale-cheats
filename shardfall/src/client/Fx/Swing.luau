@@ -34,7 +34,7 @@ function W.slash(o)
 		q = min(1, q + min(dt / T, 0.24)) -- при редких кадрах дуга всё равно остаётся круглой
 		if q < 1 then e.life = max(e.life, e.t + 0.03) end
 		local pos = o.follow and o.follow()
-		if pos then last = pos end
+		if pos then last = pos + V(0, h, 0) end
 		local an = a0 * (1 - 2 * (1 - (1 - q) ^ 2.2))
 		for _, l in L do l[3].a0.CFrame, l[3].a1.CFrame = CF(point(an, reach * l[1])), CF(point(an, reach * l[2])) end
 		tick += dt

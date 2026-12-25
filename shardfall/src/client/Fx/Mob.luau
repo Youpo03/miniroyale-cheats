@@ -29,6 +29,17 @@ local function hold(id, e)
 end
 function M.off(id) for _, e in table.clone(M.own[id] or {}) do e:stop(0.2) end end
 
+--- Замах со стихией: сила стягивается к телу до самого удара.
+function M.charge(e, dt: string, wind: number)
+	local c = EL[dt] or EL.void
+	local s = clamp(e.radius, 1, 6)
+	local function at() return if Ctl.Entities.mid then Ctl.Entities.mid(e) else F.at(e.x, e.z, 3) end
+	local q = hold(e.id, F.new(min(wind, 2.5), 0.1, 0.1))
+	local pull = q:stream("suck", { at = CF(at()), vol = V(1, 1, 1) * (4 + s * 2.4), rate = 24, v = 4 + s * 2.2, s = 0.9 + s * 0.2, c = c.hot .. ">" .. c.a })
+	local glow = q:stream("glow", { at = at(), rate = 9, s = 3 + s * 1.6, c = c.a, life = 0.9 })
+	q:on(function() pull.at.CFrame, glow.at.CFrame = CF(at()), CF(at()) end)
+end
+
 ---------------------------------------------------------------- бросок дугой
 local LOB = {
 	rock = function(e, r) local m = e:mesh("Rock_Round_01", "8a7c68", SMOOTH) m.Size = V(1, 1, 1) * 3 return m, { dust = { rate = 16, s = 1.7 } } end,

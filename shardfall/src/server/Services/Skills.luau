@@ -510,6 +510,7 @@ DO.flicker = function(h, sk, c, a)
 			local t = list[random(#list)]
 			if t == lastT and #list > 1 then t = list[random(#list)] end
 			lastT = t
+			Hero.allow(h, sqrt((t.x - h.x) ^ 2 + (t.z - h.z) ^ 2) + 10)
 			Relay.near(sp, t.x, t.z, { "flick", h.player.UserId, r1(t.x), r1(t.z), t.id })
 			Combat.strike(h, t, packet(c, a.mult))
 			if i == 1 then Skills.practice(h, sk) end
@@ -600,17 +601,15 @@ function Skills.cast(h, slot: number, x: number, z: number): (boolean, string?)
 	local id = if slot == 0 then SkillCalc.basicFor(h.sheet) else char.bar[tostring(slot)]
 	local sk = id and Data.skills[id]
 	if not sk then return false end
-	if slot > 0 and not char.skills[id] then return false, "err_known" end
+	if slot > 0 and not char.skills[id] then return false, "err_unlearned" end
 	if (h.busy or 0) > now + 0.13 then return false end
-	if h.channel then
-		if h.channel.sk == sk then return true end
-		stopChannel(h)
-	end
+	if h.channel and h.channel.sk == sk then return true end
 	local ok, why = SkillCalc.usable(h.sheet, sk)
 	if not ok then return false, why end
 	local c = Hero.calc(h, id)
 	if (h.cds[id] or 0) > now + 0.12 then return false, "err_cd" end
 	if not Skills.pay(h, c) then return false, "err_mana" end
+	stopChannel(h) -- луч гаснет, только когда новый приём правда начался
 	h.combatCast, h.castT = now, now
 	local dx, dz = x - h.x, z - h.z
 	local yaw = if dx * dx + dz * dz > 0.3 then math.atan2(-dx, -dz) else h.yaw
@@ -651,7 +650,16 @@ end
 --- Рывок-уклонение (LeftShift).
 function Skills.dodge(h, dx: number, dz: number)
 	local now = Clock.now
-	if h.dead or not h.space or (h.dodgeT or 0) > now + 0.1 or Combat.has(h, "freeze") or Combat.has(h, "stun") or Combat.has(h, "root") then return false end
+	if h.dead or not h.space then return false end
+	if (h.dodgeT or 0) > now + 0.1 then
+		-- у клиента часы ушли вперёд: напомним, сколько осталось
+		Relay.to(h, { "cd", "dodge", floor(h.dodgeT * 100) / 100, floor(h.sheet.dodgeCd * 100) / 100 })
+		return false
+	end
+	if Combat.has(h, "freeze") or Combat.has(h, "stun") or Combat.has(h, "root") then
+		Relay.to(h, { "nocast", "dodge", "err_stun" })
+		return false
+	end
 	h.dodgeT = now + h.sheet.dodgeCd
 	stopChannel(h)
 	h.busy = now + 0.12

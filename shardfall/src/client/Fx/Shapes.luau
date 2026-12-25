@@ -184,22 +184,26 @@ function S.puffs(pos: Vector3, n: number, o)
 	local e = F.new(o.life or 0.6)
 	local list = {}
 	local c1, c2 = hex(o.c1), hex(o.c2 or o.c1)
-	local turn = rnd(0, 6)
+	local cm = if o.cm then hex(o.cm) else c1:Lerp(c2, 0.5)
+	local turn, tr = rnd(0, 6), o.tr or 0
 	for i = 1, n do
 		local p = e:part("Ball", c1, o.mat or SMOOTH)
 		local an = turn + i / n * 2 * pi + rnd(-0.3, 0.3)
 		local y = if o.flat then rnd(0, 0.12) else rnd(-0.2, 1)
 		local f = V(sin(an), y, cos(an))
 		if o.dir then f = (f * 0.6 + o.dir).Unit end
-		list[i] = { p = p, f = f * rnd(0.6, 1), s = (o.s or 2) * rnd(0.65, 1.2), lag = rnd(0, 0.18) }
+		-- у каждого клуба свой жар: ближние к середине светлее и крупнее, дальние уже остыли
+		local far = rnd(0.35, 1)
+		list[i] = { p = p, f = f * far, s = (o.s or 2) * rnd(0.75, 1.15) * (1.3 - far * 0.65), lag = rnd(0, 0.18), cool = (far - 0.35) * 0.75 + rnd(0, 0.12) }
 	end
 	e:on(function(q)
 		for _, c in list do
 			local t = clamp((q - c.lag) / (1 - c.lag), 0, 1)
 			local s = c.s * (if t < 0.25 then out(t / 0.25) else 1 - ((t - 0.25) / 0.75) ^ 1.6)
 			local x = pos + c.f * (o.r or 3) * out(t) + V(0, (o.up or 1.5) * t, 0)
-			c.p.Size, c.p.CFrame, c.p.Color = Vector3.one * max(0.05, s), CF(x), c1:Lerp(c2, min(1, t * 1.5))
-			if t <= 0 or t >= 1 then c.p.Transparency = 1 else c.p.Transparency = 0 end
+			local k = min(1, c.cool + t * 0.95)
+			c.p.Size, c.p.CFrame, c.p.Color = Vector3.one * max(0.05, s), CF(x), if k < 0.5 then c1:Lerp(cm, k * 2) else cm:Lerp(c2, k * 2 - 1)
+			if t <= 0 or t >= 1 then c.p.Transparency = 1 else c.p.Transparency = tr end
 		end
 	end)
 	return e

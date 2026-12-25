@@ -88,7 +88,8 @@ end
 --- Имя клавиши из ввода, перечисления или строки; nil — это не клавиша и не кнопка мыши.
 local function nameOf(x: any): string?
 	if type(x) == "string" then return if codeOf(x) then DIGIT[x] or x else nil end
-	if typeof(x) == "InputObject" then x = if x.UserInputType == UT.Keyboard then x.KeyCode else x.UserInputType end
+	-- InputObject для typeof — обычный Instance
+	if typeof(x) == "Instance" then x = if x.UserInputType == UT.Keyboard then x.KeyCode else x.UserInputType end
 	if typeof(x) ~= "EnumItem" then return nil end
 	if x.EnumType == UT then return MNAME[x.Name] end
 	if x.EnumType ~= KC or PAD[x.Name] then return nil end

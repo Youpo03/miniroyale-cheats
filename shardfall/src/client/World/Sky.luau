@@ -1,7 +1,8 @@
 --!nonstrict
 --[[ Свет, воздух и небо. Слои от младшего к старшему: region, place, dungeon, event, mood; каждый — таблица замен или функция(t), правящая итог.
 Sky.set("region", таблица | функция | nil, сек = 3) — плавно перейти · Sky.flash(сила, сек) — вспышка (молния, гибель босса) · Sky.look(запись Data.light) → таблица
-Поля: clock bright density haze glare offset sat contrast lift bloom size th rays stars diff spec soft expo — числа; amb out fog decay tint — цвета; sun — видны ли светила ]]
+Поля: clock bright density haze glare offset sat contrast lift bloom size th rays stars diff spec soft expo — числа; amb out fog decay tint — цвета; sun — видны ли светила;
+linear = {ближе, дальше} — прямой туман вместо дымки (подземелья: за ним прячутся выключенные зоны) ]]
 local Lighting = game:GetService("Lighting")
 local Ctl = require(script.Parent.Parent.Ctl)
 local Kit = require(Ctl.Shared.Models.Kit)
@@ -17,7 +18,7 @@ local from, to, k, time = nil, nil, 1, 3
 local cur = Sky.cur
 local fx, last = {}, {}
 local flash, flashT, flashK = 0, 1, 0
-local sun = true
+local sun, linear = true, nil
 
 local function effect(class: string, name: string)
 	local i = Lighting:FindFirstChildOfClass(class)
@@ -47,7 +48,7 @@ local function total()
 		if type(l) == "function" then l(t)
 		elseif l then
 			for n, v in l do
-				if COL[n] then t[n] = hex(v) elseif NUM[n] or n == "sun" then t[n] = v end
+				if COL[n] then t[n] = hex(v) elseif NUM[n] or n == "sun" or n == "linear" then t[n] = v end
 			end
 		end
 	end
@@ -75,6 +76,12 @@ local function apply()
 	put(Lighting, "EnvironmentSpecularScale", c.spec)
 	put(Lighting, "ShadowSoftness", c.soft)
 	put(Lighting, "ExposureCompensation", c.expo)
+	if linear then
+		put(Lighting, "FogColor", c.fog)
+		put(Lighting, "FogStart", linear[1])
+		put(Lighting, "FogEnd", linear[2])
+	else put(Lighting, "FogEnd", 100000) end
+	put(fx.air, "Parent", if linear then nil else Lighting)
 	put(fx.air, "Density", c.density)
 	put(fx.air, "Haze", c.haze)
 	put(fx.air, "Glare", c.glare)
@@ -96,7 +103,7 @@ function Sky.set(layer: string, v, sec: number?)
 	if layers[layer] == nil and v == nil then return end
 	layers[layer] = v
 	to = total()
-	sun = to.sun
+	sun, linear = to.sun, to.linear
 	if not cur.clock or sec == 0 then
 		for n, x in to do cur[n] = x end
 		k = 1

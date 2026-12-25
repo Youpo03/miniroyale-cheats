@@ -240,6 +240,7 @@ function Hero.revive(h, pct: number, x: number?, z: number?)
 	h.hp, h.mp = max(1, h.maxHp * pct), max(h.mp, h.maxMp * 0.5)
 	h.player:SetAttribute("Dead", nil)
 	Combat.buff(h, "iframe", 2)
+	if h.hum then h.hum.WalkSpeed = h.sheet.walk end
 	if x then Hero.place(h, x, z) end
 	Net.fire(h.player, "Alive")
 	Relay.near(h.space, h.x, h.z, { "revive", h.player.UserId, h.x, h.z })
@@ -530,11 +531,8 @@ local function track(dt: number)
 			local d = sqrt(dx * dx + dz * dz)
 			local walk = h.sheet.walk
 			h.budget = min(70 + walk, (h.budget or 0) + walk * 1.5 * dt)
-			if now - (h.placeT or 0) < 0.7 then
-				-- ждём, пока клиент примет перенос
-				if d < 40 then h.placeT = 0 end
-				continue
-			end
+			-- сразу после переноса от клиента ещё идут старые положения: далёкие пропускаем, а не наказываем
+			if d > 40 and now - (h.placeT or 0) < 1.2 then continue end
 			if d > h.budget then
 				-- слишком быстро: возвращаем на место
 				h.strikes = (h.strikes or 0) + 1

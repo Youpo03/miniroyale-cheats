@@ -175,19 +175,28 @@ function Inv.unequip(h, slot: string, to: string?): (boolean, string?)
 		if not k then return false, "err_full" end
 		path = "char/inv/" .. k
 	end
-	h.P:set("char/equip/" .. slot, nil)
-	h.P:set(path, it)
 	local o = h.char.equip.off
 	local ob = slot == "main" and o and Items.base(o)
+	local spare -- колчан без лука не держится: ему тоже нужна ячейка
+	if ob and ob.kind == "quiver" then
+		for i = 1, Balance.INV_SIZE do
+			local k = "char/inv/" .. i
+			if k ~= path and not h.char.inv[tostring(i)] then
+				spare = k
+				break
+			end
+		end
+		if not spare then return false, "err_full" end
+	end
+	h.P:set("char/equip/" .. slot, nil)
+	h.P:set(path, it)
 	if ob and ob.cat == "weapon" then
 		-- второе оружие переходит в правую руку
 		h.P:set("char/equip/off", nil)
 		h.P:set("char/equip/main", o)
-	elseif ob and ob.kind == "quiver" then
-		-- колчан без лука не держится
+	elseif spare then
 		h.P:set("char/equip/off", nil)
-		local k = Inv.free(h)
-		if k then h.P:set("char/inv/" .. k, o) else Svc.Loot.lose(h.P, o) end
+		h.P:set(spare, o)
 	end
 	Inv.changed(h)
 	return true

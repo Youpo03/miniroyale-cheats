@@ -5,7 +5,7 @@ Spots.slow() · Spots.step(dt) · Spots.event(ключ, событие|nil) · S
 local Ctl = require(script.Parent.Parent.Ctl)
 local Data, Shared = Ctl.Data, Ctl.Shared
 local Props, Kit = require(Shared.Models.Props), require(Shared.Models.Kit)
-local WorldMap, Layout, Quests, Runs = require(Shared.Game.WorldMap), require(Shared.Game.Layout), require(Shared.Game.Quests), require(Shared.Game.Runs)
+local WorldMap, Layout, Runs = require(Shared.Game.WorldMap), require(Shared.Game.Layout), require(Shared.Game.Runs)
 local Ui, Comp = require(script.Parent.Parent.UI.Ui), require(script.Parent.Parent.UI.Comp)
 local Here = require(script.Parent.Here)
 local Height = require(script.Parent.Height)

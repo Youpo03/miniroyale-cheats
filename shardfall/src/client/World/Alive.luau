@@ -46,7 +46,7 @@ function Alive:step()
 	local parts, cfs, n = self.parts, self.cfs, 0
 	local lamps = if Here.level == 1 then 70 else LIGHTS
 	for m, e in self.list do
-		if e.empty then continue end
+		if e.empty or not m.Parent then continue end
 		-- дальние перепроверяем изредка
 		if e.far and (turn + e.far) % 20 ~= 0 then continue end
 		local dx, dz = e.pos.X - f.X, e.pos.Z - f.Z
