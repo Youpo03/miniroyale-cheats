@@ -251,7 +251,7 @@ local GLOW = { lit = Theme.color("ffb84a"), add = Theme.color("3ac0ff"), del = T
 local SIZE = { road = 19, small = 30, notable = 47, key = 92, socket = 48, start = 86 } -- поперечник рисунка вблизи, единиц древа
 local PIC = { road = "road", small = "small", notable = "big", key = "key", socket = "gem", start = "start" }
 local ICON = { small = 16, notable = 24, key = 34, socket = 20, start = 38 }
-local FAR = { road = { "dot", 5.5, 15 }, small = { "dot", 7, 22 }, notable = { "dot2", 13, 42 }, key = { "dot3", 25, 84 }, socket = { "dot2", 11, 36 }, start = { "start", 24, 86 } } -- издалека: рисунок, точек экрана, не меньше единиц древа
+local FAR = { road = { "dot", 5.5, 15 }, small = { "dot", 8, 24 }, notable = { "dot2", 15, 46 }, key = { "dot3", 29, 92 }, socket = { "dot2", 13, 38 }, start = { "start", 30, 86 } } -- издалека: рисунок, точек экрана, не меньше единиц древа
 
 local R, CELL, GRID = 1780, 445, 130 -- половина стороны полотна; сторона куска; ячейка для поиска узла под курсором
 local NEAR = 0.66 -- точек экрана на единицу древа: с этого приближения видны значки
@@ -406,14 +406,20 @@ function Sky.new(parent, o)
 		elseif not c then
 			local rare = kind ~= "small"
 			c = STEEL:Lerp(d.tint, if rare then 0.55 else 0.28)
-			c = if st == "open" then c:Lerp(GOLD, 0.6) elseif rare then c:Lerp(WHITE, 0.12) else c end
+			c = if st == "open" then c:Lerp(GOLD, 0.6) elseif rare then c:Lerp(WHITE, 0.12) else c
 		end
 		if unit then
 			local q = FAR[kind]
 			local s = max(q[3], q[2] * unit) * (if on and kind ~= "start" then 1.3 else 1)
 			i.Size = U(0, s, 0, s)
 			paint(i, q[1], c, if on or STATE[st] or kind == "key" or kind == "start" then 0 elseif st == "open" then 0.1 elseif kind == "road" then 0.45 else 0.22)
-			if d.pic then d.pic.Visible = false end
+			if kind == "start" then
+				-- знаки классов видны с любой высоты
+				if not d.pic then d.pic = Comp.icon(i, d.icon, { size = 10, a = "c", z = 2 }) end
+				local w = floor(s * 0.5)
+				d.pic.Size, d.pic.Visible, d.pic.ImageColor3 = U(0, w, 0, w), true, d.color:Lerp(WHITE, if on then 0.5 else 0.15)
+			elseif d.pic then d.pic.Visible = false end
+			if on and Art.failed ~= true then i.ImageColor3 = c:Lerp(WHITE, 0.25) elseif st == "idle" and kind ~= "start" and Art.failed ~= true then i.ImageColor3 = c:Lerp(WHITE, 0.14) end
 		else
 			local s = SIZE[kind]
 			i.Size = U(0, s, 0, s)
@@ -427,6 +433,7 @@ function Sky.new(parent, o)
 			if icon then
 				if not d.pic then d.pic = Comp.icon(i, icon, { size = ICON[kind], a = "c", z = 2 }) elseif kind == "socket" then Ctl.Icons.set(d.pic, icon) end
 				d.pic.Visible = true
+				if kind == "start" then d.pic.Size = U(0, ICON.start, 0, ICON.start) end
 				d.pic.ImageColor3 = if on then col:Lerp(WHITE, 0.25) elseif st == "del" then col:Lerp(DARK, 0.4) elseif st == "open" or st == "hot" then col else col:Lerp(DARK, if kind == "small" then 0.4 else 0.22)
 			end
 		end
@@ -548,7 +555,8 @@ function Sky.new(parent, o)
 		local q = k * Ui.scale
 		local L = if q >= NEAR then 0 else ceil(log(NEAR / q) / log(1.5))
 		if L ~= LOD then
-			LOD, unit = L, if L == 0 then nil else 1.5 ^ (L - 0.5) / NEAR
+			local u = 1.5 ^ (L - 0.5) / NEAR
+			LOD, unit = L, if L == 0 then nil else u * clamp((5.2 / u) ^ 0.75, 0.42, 1) -- на телефоне древо целиком мельче, точки — тоже
 			stale = true
 			drawMarks()
 		end
@@ -582,8 +590,10 @@ function Sky.new(parent, o)
 		api.x, api.y, api.k, api.far = x, y, k, far
 	end
 	local flight, goal, vx, vy = nil, nil, 0, 0
+	api.moves = 0 -- сколько раз двигали камеру
 	function api.fly(tx: number, ty: number, tk: number?, sec: number?)
 		goal, vx, vy = nil, 0, 0
+		api.moves += 1
 		tk = clamp(tk or k, lo, hi)
 		if sec == 0 then
 			x, y, k, flight = tx, ty, tk, nil
@@ -608,6 +618,7 @@ function Sky.new(parent, o)
 	end
 	function api.zoom(f: number, p: Vector2?)
 		flight, vx, vy = nil, 0, 0
+		api.moves += 1
 		p = p or V2(cx, cy)
 		goal = { clamp((if goal then goal[1] else k) * f, lo, hi), p, x + (p.X - cx) / k, y + (p.Y - cy) / k }
 	end
@@ -652,6 +663,7 @@ function Sky.new(parent, o)
 		if fingers[id] then return end
 		fingers[id] = { p = p, p0 = p, t = os.clock() }
 		count += 1
+		api.moves += 1
 		flight, goal, vx, vy = nil, nil, 0, 0
 		if count == 2 then
 			local a, b, m, d = two()

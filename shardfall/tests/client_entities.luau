@@ -16,6 +16,12 @@ local function admin(who, line) T.srv(function() Svc.Admin.run(who.p, line) end)
 local function emit(...) local q = table.pack(...) a:run(function() Ctl.emit(table.unpack(q, 1, q.n)) end) end
 local function size(t) local n = 0 for _ in t do n += 1 end return n end
 local function inside(name) local f = WS.Local:FindFirstChild(name) return if f then #f:GetDescendants() else 0 end
+-- экземпляры в папке существ, которые не принадлежат живым: остаться должны только обводка и вспышки
+local function stray()
+	local n = inside("Entities")
+	for _, e in E.list do if e.model and e.model.Parent then n -= 1 + #e.model:GetDescendants() end end
+	return n
+end
 local function finite(cf) local p = cf.Position return p.X == p.X and p.Y == p.Y and p.Z == p.Z and math.abs(p.X) < 1e5 and cf.LookVector.X == cf.LookVector.X end
 local function part(...) if #M.args > 0 and not table.find(M.args, (...)) then return false end print("— " .. (...)) return true end
 M.args = M.args or {}
@@ -33,7 +39,7 @@ a:run(function()
 end)
 
 ---------------------------------------------------------------- существа: появление, слежение, гибель
-local empty = inside("Entities")
+local empty = stray()
 if part("слежение") then
 	local n0 = size(E.list)
 	admin(a, "spawn wolf 5")
@@ -99,7 +105,7 @@ if part("слежение") then
 	for id in E.list do if not Svc.Mobs.list[id] or Svc.Mobs.list[id].dead then ghosts += 1 end end
 	T.ok(#E.bodies == 0 and ghosts == 0, "тела убраны", `{#E.bodies} {ghosts}`)
 	T.ok(removed >= 11, "сигнал removed", removed)
-	T.ok(inside("Entities") <= empty + 40, "после гибели нет лишних экземпляров", `{empty} → {inside("Entities")}`)
+	T.ok(stray() <= empty, "после гибели нет лишних экземпляров", `{empty} → {stray()}`)
 end
 
 ---------------------------------------------------------------- все виды и все их приёмы
@@ -109,7 +115,6 @@ if part("виды") then
 	local ids = {}
 	for id in Data.monsters do table.insert(ids, id) end
 	table.sort(ids)
-	local base = inside("Entities")
 	local uid, shown, acts = 900000, 0, 0
 	for i = 1, #ids, 12 do
 		local rec, gone = {}, {}
@@ -175,13 +180,14 @@ if part("виды") then
 		emit("gone", gone)
 		T.run(3)
 	end
+	T.run(1.5)
 	T.ok(loose() - l0 < 60, "повторный показ не копит экземпляры вне мира", `{l0} → {loose()}`)
 	print(`  видов {#ids}, приёмов {acts}`)
 	T.ok(shown == #ids, "все виды собраны", `{shown}/{#ids}`)
 	local left = 0
 	for id in E.list do if id > 900000 then left += 1 end end
 	T.ok(left == 0 and #E.bodies == 0, "никого не осталось", `{left} {#E.bodies}`)
-	T.ok(inside("Entities") <= base + 40, "после gone экземпляры возвращаются", `{base} → {inside("Entities")}`)
+	T.ok(stray() <= empty, "после gone экземпляры возвращаются", `{empty} → {stray()}`)
 end
 
 ---------------------------------------------------------------- игроки: снаряжение, приёмы, гибель, спутник
@@ -397,6 +403,35 @@ if part("добыча") then
 	T.ok(gold > 0 and a.h.char.gold > g0, "золото объявлено", gold)
 	T.ok(inside("Drops") <= base, "следов добычи не осталось", `{base} → {inside("Drops")}`)
 	-- далеко лежащее не подбирается, clear убирает всё
+	do -- настройки подбора: «сам» выключен — вещь лежит, щелчок поднимает; слабая редкость не поднимается сама
+		local St = a.Ctl.State
+		local x0, z0 = a.h.x, a.h.z
+		local function lay(r)
+			local id, it
+			T.srv(function()
+				it = Svc.Loot.rollItem(a.h, 30, 0, nil, r)
+				id = Svc.Loot.drop(a.h, { item = it }, x0, z0)
+			end)
+			T.run(0.3)
+			return id, it
+		end
+		T.srv(function() a.h.P:set("acc/settings/autoLoot", false) end)
+		local id, it = lay(3)
+		T.run(1.6)
+		local d = a.Ctl.Drops.list[id]
+		T.ok(d ~= nil, "без автоподбора вещь лежит")
+		T.ok(d and d.name == T.Items.name(it, "ru"), "подпись редкой вещи — её настоящее имя", `{d and d.name} / {T.Items.name(it, "ru")}`)
+		a:run(function() a.Ctl.Net.send("Pick", id) end)
+		T.run(0.5)
+		T.ok(a.Ctl.Drops.list[id] == nil, "щелчок поднимает")
+		T.srv(function() a.h.P:set("acc/settings/autoLoot", true) a.h.P:set("acc/settings/lootMin", 3) end)
+		local low, hi = lay(1), lay(4)
+		T.run(1.8)
+		T.ok(a.Ctl.Drops.list[low] ~= nil and a.Ctl.Drops.list[hi] == nil, "слабая лежит, ценная поднята")
+		T.srv(function() a.h.P:set("acc/settings/lootMin", nil) end)
+		T.run(1.2)
+		T.ok(a.Ctl.Drops.list[low] == nil, "настройка снята — поднята и слабая")
+	end
 	T.srv(function() Svc.Loot.drop(a.h, { stack = "orb_spark", n = 1 }, X + 40, Z + 40) end)
 	T.run(1.5)
 	T.ok(size(D.list) == 1, "далёкая находка ждёт", size(D.list))

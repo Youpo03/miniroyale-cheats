@@ -133,34 +133,32 @@ function ACT.seal(it, arg)
 	return true
 end
 function ACT.corrupt(it)
-	local b = Items.base(it)
-	local r = rng():float()
+	local r, res = rng():float(), "none"
+	for _, q in Costs.corrupt(it) do
+		r -= q[2]
+		if r < 0 then
+			res = q[1]
+			break
+		end
+	end
 	it.c = true
 	it.sl = nil
-	if r < 0.3 then
-		local g = rng():pick(giftPool(b))
+	if res == "gift" then
+		local g = rng():pick(giftPool(Items.base(it)))
 		it.e = { g[1], g[2] }
-		return true, nil, "gift"
-	elseif r < 0.48 then
+	elseif res == "socket" then
 		it.s = it.s or {}
-		if Items.maxSockets(it) > 0 then
-			table.insert(it.s, "")
-			return true, nil, "socket"
-		end
-		return true, nil, "none"
-	elseif r < (if b.slot == "jewel" then 0.72 else 0.62) and #it.a > 0 then
+		table.insert(it.s, "")
+	elseif res == "perfect" then
 		for _, a in it.a do a[3] = 1 end
-		return true, nil, "perfect"
-	elseif r < 0.72 then
+	elseif res == "power" then
 		it.up = min(Balance.UPGRADE_MAX, (it.up or 0) + 2)
-		return true, nil, "power"
-	elseif r < 0.88 and not it.u then
+	elseif res == "curse" then
 		it.up = max(0, (it.up or 0) - 2)
 		if it.up == 0 then it.up = nil end
 		if it.r >= 2 then reroll(it) end
-		return true, nil, "curse"
 	end
-	return true, nil, "none"
+	return true, nil, res
 end
 
 --- Применяет сферу к вещи. Возвращает ok, ошибка|итог.

@@ -187,9 +187,9 @@ function State.load()
 	return nil
 end
 --- Вход в мир выбранным героем.
-function State.play(slot: string): boolean
+function State.play(slot: string): (boolean, string?)
 	local ok, r = Ctl.ask("Char.play", slot)
-	if not ok then return false end
+	if not ok then return false, r end
 	State.char, State.slot = r.char, r.slot
 	stale()
 	mark("char")
@@ -197,9 +197,9 @@ function State.play(slot: string): boolean
 	return true
 end
 --- Возврат к выбору героя.
-function State.menu(): boolean
+function State.menu(): (boolean, string?)
 	local ok, r = Ctl.ask("Char.menu")
-	if not ok then return false end
+	if not ok then return false, r end
 	State.boot.chars, State.boot.cur = r.chars, r.cur
 	if r.acc then State.acc = r.acc end
 	State.char, State.slot, State.party = nil, nil, nil

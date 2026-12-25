@@ -1241,8 +1241,14 @@ end
 local faces = {} -- uid → модель внешности | false
 local function appearance(uid)
 	if not uid or uid <= 0 then return nil end
+	while faces[uid] == 0 do task.wait(0.05) end -- уже грузится для другой куклы
 	if faces[uid] == nil then
-		local ok, m = pcall(Players.CreateHumanoidModelFromUserIdAsync, Players, uid, Enum.HumanoidRigType.R15)
+		faces[uid] = 0
+		local ok, m = pcall(Players.CreateHumanoidModelFromUserIdAsync, Players, uid)
+		if ok and m and not m:FindFirstChild("UpperTorso") then -- у игрока старое тело R6: собрать ту же внешность в R15
+			m:Destroy()
+			ok, m = pcall(function() return Players:CreateHumanoidModelFromDescriptionAsync(Players:GetHumanoidDescriptionFromUserIdAsync(uid), Enum.HumanoidRigType.R15) end)
+		end
 		faces[uid] = if ok and m then m else false
 		if not faces[uid] then task.delay(20, function() faces[uid] = nil end) end
 	end
@@ -1296,7 +1302,7 @@ function Avatars.doll(look, o)
 		local root, hum = model:FindFirstChild("HumanoidRootPart"), model:FindFirstChildOfClass("Humanoid")
 		rootY = root.Size.Y / 2 + hum.HipHeight
 		root.Transparency, root.Anchored, root.CFrame = 1, true, CF(0, rootY, 0)
-		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.DisplayDistanceType, hum.RequiresNeck, hum.BreakJointsOnDeath = Enum.HumanoidDisplayDistanceType.None, false, false
 		flat = sk.part
 	else
 		if model then model:Destroy() end
@@ -1342,6 +1348,8 @@ function Avatars.doll(look, o)
 			end
 		elseif a:IsA("BaseScript") then a:Destroy() end
 	end
+	-- детали ставим сами: живой сустав (окно с WorldModel) тянул бы за собой соседние
+	for _, j in model:GetDescendants() do if j:IsA("JointInstance") or j:IsA("WeldConstraint") or j.ClassName == "AnimationConstraint" then j:Destroy() end end
 	local b = body(sk)
 	setOf(b, looks.main, looks.off)
 	-- доспехи

@@ -40,7 +40,14 @@ local function delta(q): (string, string)
 	if q[3] == "x" then return "✕", "bad" end
 	return (if v > 0 then "+" else "−") .. Format.num(math.abs(v), if q[3] == "%" and math.abs(v) < 10 then 1 else 0) .. q[3], if v > 0 then "good" else "bad"
 end
-local function changes(a, b) return Tip.compare(State.sheet({ passive = a }), State.sheet({ passive = b })) end
+--- Что изменится от одного древа к другому; крохи меньше половины единицы не показываем.
+local function changes(a, b)
+	local list = {}
+	for _, q in Tip.compare(State.sheet({ passive = a }), State.sheet({ passive = b })) do
+		if q[3] == "x" or math.abs(q[2]) >= (if q[3] == "%" then 0.05 else 0.5) then table.insert(list, q) end
+	end
+	return list
+end
 
 ---------------------------------------------------------------- план
 local function begin(): string return Tree.starts[State.char.class] end
@@ -210,21 +217,21 @@ local function nodeBox(box, id: string, pl, o)
 	end
 	local set, path, k = after(pl, id)
 	local list = if path or pl.want[id] then changes(pl.want, set) else {}
-	local click = if o.finger then nil else L("Click: ", "Щелчок: ")
+	local click = if o.finger then nil else L("Click to ", "Щелчок — ")
 	local function line(t: string, c, order: number) Ui.text(box, t, { size = 13, color = c, wrap = true, rich = true, o = order }) end
 	if path then
 		diffBox(box, if k > 1 then L("The whole path gives", "Весь путь даст") else L("Will give", "Даст"), list, 30, o.max or 7)
 		local spare = char.passivePts + pl.back - pl.add
 		line(L("Path: ", "Путь: ") .. Theme.rich(nodesN(k), PLAN, true) .. "  ·  " .. (if spare >= k then L("free: ", "свободно: ") .. pointsN(math.max(0, spare)) else Theme.rich(L("short of ", "не хватает: ") .. pointsN(k - math.max(0, spare)), "bad")), "text", 40)
-		if click then line(click .. (if pl.del[id] then L("keep the node", "оставить узел") else L("add the path to the plan", "путь — в план")), "faint", 41) end
+		if click then line(click .. (if pl.del[id] then L("keep the node", "оставить узел") else L("plan this path", "добавить путь в план")), "faint", 41) end
 	elseif pl.want[id] then
 		if char.passive[id] then
 			line(Theme.rich(L("Taken", "Взят"), "goldHi", true) .. (if k > 1 then L(`  ·  holds {k - 1} more behind it`, `  ·  за ним держатся ещё {nodesN(k - 1)}`) else ""), "dim", 31)
 			diffBox(box, L("Without it", "Без него"), list, 32, o.max or 5)
 			local free, gold = backCost(pl.back + k)
 			local cost = if gold == 0 then L("free", "бесплатно") elseif free > 0 then L(`{free} free, `, `{free} бесплатно, `) .. Format.int(gold) .. L(" gold", " золота") else Format.int(gold) .. L(" gold", " золота")
-			if click then line(click .. (if n.kind == "socket" then L("choose a jewel or refund", "выбрать камень или вернуть узел") else L("refund ", "вернуть ") .. nodesN(k) .. " — " .. cost), "faint", 41)
-			else line(L("Refund: ", "Возврат: ") .. nodesN(k) .. " — " .. cost, "dim", 41) end
+			if click then line(click .. (if n.kind == "socket" then L("choose a jewel or refund", "выбрать камень или вернуть узел") else L("refund ", "вернуть ") .. nodesN(k) .. ": " .. cost), "faint", 41)
+			else line(L("Refund: ", "Возврат: ") .. nodesN(k) .. ", " .. cost, "dim", 41) end
 		else
 			line(Theme.rich(L("In the plan", "В плане"), PLAN, true) .. (if k > 1 then "  ·  " .. L(`{k - 1} more behind it`, `за ним ещё {nodesN(k - 1)}`) else ""), "dim", 31)
 			if click then line(click .. L("remove from the plan", "убрать из плана"), "faint", 41) end
@@ -369,6 +376,7 @@ local function treePage(w, page)
 			end
 		end
 		act(id)
+		if finger then select(id) end
 	end
 	sky = Sky.new(page, { w = W, h = H, left = left, class = State.char.class, trove = w.trove, cam = w.mem.cam, tap = onTap, hover = onHover,
 		jewel = function(id)
@@ -394,13 +402,10 @@ local function treePage(w, page)
 				end)
 				return
 			end
-			sky.off = true
-			jewelModal(w, id, function()
+			return jewelModal(w, id, function()
 				toggle(pl, id)
 				all()
 			end)
-			task.delay(0.2, function() sky.off = false end)
-			return
 		end
 		if not toggle(pl, id) then
 			sound("error")
@@ -415,6 +420,7 @@ local function treePage(w, page)
 
 	------------------------------------------------ карточка узла для пальца
 	local CW = if small then 282 else 320
+	local BW, BH = if small then W - 60 else math.min(1040, W - left - 130), if small then 48 else 70 -- карточка узла и полоса плана
 	function select(id)
 		sel = id
 		if card then card:Destroy() card = nil end
@@ -433,8 +439,8 @@ local function treePage(w, page)
 		if n.kind ~= "start" then
 			local own, want = char.passive[id], pl.want[id]
 			local r = Ui.frame(col, { s = U(1, 0, 0, 38), list = "x", gap = 7, o = 60, pad = { 0, 3, 0, 0 } })
-			if n.kind == "socket" and own and want then Comp.button(r, L("Jewel", "Камень"), { s = U(0, 10, 1, 0), grow = 1, kind = "gold", icon = "kind_jewel", o = 1 }, function() act(id) end)
-				Comp.button(r, L("Refund", "Вернуть"), { s = U(0, 10, 1, 0), grow = 1, icon = "undo", o = 2 }, function()
+			if n.kind == "socket" and own and want then Comp.button(r, L("Jewel", "Камень"), { s = U(0.5, -4, 1, 0), kind = "gold", icon = "kind_jewel", o = 1 }, function() act(id) end)
+				Comp.button(r, L("Refund", "Вернуть"), { s = U(0.5, -4, 1, 0), icon = "undo", o = 2 }, function()
 					toggle(pl, id)
 					select(id)
 					all()
@@ -447,22 +453,23 @@ local function treePage(w, page)
 					end)
 			end
 		end
-		-- узел не должен оказаться под карточкой
+		-- узел не должен оказаться под карточкой, полосой плана или у самого края
 		local p = sky.at(id)
-		if p.X > W - CW - 40 and sky.k >= 0.5 then sky.fly(sky.x + (p.X - (W - CW) / 2) / sky.k, sky.y, sky.k, 0.3) end
+		local dx, dy = p.X - math.clamp(p.X, 90, math.max(100, W - CW - 60)), p.Y - math.clamp(p.Y, 46, H - BH - 44)
+		if sky.k >= 0.5 and (dx ~= 0 or dy ~= 0) then sky.fly(sky.x + dx / sky.k, sky.y + dy / sky.k, sky.k, 0.3) end
 		all()
 	end
 
 	------------------------------------------------ полоса плана
-	local BW, BH = if small then W - 60 else math.min(960, W - left - 130), if small then 48 else 68
 	local bar = sky.cover(Comp.panel(page, { name = "Plan", s = U(0, BW, 0, BH), a = V2(0.5, 1), p = U(0, if small then 52 + BW / 2 else mid, 1, if small then -5 else -12), active = true, gems = false, corner = 8, z = 8, vis = false }))
 	local line = Ui.frame(bar, { s = U(1, 0, 1, 0), list = "x", gap = if small then 8 else 12, pad = { if small then 11 else 16, 5, if small then 7 else 12, 5 }, z = 4 })
 	local info = Ui.frame(line, { s = U(0, if small then 172 else 205, 1, 0), list = "y", gap = if small then 0 else 3, ay = "c", o = 1 })
 	local title = Ui.text(info, "", { size = if small then 14 else 17, font = "head", color = "goldHi", o = 1 })
 	local sub = Ui.text(info, "", { size = 12, color = "dim", rich = true, o = 2 })
-	local chips = Ui.frame(line, { s = U(0, 10, 1, 0), grow = 1, list = "x", gap = 5, wrap = true, clip = true, ay = "c", o = 2 })
+	local cols = math.max(1, (BW - (if small then 392 else 575)) // (if small then 128 else 140)) -- сколько изменений в ряд
+	local chips = Ui.frame(line, { s = U(0, 10, 0, if small then 36 else 54), grow = 1, o = 2 })
 	local no = if small then Comp.iconButton(line, "cross", { n = 34, o = 3 }, function() end) else Comp.button(line, L("Cancel", "Отмена"), { s = U(0, 104, 0, 40), o = 3 }, function() end)
-	local go = Comp.button(line, "", { name = "Apply", s = U(0, if small then 138 else 186, 0, if small then 34 else 42), kind = "gold", icon = "check", o = 4 }, function() end)
+	local go = Comp.button(line, "…", { name = "Apply", s = U(0, if small then 138 else 186, 0, if small then 34 else 42), kind = "gold", icon = "check", o = 4 }, function() end)
 	no.Activated:Connect(function()
 		if busy then return end
 		pl.seq, pl.del = {}, {}
@@ -516,6 +523,7 @@ local function treePage(w, page)
 		local wide = if small and card then BW - CW - 4 else BW
 		bar.Size, bar.Position = U(0, wide, 0, BH), U(0, if small then 52 + wide / 2 else mid, 1, if small then -5 else -12)
 		chips.Visible = not (small and card)
+		info.Size = U(0, if small then (if card then wide - 224 else 172) else 205, 1, 0)
 		local spare = State.char.passivePts + back - n
 		local free, gold = backCost(back)
 		title.Text = if n > 0 and back > 0 then L("Reroute ", "Замена ") .. `−{back} +{n}` elseif back > 0 then L("Refund: ", "Возврат: ") .. nodesN(back) else L("Plan: ", "План: ") .. nodesN(n)
@@ -532,11 +540,13 @@ local function treePage(w, page)
 		if busy then return end
 		Ui.clear(chips)
 		if chips.Visible then
-			for i, q in changes(State.char.passive, pl.want) do
-				if i > (if small then 3 else 8) then break end
+			local list, h = changes(State.char.passive, pl.want), if small then 18 else 27
+			for i, q in list do
+				if i > cols * 2 then break end
 				local v, c = delta(q)
-				local f = Ui.frame(chips, { s = U(0, 0, 0, 24), auto = "x", bg = "0b0d14", tr = 0.35, corner = 4, stroke = { c, 1, 0.75 }, pad = { 8, 0 }, o = i })
-				Ui.text(f, Theme.esc(q[1]) .. "  " .. Theme.rich(v, c, true), { size = 12, color = "dim", rich = true, s = U(0, 0, 1, 0), auto = "x" })
+				local f = Ui.frame(chips, { s = U(1 / cols, -5, 0, h - 3), p = U((i - 1) % cols / cols, 0, 0, (i - 1) // cols * h + 1), bg = "0b0d14", tr = 0.4, corner = 4 })
+				Ui.text(f, string.match(q[1], ": (.+)") or q[1], { size = 12, color = "dim", s = U(1, if small then -62 else -72, 1, 0), p = U(0, 8, 0, 0), trunc = true })
+				Ui.text(f, v, { size = 13, font = "bold", color = c, s = U(0, 60, 1, 0), a = "tr", p = U(1, -7, 0, 0), x = "r" })
 			end
 		end
 	end
@@ -573,7 +583,7 @@ local function treePage(w, page)
 		end
 		return dist
 	end
-	local totals
+	local totals, setHead
 	local dist = {}
 	local function find(text: string)
 		local q = {}
@@ -594,6 +604,7 @@ local function treePage(w, page)
 		end
 		sky.marks(if on then found else nil)
 		counter.Visible = on
+		box.box.Size = U(1, if on then -152 else -40, 1, 0)
 		counter.N.Text = if #found == 0 then L("nothing", "ничего") else tostring(#found)
 		counter.N.TextColor3 = if #found == 0 then Theme.bad else Theme.goldHi
 		if totals then totals(on) end
@@ -609,7 +620,6 @@ local function treePage(w, page)
 	local function searchBox(parent, o)
 		local f = Ui.frame(parent, o)
 		local inp = Comp.input(f, { s = U(1, 0, 1, 0), icon = "search", live = true, max = 40, size = 13, hint = L("Name or property", "Название или свойство") }, function(t) find(t) end)
-		inp.box.Size = U(1, -152, 1, 0)
 		inp.box.FocusLost:Connect(function(enter) if enter then jump(1) end end)
 		counter = Ui.frame(f, { s = U(0, 112, 1, 0), a = "tr", list = "x", gap = 1, ax = "r", vis = false, z = 5 })
 		Ui.text(counter, "", { name = "N", size = 13, font = "bold", color = "goldHi", o = 1 })
@@ -652,6 +662,7 @@ local function treePage(w, page)
 	function totals(searching: boolean?)
 		if not list or not list.Parent then return end
 		if searching == nil then searching = box ~= nil and #found > 0 end
+		setHead(if searching then L("Found", "Найдено") else L("The tree gives", "Древо даёт"))
 		Ui.clear(list)
 		local k = 0
 		local function nx() k += 1 return k end
@@ -702,7 +713,13 @@ local function treePage(w, page)
 		end
 	end
 	local function side(parent, y: number)
-		Comp.head(parent, L("The tree gives", "Древо даёт"), { s = U(1, 0, 0, 22), p = U(0, 0, 0, y) })
+		local head, was
+		function setHead(t: string)
+			if t == was then return end
+			was = t
+			if head then head:Destroy() end
+			head = Comp.head(parent, t, { s = U(1, 0, 0, 22), p = U(0, 0, 0, y) })
+		end
 		list = Comp.scroll(parent, { name = "Sums", s = U(1, 6, 1, -y - 26), p = U(0, 0, 0, y + 26), gap = 1, pad = { 0, 2 } })
 	end
 
@@ -823,7 +840,8 @@ local function treePage(w, page)
 		for _, n in Tree.list do if n.kind == "socket" then sky.redraw(n.id) end end
 		all()
 	end)
-	for _, p in { "char/passivePts", "char/refund", "char/gold", "char/lvl", "char/equip", "char/attr" } do w:on(p, all) end
+	for _, p in { "char/passivePts", "char/refund", "char/lvl" } do w:on(p, all) end
+	for _, p in { "char/gold", "char/equip", "char/attr" } do w:on(p, drawBar) end -- в бою золото меняется часто: всё небо не трогаем
 	function w.show(arg)
 		-- каждый показ: доводы окна
 		drawBanner()
@@ -834,7 +852,8 @@ local function treePage(w, page)
 			first = false
 			sky.paint(State.char.passive, pl.want)
 			sky.all(0)
-			task.delay(0.55, function() if page.Parent and w.shown and not sky.over then sky.home(1.1) end end)
+			local n = sky.moves
+			task.delay(0.55, function() if page.Parent and w.shown and sky.moves == n then sky.home(1.1) end end)
 		end
 	end
 	function w.hideTree()
@@ -885,8 +904,8 @@ local function ascNode(a, b: number, j: number)
 	return { name = L(q[1], q[2]), mods = q[3], desc = q[5] and L(q[5], q[6]), st = (q[3][1] or br.s[1])[1], top = j == 4 }
 end
 local function ascLines(parent, d, size: number, color, order: number)
-	for i, m in d.mods do Ui.text(parent, bright(m[1], m[2], if color == "faint" then "faint" else nil), { size = size, color = color, rich = true, wrap = true, o = order + i }) end
-	if d.desc then Ui.text(parent, d.desc, { size = size, color = if color == "faint" then "faint" else "e6d8f6", wrap = true, o = order + 9 }) end
+	for i, m in d.mods do Ui.text(parent, bright(m[1], m[2]), { size = size, color = color, rich = true, wrap = true, o = order + i }) end
+	if d.desc then Ui.text(parent, d.desc, { size = size, color = if color == "9a98a4" then color else "e6d8f6", wrap = true, o = order + 9 }) end
 end
 local function toMira()
 	local x, z = Quests.npcPos("mira")
@@ -919,7 +938,7 @@ local function ascPage(w, page)
 			if done or can then Sky.sprite(m, "glow", if done then "ffb84a" else PLAN, { s = U(1.7, 0, 1.7, 0), tr = 0.4 }) end
 			Sky.sprite(m, if done then "big1" else "big", if done then "ffdf9a" elseif can then PLAN else "6a789f", { s = U(1, 0, 1, 0), z = 2 })
 			Ui.text(m, ROMAN[i], { size = if n > 40 then 15 else 13, font = "title", color = if done then "fff0c8" elseif can then "e0faff" else "faint", s = U(1, 0, 1, 0), x = "c", z = 3 })
-			Ui.text(c, if done then L("done", "пройдено") else lvl .. L(" lvl", " ур."), { size = 12, color = if done then "goldDim" elseif can then PLAN else "faint", a = "b", x = "c" })
+			Ui.text(c, if done and n > 36 then L("done", "пройдено") else lvl .. L(" lvl", " ур."), { size = 12, color = if done then "goldDim" elseif can then PLAN else "faint", a = "b", x = "c" })
 			c.Active = true
 			Tip.text(c, { L("Trial of the Hearth ", "Испытание Очага ") .. ROMAN[i], (if done then L("Passed: +2 ascendancy points.", "Пройдено: +2 очка восхождения.") elseif can then L("Open for you. Gives 2 ascendancy points.", "Открыто для тебя. Даёт 2 очка восхождения.") else L(`Opens at level {lvl}. Gives 2 ascendancy points.`, `Откроется на {lvl} уровне. Даёт 2 очка восхождения.`)) .. L(" Mira in Lasthearth lets you in.", " Пускает Мира в Последнем Очаге.") })
 		end
@@ -962,7 +981,7 @@ local function ascPage(w, page)
 			local h = Ui.frame(c, { s = U(1, 0, 0, 20), list = "x", gap = 6, o = 0 })
 			Comp.icon(h, if d.top then "keystone" else "stat_" .. d.st, { size = 17, color = if d.top then a.color else Sky.statColor(d.st), o = 1 })
 			Ui.text(h, d.name, { size = 13, font = "bold", color = if d.top then Theme.shade(Theme.color(a.color), 0.35) else "goldHi", o = 2 })
-			ascLines(c, d, 12, "c8c6cc", 1)
+			ascLines(c, d, if small then 12 else 13, "c8c6cc", 1)
 		end
 	end
 	local function drawPick()
@@ -992,10 +1011,10 @@ local function ascPage(w, page)
 				Ui.text(c, Loc.t(a.desc), { size = 12, font = "lore", color = "d0ccd8", p = U(0, 68, 0, 30), s = U(1, -74, 0, 30), wrap = true, z = 3 })
 				y = 64
 			else
-				medal(c, a, 118, { p = U(0.5, 0, 0, 14), a = V2(0.5, 0), z = 3 })
-				Ui.text(c, Loc.t(a.name), { size = 26, font = "title", color = Theme.shade(col0, 0.45), p = U(0, 0, 0, 136), s = U(1, 0, 0, 32), x = "c", z = 3 })
-				Ui.text(c, Loc.t(a.desc), { size = 15, font = "lore", color = "d0ccd8", p = U(0, 14, 0, 168), s = U(1, -28, 0, 20), x = "c", z = 3 })
-				y = 196
+				medal(c, a, 106, { p = U(0.5, 0, 0, 12), a = V2(0.5, 0), z = 3 })
+				Ui.text(c, Loc.t(a.name), { size = 26, font = "title", color = Theme.shade(col0, 0.45), p = U(0, 0, 0, 120), s = U(1, 0, 0, 32), x = "c", z = 3 })
+				Ui.text(c, Loc.t(a.desc), { size = 15, font = "lore", color = "d0ccd8", p = U(0, 14, 0, 152), s = U(1, -28, 0, 20), x = "c", z = 3 })
+				y = 180
 			end
 			local tags = Ui.frame(c, { s = U(1, -16, 0, 20), p = U(0, 8, 0, y), list = "x", gap = 5, ax = if small then "l" else "c", clip = true, z = 3 })
 			for k, q in strong(a) do
@@ -1078,7 +1097,7 @@ local function ascPage(w, page)
 		local bh = if small then 34 else 40
 		if need > 0 or busy then
 			local r = Ui.frame(col, { s = U(1, 0, 0, bh), list = "x", gap = 7, o = 3 })
-			Comp.button(r, if pts >= need then L("Take ", "Вложить ") .. need else L("Short of ", "Не хватает ") .. need - pts, { name = "AscApply", s = U(0, 10, 1, 0), grow = 1, kind = "gold", icon = "check", o = 1, off = busy or pts < need }, function() task.spawn(applyAsc) end)
+			Comp.button(r, if pts >= need then L("Take ", "Вложить ") .. need else L("Short of ", "Не хватает ") .. need - pts, { name = "AscApply", s = U(1, -bh - 7, 1, 0), kind = "gold", icon = "check", o = 1, off = busy or pts < need }, function() task.spawn(applyAsc) end)
 			Comp.iconButton(r, "cross", { n = bh, o = 2, off = busy, tip = L("Cancel", "Отмена") }, function()
 				plan = { 0, 0, 0 }
 				draw()
@@ -1097,6 +1116,7 @@ local function ascPage(w, page)
 				draw()
 			end)
 		end
+		if not small then Ui.text(col, L("Four Trials give eight points: enough to raise two branches of three to the top.", "Четыре Испытания дают восемь очков — хватит поднять до вершины две ветви из трёх."), { size = 13, color = "faint", wrap = true, x = "c", o = 9 }) end
 		-- справа: ветви
 		local AW = W - PW - 10
 		local area = Ui.frame(dyn, { s = U(0, AW, 1, 0), p = U(0, PW + 10, 0, 0), bg = "ffffff", clip = true, corner = 6, stroke = { "line", 1 } })
@@ -1111,7 +1131,7 @@ local function ascPage(w, page)
 			local c = Ui.frame(area, { s = U(0, cw, 1, 0), p = U(0, (b - 1) * cw, 0, 0), z = 2 })
 			if b > 1 then Ui.frame(c, { s = U(0, 1, 1, -40), a = "l", bg = "gold", tr = 0.88 }) end
 			-- столб света растёт вместе с ветвью
-			Ui.frame(c, { s = U(0, SZ[4] * 1.3, 0, rh * math.max(1, want) + 20), a = V2(0.5, 1), p = U(0, nx, 1, 0), bg = col0, fade = { 1, if want > 0 then 0.68 else 0.92, 90 } })
+			Sky.sprite(c, "glow", col0, { s = U(0, SZ[4] * 2.6, 0, rh * (want + 0.7) * 2.3), a = V2(0.5, 0.5), p = U(0, nx, 1, 0), tr = if want > 0 then 0.35 else 0.75 })
 			for j = 1, 4 do
 				local d = ascNode(a, b, j)
 				local cy = H - (if small then 4 else 12) - (j - 0.5) * rh
@@ -1128,7 +1148,7 @@ local function ascPage(w, page)
 				local m = Ui.frame(f, { s = U(0, n, 0, n), a = V2(0.5, 0.5), p = U(0, nx - 4, 0.5, 0), z = 2 })
 				if lit or add or d.top then Sky.sprite(m, "glow", if lit then "ffb84a" elseif add then "3ac0ff" else a.color, { s = U(2, 0, 2, 0), tr = if lit or add then 0.2 else 0.6 }) end
 				Sky.sprite(m, (if d.top then "key" elseif j == 2 then "big" else "small") .. (if lit or add then "1" else ""), if lit then "ffdf9a" elseif add then PLAN elseif near then Theme.shade(col0, 0.3) else Theme.color("6a789f"):Lerp(col0, 0.35), { s = U(1, 0, 1, 0), z = 2 })
-				Comp.icon(m, if d.top then "asc_" .. a.id else "stat_" .. d.st, { size = math.floor(n * (if d.top then 0.36 else 0.5)), color = if lit or add or near then Theme.shade(Sky.statColor(d.st), 0.2) else Theme.shade(Sky.statColor(d.st), -0.4), a = "c", z = 3 })
+				Comp.icon(m, "stat_" .. d.st, { size = math.floor(n * (if d.top then 0.36 else 0.5)), color = if lit or add or near then Theme.shade(Sky.statColor(d.st), 0.2) else Theme.shade(Sky.statColor(d.st), -0.4), a = "c", z = 3 })
 				local t = Ui.frame(f, { s = U(1, -tx, 1, 0), p = U(0, tx - 4, 0, 0), list = "y", gap = if small then 1 else 3, ay = "c", z = 2 })
 				local dim = not (lit or add or near)
 				if d.name then Ui.text(t, d.name, { size = if small then 13 elseif d.top then 19 else 17, font = "head", color = if dim then "dim" elseif d.top then soft else "goldHi", wrap = true, o = 0 }) end
@@ -1140,7 +1160,7 @@ local function ascPage(w, page)
 	function draw()
 		Ui.clear(dyn)
 		Tip.hide()
-		local path = State.char.asc and not changing
+		local path = State.char.asc ~= nil and not changing
 		fix.Visible = path and not small
 		if path then drawPath() else drawPick() end
 	end
@@ -1203,7 +1223,15 @@ local function build(w)
 		end)
 	end)
 	w:on("char/ascPts", function() w.tabset.badge("asc", if State.char.asc or State.char.ascDone > 0 then State.char.ascPts else 0) end)
-	w.trove:add(RunService.RenderStepped:Connect(function(dt) if w.shown and w.cur == "tree" and w.sky then w.sky.step(dt) end end))
+	local gui = w.frame:FindFirstAncestorOfClass("PlayerGui")
+	w.trove:add(RunService.RenderStepped:Connect(function(dt)
+		if not (w.shown and w.cur == "tree" and w.sky) then return end
+		-- под диалогом или другим окном узлы не ловят курсор
+		local m = gui and gui:FindFirstChild("Modal")
+		local root = m and m:FindFirstChild("Root")
+		w.sky.off = Ctl.Win.top ~= w or root ~= nil and root:FindFirstChildWhichIsA("GuiObject") ~= nil
+		w.sky.step(dt)
+	end))
 end
 
 return {
@@ -1211,14 +1239,8 @@ return {
 	build = build,
 	open = function(w, arg)
 		if w.who ~= who() then
-			-- вошли другим героем: окно хранится между показами, поэтому собираем заново
-			task.defer(function()
-				w.trove:clean()
-				w.frame:Destroy()
-				if Ctl.Win.live.tree == w then Ctl.Win.live.tree = nil end
-				Ctl.Win.open("tree", arg)
-			end)
-			return
+			w.mode = nil -- вошли другим героем: окно хранится между показами, поэтому собираем заново
+			return task.defer(Ctl.Win.open, "tree", arg)
 		end
 		if arg and arg.tab then w.tabset.select(arg.tab, true) elseif arg and (arg.jewel or arg.node) then w.tabset.select("tree", true) end
 		if w.show then w.show(arg) end

@@ -143,11 +143,11 @@ local function describe(d, info)
 	if d.item then
 		local v = info[3] or nil
 		local uq = v and Data.uniques[v]
-		d.look = { b = info[1], r = info[2], u = if uq then v else nil, st = if v and not uq then v else nil }
+		d.look = { b = info[1], r = info[2], n = info[5] or 0, u = if uq then v else nil, st = if v and not uq then v else nil }
 		d.r = if v then 5 else info[2] :: number
 		if info[2] > 5 then d.r = info[2] end
 		d.color = Items.color(d.look)
-		d.name = if v then Items.name(d.look) else Items.baseName(Data.bases[info[1]], Loc.lang)
+		d.name = if v or info[2] >= 3 then Items.name(d.look) else Items.baseName(Data.bases[info[1]], Loc.lang)
 		d.il = info[4]
 	else
 		d.stack, d.n = info[1], info[2]

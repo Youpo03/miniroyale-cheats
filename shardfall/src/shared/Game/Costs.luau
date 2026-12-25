@@ -64,6 +64,16 @@ function Costs.scrap(it): { any }
 	return out
 end
 
+--- Слеза Бездны: исходы для этой вещи { {итог, шанс}, … }, в сумме 1. Итоги: gift дар, socket гнездо, perfect предел свойств, power +2, curse проклятие, none ничего.
+function Costs.corrupt(it): { any }
+	local jewel = Items.base(it).slot == "jewel"
+	local perfect = if #it.a == 0 then 0 elseif jewel then 0.24 else 0.14
+	return {
+		{ "gift", 0.3 }, { if Items.maxSockets(it) > 0 then "socket" else "none", 0.18 }, { "perfect", perfect }, { "power", 0.24 - perfect },
+		{ if it.u then "none" else "curse", 0.16 }, { "none", 0.12 },
+	}
+end
+
 ---------------------------------------------------------------- камни и руны
 --- Огранка: три камня одной ступени -> один следующей.
 function Costs.gem(cut: number): (number, any)

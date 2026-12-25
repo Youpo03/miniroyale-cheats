@@ -39,7 +39,7 @@ function Loot.drop(h, d, x: number, z: number)
 	local info
 	if d.item then
 		local it = d.item
-		info = { it.b, it.r, it.u or it.st or false, it.il }
+		info = { it.b, it.r, it.u or it.st or false, it.il, it.n or 0 }
 	else info = { d.stack, d.n } end
 	Relay.to(h, { "drop", id, info, floor(tx * 10) / 10, floor(sp:height(tx, tz) * 10) / 10, floor(tz * 10) / 10, floor(x * 10) / 10, floor(z * 10) / 10, d.item ~= nil })
 	return id
@@ -367,6 +367,7 @@ local function collect()
 			continue
 		end
 		local r = 7 * (1 + (h.sheet.add.pickup or 0) / 100)
+		local set = h.P.data.acc.settings
 		for id, d in l do
 			if d.space ~= h.space or now - d.t > LIFE then
 				l[id] = nil
@@ -375,6 +376,8 @@ local function collect()
 					Net.fire(h.player, "Toast", "to_lost")
 				elseif d.stack then h.P:give(d.stack, d.n) end
 				Relay.to(h, { "got", id })
+			elseif d.item and (set.autoLoot == false or d.item.r < (set.lootMin or 1) and not d.item.u and not d.item.st) then
+				continue -- игрок сам решает, что поднимать: такое берут щелчком (Pick)
 			elseif not h.dead and now - d.t > 0.55 and (d.wait or 0) < now then
 				local dx, dz = d.x - h.x, d.z - h.z
 				if dx * dx + dz * dz < r * r then
