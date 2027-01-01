@@ -430,6 +430,12 @@ function Tiles.prop(m, plan, st, p, cf: CFrame, rng, color)
 			if st.gold then for _, y in { 0.2, 0.86 } do Kit.part(m, V(0.9, w * 0.84, w * 0.84), cf * CF(0, h * y, 0) * A(0, 0, math.pi / 2), "e0b040", M.Foil, { shape = "Cylinder" }) end end
 			if st.chains then Kit.part(m, V(w * 0.9, 0.7, w * 0.9), cf * CF(0, h * 0.5, 0), "ff7a30", NEON) end
 		end
+		-- огни на колоннах: середина большого зала иначе тёмная. Колонны босса (s > 1.2) повёрнуты к центру и светят дальше
+		local boss = p.s > 1.2
+		if st.pillar ~= "timber" and (boss or st.pillar == "rock") then
+			local l = Tiles.torch(m, st.torch, cf * CF(0, 0, if st.pillar == "rock" then -2.3 * p.s else -2.1 * p.s), color):FindFirstChildOfClass("PointLight")
+			if boss and l then l.Range, l.Brightness = 42, 1.9 end
+		end
 	elseif k == "rubble" then
 		if st.tile then
 			Kit.mesh(m, rng:pick({ "Rubble_01", "Rubble_02" }), cf * CF(0, 0.8, 0), { s = 1.15 * p.s, color = Kit.shade(st.w, -0.05), mat = st.wm })

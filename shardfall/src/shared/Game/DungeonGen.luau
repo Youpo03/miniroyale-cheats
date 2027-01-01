@@ -304,7 +304,7 @@ function Gen.build(id: string, seed: number, opts)
 		elseif r.kind == "boss" then
 			for i = 0, 5 do
 				local a = i * math.pi / 3 + math.pi / 6
-				prop("pillar", r.x + math.cos(a) * hw * 0.72, r.z + math.sin(a) * hh * 0.72, 2.6, 0, 1.25)
+				prop("pillar", r.x + math.cos(a) * hw * 0.72, r.z + math.sin(a) * hh * 0.72, 2.6, math.pi / 2 - a, 1.25)
 			end
 			prop("bossdeco", r.x, r.z, 0, 0, 1)
 		elseif r.kind == "treasure" then
