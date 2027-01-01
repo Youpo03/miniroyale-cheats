@@ -128,6 +128,7 @@ local function push(id: string, src: string)
 	h[src] = true
 	if not first then return end
 	fire(id, true)
+	if id == "admin" and not (Ctl.State.boot and Ctl.State.boot.admin) then return end -- панель только для владельца
 	if byId[id].window and Ctl.Win and Ctl.Win.toggle then Ctl.guard("Input." .. id, Ctl.Win.toggle, id) end
 end
 local function pull(id: string, src: string)

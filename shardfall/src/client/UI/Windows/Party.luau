@@ -155,12 +155,14 @@ local function build(w)
 			local cls = Data.classes[p:GetAttribute("Class")]
 			local c = Comp.card(list, { s = U(1, 0, 0, 46), o = i })
 			Comp.icon(c, "class_" .. cls.id, { size = 24, color = cls.color, p = U(0, 8, 0.5, 0), a = V2(0, 0.5) })
-			Ui.text(c, p.DisplayName, { size = 14, font = "bold", p = U(0, 40, 0, 4), s = U(1, -160, 0, 20), trunc = true })
+			Ui.text(c, p.DisplayName, { size = 14, font = "bold", p = U(0, 40, 0, 4), s = U(1, -204, 0, 20), trunc = true })
 			local where = if (p:GetAttribute("Dungeon") or 0) ~= 0 then L("in a dungeon", "в подземелье") elseif p:GetAttribute("Party") then L("in a party", "в отряде") elseif dist < 120 then L("nearby", "рядом") else L("far away", "далеко")
-			Ui.text(c, `{Loc.t(cls.name)} · {L("lv.", "ур.")} {p:GetAttribute("Level") or 1} · {where}`, { size = 12, color = "dim", p = U(0, 40, 0, 24), s = U(1, -160, 0, 16), trunc = true })
+			Ui.text(c, `{Loc.t(cls.name)} · {L("lv.", "ур.")} {p:GetAttribute("Level") or 1} · {where}`, { size = 12, color = "dim", p = U(0, 40, 0, 24), s = U(1, -204, 0, 16), trunc = true })
 			local b
 			b = Comp.button(c, L("Invite", "Позвать"), { s = U(0, 108, 0, 34), a = V2(1, 0.5), p = U(1, -6, 0.5, 0), name = "inv" .. p.UserId }, function() send(b, "Party.invite", p.UserId) end)
 			Comp.enable(b, not p:GetAttribute("Party") and (not pt or pt.leader == Ctl.uid))
+			local more
+			more = Comp.iconButton(c, "trade", { n = 34, a = V2(1, 0.5), p = U(1, -120, 0.5, 0), tip = L("Trade, guild", "Обмен, гильдия"), name = "more" .. p.UserId }, function() Ctl.Social.menu(p.UserId, more) end)
 		end
 		if #all == 0 then Comp.empty(list, "party", L("Nobody else is here yet. Invite friends to the game.", "Пока никого больше нет. Позови друзей в игру."), { o = 1 }) end
 	end

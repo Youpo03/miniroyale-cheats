@@ -303,7 +303,8 @@ local function riftWave()
 		local a = i / n * 6.283 + random()
 		local x, z = sp:free(rift.x + math.cos(a) * 15, rift.z + math.sin(a) * 15, 20)
 		if x then
-			local pool = if random() < 0.6 then RIFT_MOBS else Data.regions[rift.region].mobs
+			local own = Data.regions[rift.region].mobs
+			local pool = if random() < 0.6 or not own or #own == 0 then RIFT_MOBS else own
 			local id = rng:weighted(pool, 2)[1]
 			rift.alive += 1
 			local m = Mobs.spawn(sp, id, rift.lvl, x, z, { leash = 110, sight = 70, home = { rift.x, rift.z }, noloot = "less", elite = if rift.wave == 4 and i == 1 then Svc.Dungeon.traits(2, rift.lvl) else nil, onDie = function()

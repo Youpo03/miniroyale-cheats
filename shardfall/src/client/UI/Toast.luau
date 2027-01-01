@@ -114,12 +114,16 @@ local function nextBig()
 		nextBig()
 	end)
 end
-function Toast.big(t: string, subt: string?, o)
-	-- поверх открытого окна большая надпись только мешает: сообщаем строкой
+--- Большая надпись поверх открытого окна только мешает: сообщаем строкой.
+local function covered(): boolean
 	local top = Ctl.Win and Ctl.Win.top
-	if top and not top.def.bare and not (o and o.force) then
-		return Toast.show(t .. (if subt and subt ~= "" then "  ·  " .. string.gsub(subt, "\n", "  ·  ") else ""), { color = o and o.color, icon = o and o.icon })
-	end
+	return top ~= nil and not (top.def and top.def.bare)
+end
+local function asLine(t: string, subt, o)
+	Toast.show(t .. (if subt and subt ~= "" then "  ·  " .. string.gsub(subt, "\n", "  ·  ") else ""), { color = o.color, icon = o.icon })
+end
+function Toast.big(t: string, subt: string?, o)
+	if covered() then return asLine(t, subt, o or {}) end
 	-- очередь короткая: важнее свежее
 	if #bigs >= 3 then table.remove(bigs, 1) end
 	table.insert(bigs, { t, subt or false, o or {} })
@@ -215,6 +219,14 @@ function Toast.init()
 	Ctl.Net.on("Toast", function(key)
 		if key == "to_lost" then Toast.show(Loc.t(key), { color = "warn" }) else Toast.err(key) end
 	end)
+	if Ctl.Win and Ctl.Win.changed then
+		Ctl.Win.changed:Connect(function()
+			if not covered() then return end
+			if busy then busy.Visible = false end
+			for _, q in bigs do asLine(q[1], q[2], q[3]) end
+			table.clear(bigs)
+		end)
+	end
 	Ui.changed:Connect(function()
 		if root and root.Parent then
 			root.Parent:Destroy()
