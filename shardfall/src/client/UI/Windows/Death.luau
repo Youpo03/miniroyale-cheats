@@ -5,7 +5,7 @@ local UI = script.Parent.Parent
 local Ui, Comp = require(UI.Ui), require(UI.Comp)
 local Format = require(Ctl.Shared.Core.Format)
 local Data, Loc, Net = Ctl.Data, Ctl.Loc, Ctl.Net
-local U, V2 = Ui.U, Ui.V2
+local U = Ui.U
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
 
 local WORDS = {

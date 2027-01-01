@@ -11,9 +11,8 @@ local Theme = require(script.Parent.Theme)
 local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Format = require(S.Core.Format)
 local Text = require(S.Game.Text)
-local Util = require(S.Core.Util)
 local Balance = Data.Balance
-local U, V2 = Ui.U, Ui.V2
+local U = Ui.U
 local KP = NumberSequenceKeypoint.new
 local floor, max, min, clamp = math.floor, math.max, math.min, math.clamp
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
@@ -100,6 +99,8 @@ end
 local WHY = {
 	mana = { en = "Not enough mana", ru = "Не хватает маны" }, weapon = { en = "Wrong weapon", ru = "Не то оружие" }, cd = { en = "Not ready yet", ru = "Ещё не готово" },
 	stun = { en = "Stunned", ru = "Оглушение" }, busy = nil, empty = { en = "The slot is empty: open Skills", ru = "Ячейка пуста: открой «Умения»" },
+	dry = { en = "The flask is empty: defeat enemies or rest at a Hearth", ru = "Фляга пуста: бей врагов или отдохни у очага" },
+	noflask = { en = "No flask here: put one on in the Hero window", ru = "Здесь нет фляги: надень её в окне «Герой»" },
 }
 local function keyOf(action: string): string
 	return Ctl.Input and Ctl.Input.keyName and Ctl.Input.keyName(action) or ""

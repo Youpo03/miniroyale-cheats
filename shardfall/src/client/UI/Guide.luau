@@ -165,7 +165,6 @@ local function stepMark()
 	-- далёкую цель держим на высоте горизонта, чтобы знак не уходил в землю
 	local k = math.min(1, 220 / d)
 	local v = cam:WorldToViewportPoint(Vector3.new(pos.X + dx * k, y, pos.Z + dz * k))
-	local size = Ui.size
 	local full = V2(cam.ViewportSize.X / Ui.scale, cam.ViewportSize.Y / Ui.scale)
 	local px, py = v.X / Ui.scale, v.Y / Ui.scale
 	local mx, top, bot = if Ui.compact then 60 else 70, if Ui.compact then 70 else 120, if Ui.compact then 90 else 200

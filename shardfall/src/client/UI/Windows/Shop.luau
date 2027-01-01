@@ -2,7 +2,7 @@
 -- Окно лавки: товар, продажа из рюкзака, выкуп проданного и «испытать удачу» у Зафиры. Доводы: id = лавка, npc = житель
 local Ctl = require(script.Parent.Parent.Parent.Ctl)
 local UI = script.Parent.Parent
-local Ui, Comp, Theme, Slot, Tip, Pack = require(UI.Ui), require(UI.Comp), require(UI.Theme), require(UI.Slot), require(UI.Tip), require(UI.Pack)
+local Ui, Comp, Slot, Tip, Pack = require(UI.Ui), require(UI.Comp), require(UI.Slot), require(UI.Tip), require(UI.Pack)
 local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Format = require(S.Core.Format)
 local Items = require(S.Game.Items)
@@ -36,7 +36,7 @@ local function build(w, arg)
 	local LW = if small then W else W - PW - 14
 	local stock, tab, last = nil, nil, nil
 	local marks = {} -- отмеченное на продажу: ссылка → true
-	local goods, pack, sellBar, timer, drawGoods, drawSell
+	local pack, sellBar, timer, drawGoods, drawSell
 	local shop = Data.shops[arg and arg.id or ""]
 
 	local busy = false

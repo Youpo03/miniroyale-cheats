@@ -2,8 +2,9 @@
 tools/gui.sh win out.png [ш в] <окно|-> [имя=значение …]
   class=mage · lvl=60 · lang=en · empty=1 — герой без вещей · do="wp;points 5" — команды админа через ;
   hover=inv/2 | equip/main | "Надпись" — навести мышь (подсказка) · menu=inv/2 — нажать на ячейку · click="Надпись", Имя элемента или значок (filter) — нажать кнопку; несколько — через ;
+  wait=20 — подождать перед окном · toasts=1 — не прятать сообщения
 остальное уходит окну: win bag tab=stats pack=gems → Win.open("bag", {tab = "stats", pack = "gems"}) ]]
-local OWN = { class = 1, lvl = 1, lang = 1, empty = 1, ["do"] = 1, hover = 1, menu = 1, click = 1, at = 1 }
+local OWN = { class = 1, lvl = 1, lang = 1, empty = 1, ["do"] = 1, hover = 1, menu = 1, click = 1, at = 1, wait = 1, toasts = 1 }
 return function(env)
 	local o, id = env.opt, env.args[1] or "-"
 	if not o.empty then env.outfit() end
@@ -15,6 +16,7 @@ return function(env)
 		env.T.srv(function() env.T.Svc.Hero.move(env.c.h, env.c.h.space, x, z + 9) end)
 		env.run(1)
 	end
+	if o.wait then env.run(tonumber(o.wait)) end
 	local arg
 	for k, v in o do
 		if not OWN[k] then
@@ -33,6 +35,8 @@ return function(env)
 		local f = at(o.hover)
 		if f then env.hover(f) end
 	end
+	local ts = env.gui:FindFirstChild("Toasts")
+	if ts and id ~= "-" and not o.toasts then ts.Enabled = false end
 end, function(args)
 	local o = {}
 	for _, a in args do

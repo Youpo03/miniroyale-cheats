@@ -50,7 +50,7 @@ return {
 	build = function(w)
 		local Flow = Ctl.Flow
 		local small = w.compact
-		local W, H = w.size.X, w.size.Y
+		local W = w.size.X
 		local heroes, chars = Flow.heroes(), State.boot.chars
 		local side = if small then 330 else 440
 		local left = W - side - (if small then 10 else 30)

@@ -13,7 +13,7 @@ local ORANGE = "rbxassetid://6900342670"
 --[[ Деталь: { меш или форма (#Block, #Ball, #Cylinder), размер (число — множитель, вектор — точный), смещение низа {x,y,z}, поля }
 поля: c цвет, m материал, tr прозрачность, tex палитра, r {x,y,z} поворот°, mid — y задаёт середину, fx — частицы ]]
 -- оттенки листвы: множители к серо-зелёной палитре
-local FRESH, LIME, DEEP, OLIVE, TEAL, MOSS = "b4ff66", "e6ff58", "80dc70", "ccdc68", "78f0b0", "9cd860"
+local FRESH, LIME, DEEP, OLIVE, MOSS = "b4ff66", "e6ff58", "80dc70", "ccdc68", "9cd860"
 local function pines(o)
 	return {
 		{ { "Tree_PolyPine_01", 0.72, nil, { tint = DEEP } } }, { { "Tree_PolyPine_02", 0.9, nil, { tint = "78d890" } } }, { { "Tree_PolyPine_03", 1.05, nil, { tint = DEEP } } }, { { "Tree_PolyPine_Sparse_02", 0.85, nil, { tint = "8cd880" } } }, { { "Tree_PolyPine_02", 1.05, nil, { tint = "90e070" } } },

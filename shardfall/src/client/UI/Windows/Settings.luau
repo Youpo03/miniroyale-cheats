@@ -3,9 +3,9 @@
 Ключи — Progress.SETTINGS на сервере; всё применяется сразу. Открыть: Win.open("settings", {tab="keys"}). ]]
 local Ctl = require(script.Parent.Parent.Parent.Ctl)
 local UI = script.Parent.Parent
-local Ui, Comp, Theme = require(UI.Ui), require(UI.Comp), require(UI.Theme)
+local Ui, Comp = require(UI.Ui), require(UI.Comp)
 local Journal = require(script.Parent.Quests)
-local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
+local Data, Loc, State = Ctl.Data, Ctl.Loc, Ctl.State
 local Balance = Data.Balance
 local U, V2 = Ui.U, Ui.V2
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
@@ -102,6 +102,7 @@ function TAB.ui(w, list)
 	else slider(w, list, 2, "scale", 1, 0.75, 1.3, L("Interface size", "Размер интерфейса"), L("Larger or smaller windows and panels.", "Крупнее или мельче окна и панели.")) end
 	toggle(w, list, 3, "dmg", true, L("Damage numbers", "Числа урона"), L("Numbers above enemies and the hero.", "Цифры над врагами и героем."))
 	toggle(w, list, 4, "names", true, L("Names over heads", "Имена над головами"), L("Names of other players.", "Подписи с именами других игроков."))
+	toggle(w, list, 5, "news", true, L("Server news", "Новости сервера"), L("Rare finds and deeds of other players.", "Редкие находки и подвиги других игроков."))
 end
 
 local GROUPS = { { "fight", "Fight", "Бой" }, { "flask", "Flasks", "Фляги" }, { "other", "Other", "Прочее" }, { "window", "Windows", "Окна" } }

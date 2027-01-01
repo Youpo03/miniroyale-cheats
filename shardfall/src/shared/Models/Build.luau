@@ -4,7 +4,7 @@
 local Kit = require(script.Parent.Kit)
 local M = Enum.Material
 local NEON = M.Neon
-local V, CF, A, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
+local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos = math.pi, math.sin, math.cos
 local shade = Kit.shade
 local B = {}

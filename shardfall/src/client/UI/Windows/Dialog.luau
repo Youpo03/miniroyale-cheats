@@ -4,8 +4,7 @@
 local RunService = game:GetService("RunService")
 local Ctl = require(script.Parent.Parent.Parent.Ctl)
 local UI = script.Parent.Parent
-local Ui, Comp, Theme = require(UI.Ui), require(UI.Comp), require(UI.Theme)
-local Slot = require(UI.Slot)
+local Ui, Comp = require(UI.Ui), require(UI.Comp)
 local Journal = require(script.Parent.Quests)
 local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Quests = require(S.Game.Quests)
@@ -183,7 +182,7 @@ function views.topic(w, i: number)
 end
 
 local function questHead(parent, q, order: number)
-	local kind, color, icon = Journal.tag(q)
+	local _, color, icon = Journal.tag(q)
 	local h = Ui.frame(parent, { s = U(1, 0, 0, 24), list = "x", gap = 8, ay = "c", o = order })
 	Comp.icon(h, icon, { size = 20, color = color, o = 1 })
 	Ui.text(h, Loc.t(q.name), { size = 17, font = "head", color = color, o = 2 })

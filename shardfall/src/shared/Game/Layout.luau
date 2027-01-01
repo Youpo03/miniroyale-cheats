@@ -67,7 +67,6 @@ end
 -- прямоугольник {x, z, w, d, h} или круг {x, z, r, h}; h — высота, без неё преграда высокая. Низкие (LOW) не мешают снарядам.
 local function box(w: number, d: number, h: number?) return { { x = 0, z = 0, w = w, d = d, h = h } } end
 local function dot(r: number, h: number?) return { { x = 0, z = 0, r = r, h = h } } end
-local function list(t) local out = {} for i, q in t do out[i] = { x = q[1], z = q[2], r = q[3] } end return out end
 local SHAPE = {
 	house = function(o) return box(o.w or 14, o.d or 12) end,
 	hearth = function() return dot(8.6) end, smithy = function() return { { x = 0, z = 3, w = 17, d = 9 }, { x = -4.4, z = -4.4, r = 2.8, h = 4 }, { x = 1.6, z = -5, r = 1.5, h = 4 }, { x = 5.6, z = -2.2, w = 5, d = 1.6 } } end, tower = function() return dot(8.4) end, bank = function() return box(18, 14) end,

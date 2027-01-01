@@ -4,7 +4,6 @@
 local UserInput = game:GetService("UserInputService")
 local Ctl = require(script.Parent.Parent.Ctl)
 local Ui = require(script.Parent.Ui)
-local Comp = require(script.Parent.Comp)
 local State = Ctl.State
 local U = Ui.U
 

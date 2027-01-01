@@ -2,7 +2,7 @@
 -- Панель владельца (F8): выдать, перенестись, разбудить босса. Каждая кнопка — команда службы Admin, её же можно набрать вручную.
 local Ctl = require(script.Parent.Parent.Parent.Ctl)
 local UI = script.Parent.Parent
-local Ui, Comp, Theme = require(UI.Ui), require(UI.Comp), require(UI.Theme)
+local Ui, Comp = require(UI.Ui), require(UI.Comp)
 local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Costs, Text = require(S.Game.Costs), require(S.Game.Text)
 local U = Ui.U
@@ -15,7 +15,6 @@ local function opts(list, filter)
 	return out
 end
 local function build(w)
-	local small = w.compact
 	local LW = math.floor(w.size.X * 0.62)
 	local sc = Comp.scroll(w.body, { s = U(0, LW, 1, 0), gap = 6, pad = { 2, 2, 10, 2 } })
 	local right = Comp.well(w.body, { s = U(1, -LW - 12, 1, 0), a = "tr", p = U(1, 0, 0, 0) })
@@ -118,6 +117,5 @@ local function build(w)
 	b(g, L("Trial", "Испытание"), "trial")
 	b(g, L("Win at once", "Сразу победить"), "win", "red")
 	if #log == 0 then show(L("Only the owner of the game sees this panel.", "Эту панель видит только владелец игры."), "dim") end
-	local _ = small, Theme
 end
 return { id = "admin", title = { en = "Owner's panel", ru = "Панель владельца" }, icon = "crown", w = 1120, h = 660, build = build }

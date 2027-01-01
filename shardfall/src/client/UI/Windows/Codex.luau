@@ -1,11 +1,11 @@
 --!nonstrict
--- Летопись: достижения с наградами и титулы. Бестиарий добавится первым обновлением.
+-- Летопись: достижения с наградами, титулы и лучшие игроки. Бестиарий добавится первым обновлением.
 local Ctl = require(script.Parent.Parent.Parent.Ctl)
 local UI = script.Parent.Parent
 local Ui, Comp, Theme = require(UI.Ui), require(UI.Comp), require(UI.Theme)
 local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Format, Text = require(S.Core.Format), require(S.Game.Text)
-local U, V2 = Ui.U, Ui.V2
+local U = Ui.U
 local POINTS = { 5, 10, 20, 40, 80 }
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
 
@@ -15,6 +15,14 @@ local function look(a)
 	for i, need in a.tiers do if v >= need then got = i end end
 	return took, got, v, a.tiers[math.min(took + 1, #a.tiers)]
 end
+-- лучшие: вид → { когда спросили, список {uid, имя, число} | ключ ошибки }
+local tops = {}
+local TOP = {
+	{ "level", "Level", "Уровень", function(v: number) return L("level ", "уровень ") .. v // 1000 end },
+	{ "power", "Gear power", "Сила героя", function(v: number) return Format.int(v) end },
+	{ "abyss", "Abyss", "Бездна", function(v: number) return L("tier ", "ярус ") .. v // 10000 .. "  ·  " .. Format.time(math.max(0, 9999 - v % 10000)) end },
+}
+local MEDAL = { "ffd35a", "d5deea", "e09a5c" }
 local function build(w, arg)
 	local small = w.compact
 	local W = w.size.X
@@ -100,22 +108,66 @@ local function build(w, arg)
 			end
 		end
 	end
+	local function top()
+		local kind = w.mem.top or "level"
+		local row
+		for _, q in TOP do if q[1] == kind then row = q end end
+		local opts = {}
+		for i, q in TOP do opts[i] = { q[1], L(q[2], q[3]) } end
+		local quiet = true
+		local tt = Comp.tabs(head, opts, { s = U(1, if small then -170 else -220, 1, 0), size = if small then 13 else 15 }, function(v)
+			if quiet then return end
+			w.mem.top = v
+			w.same = false
+			draw()
+		end)
+		tt.select(kind, true)
+		quiet = false
+		if not small then Ui.text(head, L("Updated every two minutes", "Обновляется раз в две минуты"), { size = 12, color = "faint", s = U(0, 215, 1, 0), a = "tr", p = U(1, -4, 0, 0), x = "r", trunc = true }) end
+		local c = tops[kind]
+		if not c or os.clock() - c.t > 60 then
+			local old = c and c.list
+			c = { t = os.clock(), list = old }
+			tops[kind] = c
+			task.spawn(function()
+				local ok, r = Ctl.Net.call("Board.get", kind)
+				c.list = if ok then r else c.list or r or "err_service"
+				if w.frame.Parent and tab == "top" and (w.mem.top or "level") == kind then draw() end
+			end)
+		end
+		if type(c.list) ~= "table" then
+			Comp.empty(sc, "crown", if c.list then Loc.t(c.list) else L("Asking the chroniclers…", "Спрашиваем летописцев…"))
+			return
+		end
+		if #c.list == 0 then
+			Comp.empty(sc, "crown", L("Nobody is here yet. Be the first!", "Здесь пока никого. Стань первым!"))
+			return
+		end
+		for i, q in c.list do
+			local mine = q[1] == Ctl.uid
+			local r = Comp.card(sc, { s = U(1, -4, 0, if small then 34 else 42), o = i, on = mine })
+			r.Name = "top" .. i
+			Ui.text(r, tostring(i), { size = if i <= 3 then 20 else 15, font = "title", color = MEDAL[i] or "dim", s = U(0, 44, 1, 0), x = "c" })
+			Ui.text(r, tostring(q[2]), { size = if small then 14 else 16, font = "bold", color = if mine then "goldHi" else "text", s = U(0.6, -56, 1, 0), p = U(0, 56, 0, 0), trunc = true })
+			Ui.text(r, row[4](tonumber(q[3]) or 0), { size = if small then 13 else 15, font = "bold", color = "goldHi", s = U(0.4, -14, 1, 0), a = "tr", p = U(1, -14, 0, 0), x = "r", trunc = true })
+		end
+	end
 	function draw()
 		local at = sc and sc.CanvasPosition
 		Ui.clear(head)
 		Ui.clear(holder)
 		sc = Comp.scroll(holder, { pad = { 1, 1, 10, 1 } })
-		if tab == "ach" then achievements() else titles() end
+		if tab == "ach" then achievements() elseif tab == "top" then top() else titles() end
 		if at and w.same then sc.CanvasPosition = at end
 		w.same = true
 	end
 	local tb
-	tb = w:tabs({ { "ach", L("Achievements", "Достижения"), "ach" }, { "titles", L("Titles", "Титулы"), "crown" } }, function(id)
+	tb = w:tabs({ { "ach", L("Achievements", "Достижения"), "ach" }, { "titles", L("Titles", "Титулы"), "crown" }, { "top", L("Best heroes", "Лучшие"), "poi_boss" } }, function(id)
 		tab = id
 		w.same = false
 		draw()
 	end, arg and arg.tab or "ach")
-	w:on("acc", function() task.defer(function() if w.frame.Parent and not busy then draw() end end) end)
+	w:on("acc", function() task.defer(function() if w.frame.Parent and not busy and tab ~= "top" then draw() end end) end)
 	return tb
 end
 return { id = "codex", title = { en = "Codex", ru = "Летопись" }, icon = "book", w = 1040, h = 640, build = build }

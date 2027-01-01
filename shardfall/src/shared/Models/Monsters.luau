@@ -4,7 +4,7 @@
 local Rig = require(script.Parent.Rig)
 local Kit = require(script.Parent.Kit)
 local M = Enum.Material
-local V, shade, mix = Vector3.new, Kit.shade, Kit.mix
+local V, shade = Vector3.new, Kit.shade
 local rad = math.rad
 local function C(x: number, y: number, z: number, rx: number?, ry: number?, rz: number?): CFrame
 	local c = CFrame.new(x, y, z)

@@ -13,7 +13,7 @@ local Text = require(S.Game.Text)
 local SkillCalc = require(S.Game.SkillCalc)
 local Quests = require(S.Game.Quests)
 local Balance = Data.Balance
-local U, V2 = Ui.U, Ui.V2
+local U = Ui.U
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
 
 local OPENS = { 1, 4, 8, 12, 16 } -- с какого уровня умения открываются гнёзда рун
@@ -47,7 +47,7 @@ end
 
 local function build(w, arg)
 	local small = w.compact
-	local W, H = w.size.X, w.size.Y
+	local W = w.size.X
 	local LW = if small then math.floor(W * 0.36) else 452
 	local DW = W - LW - (if small then 8 else 14)
 	local sel, mode, text, filter, slotSel = nil, nil, "", w.mem.filter or "all", nil

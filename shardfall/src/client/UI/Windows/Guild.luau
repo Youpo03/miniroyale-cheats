@@ -4,7 +4,7 @@
 local Ctl = require(script.Parent.Parent.Parent.Ctl)
 local UI = script.Parent.Parent
 local Ui, Comp, Theme = require(UI.Ui), require(UI.Comp), require(UI.Theme)
-local Slot, Tip, Pack = require(UI.Slot), require(UI.Tip), require(UI.Pack)
+local Slot, Tip = require(UI.Slot), require(UI.Tip)
 local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Format = require(S.Core.Format)
 local Text = require(S.Game.Text)
@@ -143,7 +143,7 @@ local function drawCreate(parent, w)
 	picker(form, sel, if small then 36 else 42, 4, redraw)
 
 	local bar = Ui.frame(right, { s = U(1, -16, 0, if small then 48 else 60), a = V2(0, 1), p = U(0, 8, 1, -6) })
-	local cost, enough = Comp.cost(bar, { gold = G.COST }, { a = V2(0, 0), p = U(0, 0, 0, 0) })
+	local _, enough = Comp.cost(bar, { gold = G.COST }, { a = V2(0, 0), p = U(0, 0, 0, 0) })
 	local why = Ui.text(bar, "", { size = 12, color = "warn", s = U(1, -200, 0, 18), p = U(0, 0, 0, if small then 27 else 34), trunc = true })
 	local near = kaelen()
 	local make
@@ -363,7 +363,6 @@ function TABS.bank(parent, w, g)
 	local lw = math.floor(W * 0.5)
 	local me = g.members[tostring(Ctl.uid)]
 	local take = g.all or POWER[me.r] >= 2
-	local near = kaelen()
 	local left = Comp.card(parent, { s = U(0, lw, 1, 0) })
 	local n = if small then 44 else 56
 	local used = 0
@@ -391,7 +390,6 @@ function TABS.bank(parent, w, g)
 	local right = Comp.card(parent, { s = U(0, W - lw - 10, 1, 0), p = U(0, lw + 10, 0, 0) })
 	Comp.head(right, L("Your bag — press to store", "Рюкзак: нажми, чтобы положить"), { s = U(1, -20, 0, 24), p = U(0, 10, 0, 8), size = 14 })
 	local pn = if small then 42 else 50
-	local cols = math.max(4, (W - lw - 40) // (pn + 6))
 	local pack = Comp.scroll(right, { s = U(1, -16, 1, -44), p = U(0, 8, 0, 36), grid = { pn, pn, 6 } })
 	local items = {}
 	for k, it in State.char.inv do if not it.lk and not it.bd then table.insert(items, { k, it }) end end

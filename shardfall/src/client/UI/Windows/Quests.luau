@@ -3,7 +3,7 @@
 Для окна разговора: def.preview(задание) → награды заранее · def.chips(куда, награды, настройки) · def.goals(куда, задание, ход, o) · def.tag(задание). ]]
 local Ctl = require(script.Parent.Parent.Parent.Ctl)
 local UI = script.Parent.Parent
-local Ui, Comp, Theme = require(UI.Ui), require(UI.Comp), require(UI.Theme)
+local Ui, Comp = require(UI.Ui), require(UI.Comp)
 local Slot, Tip = require(UI.Slot), require(UI.Tip)
 local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Format = require(S.Core.Format)
@@ -47,7 +47,7 @@ function def.chips(parent, list, o)
 	local f = Ui.frame(parent, { s = U(1, 0, 0, 0), auto = "y", list = "x", wrap = true, gap = 8, ax = o.ax, o = o.o })
 	for i, q in list do
 		local c = Ui.frame(f, { s = U(0, 0, 0, h), auto = "x", list = "x", gap = 7, ay = "c", bg = "0b0d14", tr = 0.3, corner = 6, stroke = { "lineSoft", 1 }, pad = { 7, 0, 11, 0 }, o = i })
-		local kind, text, color, icon, icolor = q[1], "", "text", nil, nil
+		local kind, text, color, icon = q[1], "", "text", nil
 		local holder = Ui.frame(c, { s = U(0, ic, 0, ic), o = 1 })
 		if kind == "gold" then icon, text, color = "gold", Format.int(q[2]), "ffd35a"
 		elseif kind == "xp" then icon, text, color = "xp", Format.int(q[2]) .. L(" XP", " опыта"), "c0a0ff"

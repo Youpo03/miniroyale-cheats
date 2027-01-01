@@ -842,7 +842,11 @@ ACT.meteor = function(h, f, v, t, dealt)
 	local a = amount(h, f, v, dealt)
 	local delay = f.delay or 0.7
 	Relay.near(sp, x, z, { "fall", if f.dt == "fire" then "meteor" else f.dt, floor(x * 10) / 10, floor(z * 10) / 10, f.r or 11, delay })
-	Clock.after(delay, function() if not sp.gone and h.space == sp then Combat.circle(sp, h.team, x, z, f.r or 11, h, procPk(h, f.dt, a)) end end)
+	Clock.after(delay, function()
+		if sp.gone or h.space ~= sp then return end
+		Combat.circle(sp, h.team, x, z, f.r or 11, h, procPk(h, f.dt, a))
+		Relay.near(sp, x, z, { "blast", if f.dt == "fire" then "meteor" else f.dt, floor(x * 10) / 10, floor(z * 10) / 10, f.r or 11, f.dt })
+	end)
 end
 
 ---------------------------------------------------------------- цикл

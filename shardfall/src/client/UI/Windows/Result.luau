@@ -38,7 +38,7 @@ local function build(w, sum)
 	local id = sum.id or "burrows"
 	local d = Data.dungeons[id] or Data.dungeons.burrows
 	local tier, trial = sum.tier, sum.trial
-	local W, H = w.size.X, w.size.Y
+	local W = w.size.X
 	local back = Ui.frame(w.body, { s = U(1, 0, 1, 0), clip = true, corner = 8 })
 	local tint = Ui.frame(back, { s = U(1, 0, 1, 0), bg = if win then "d8a040" else "8a2020", corner = 8, z = 0 })
 	Ui.grad(tint, nil, 90, { 0.72, 0.99 })

@@ -197,7 +197,11 @@ local function dungeon(id, diff, tier)
 	local lvl0 = char.lvl
 	local can, why, need = T.Runs.can(char, id, diff, tier)
 	ok(can or why == "err_level", `вход в {id} ×{diff}`, why)
-	if not can then grind += growTo(need) end
+	if not can then
+		grind += growTo(need)
+		-- прокачка — это бой: перед входом герой отдышался
+		T.srv(function() h.combatT, h.hurtT, h.hitT = 0, 0, 0 end)
+	end
 	local good, e = T.srv(function() return Svc.Dungeon.enter(h, id, diff, tier, true) end)
 	ok(good, `вход в {id}`, e)
 	T.wait(function() return h.space.dungeon end, 5)

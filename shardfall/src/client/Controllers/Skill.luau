@@ -2,7 +2,7 @@
 --[[ Умения своего героя: предсказание приёмов, очередь ввода, удержание, луч и вихрь, ауры, фляги, уклонение.
 Skill.hold(ячейка 0..6, нажато) · flask(1..4) · dodge() · cd(ячейка | "dodge") → осталось, всего
 Skill.state(ячейка) → {id, sk, left, total, ok, why, on} · flaskState(i) → {id, ch, max, left, total} — таблица у каждой ячейки одна и переиспользуется
-  why: "cd" "busy" "mana" "weapon" "stun" "empty" "dead"; on — аура включена, луч или вихрь идёт
+  why: "cd" "busy" "mana" "weapon" "stun" "empty" "dry" "noflask" "dead"; on — аура включена, луч или вихрь идёт
 Skill.sheet() → лист героя вместе с временными эффектами (как на сервере) · calc(умение) → его числа по этому листу
 Приём показываем сразу, решает сервер: отказ ("nocast") возвращает ману, перезарядку и останавливает рывок.
 Время своё: следующий приём уходит ровно через cast после прошлого — и до сервера доходит через столько же. ]]
@@ -323,7 +323,7 @@ function Skill.flask(i: number)
 	if not Ctl.Hero.alive then return end
 	local now = Ctl.now()
 	if not f or charges(i, f) < 1 then
-		refuse("flask" .. i, if f then "cd" else "empty")
+		refuse("flask" .. i, if f then "dry" else "noflask")
 		return
 	end
 	if flaskT > now then

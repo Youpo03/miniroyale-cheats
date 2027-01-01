@@ -462,7 +462,7 @@ local function buildInto(m, limbs, looks, o)
 		local look = looks[slot]
 		local b = look and Data.bases[look.b]
 		if b then
-			local _, lk, paint, glow = Weapons.resolve(look)
+			local _, _, paint, glow = Weapons.resolve(look)
 			local bb = Weapons.resolve(look)
 			local P = if bb.cat == "armour" then palette(bb.kind, bb.tier, paint, glow) else nil
 			ctx.cut, ctx.gem, ctx.gemLimb = 0, nil, nil

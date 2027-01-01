@@ -7,7 +7,7 @@ local t = r:done()                   -- шаблон; t:spawn() -> экземп�
 local Kit = require(script.Parent.Kit)
 local Rig = {}
 Rig.__index = Rig
-local CF, V3 = CFrame.new, Vector3.new
+local CF = CFrame.new
 
 function Rig.new(kind: string)
 	local model = Instance.new("Model")

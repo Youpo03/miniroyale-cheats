@@ -90,7 +90,7 @@ local function build(w)
 		local open = pt ~= nil and pt.open == true
 		local r1 = Ui.frame(foot, { s = U(1, 0, 0, if small then 34 else 36) })
 		Ui.text(r1, L("Open to everyone", "Открытый набор"), { size = 14, font = "bold", s = U(1, -70, 1, 0), color = if lead then "text" else "faint" })
-		local tg = Comp.toggle(r1, open, { a = V2(1, 0.5), p = U(1, -4, 0.5, 0) }, function(v)
+		Comp.toggle(r1, open, { a = V2(1, 0.5), p = U(1, -4, 0.5, 0) }, function(v)
 			if not lead then return end
 			send(nil, "Party.open", v, note)
 		end)

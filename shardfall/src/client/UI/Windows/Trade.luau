@@ -6,7 +6,7 @@ local Ui, Comp, Theme, Slot, Tip, Pack = require(UI.Ui), require(UI.Comp), requi
 local S, Loc, State = Ctl.Shared, Ctl.Loc, Ctl.State
 local Format = require(S.Core.Format)
 local Text = require(S.Game.Text)
-local U, V2 = Ui.U, Ui.V2
+local U = Ui.U
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
 
 local deal: any = nil -- вид сделки от сервера: {mine, his, wait}
@@ -60,7 +60,7 @@ end)
 
 local function build(w)
 	local small = w.compact
-	local W, H = w.size.X, w.size.Y
+	local W = w.size.X
 	local pn, cols = if small then 33 else 48, 8
 	local PW = pn * cols + 5 * (cols - 1) + (if small then 4 else 24)
 	local LW = W - PW - (if small then 8 else 14)
@@ -99,7 +99,7 @@ local function build(w)
 	local foot = Comp.card(left, { s = U(1, 0, 0, footH - (if small then 6 else 12)), a = "b", p = U(0.5, 0, 1, 0) })
 	local say = Ui.text(foot, "", { size = if small then 12 else 15, font = "bold", color = "text", x = "c", y = "c", s = U(1, -16, 0, if small then 18 else 24), p = U(0, 8, 0, if small then 3 else 10), trunc = true })
 	local row = Ui.frame(foot, { s = U(1, -16, 0, if small then 30 else 42), a = "b", p = U(0.5, 0, 1, if small then -4 else -10), list = "x", gap = 10, ax = "c" })
-	local bno = Comp.button(row, L("Cancel", "Отменить"), { s = U(0, if small then 110 else 150, 1, 0), size = if small then 12 else 14, o = 1 }, function() act("Trade.cancel") end)
+	Comp.button(row, L("Cancel", "Отменить"), { s = U(0, if small then 110 else 150, 1, 0), size = if small then 12 else 14, o = 1 }, function() act("Trade.cancel") end)
 	local bok
 	local function press()
 		if not deal then return end

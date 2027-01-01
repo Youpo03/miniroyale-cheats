@@ -346,9 +346,7 @@ local function treePage(w, page)
 	local sky, all, select, act
 	local sel, card, busy, jewelRef = nil, nil, false, nil
 
-	local over = nil -- узел под курсором
 	local function onHover(id)
-		over = id
 		if not id then
 			sky.hot(nil)
 			if not sel then sky.select(nil) end

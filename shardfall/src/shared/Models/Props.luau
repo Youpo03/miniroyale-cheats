@@ -442,8 +442,8 @@ function Props.waypoint(parent, cf: CFrame, color)
 	Kit.mesh(m, "Pillar_Square_Round_01", cf * CF(0, 0.9, 0), { size = V(8, 0.7, 8), color = "a8a294", mat = M.Limestone })
 	for i = 0, 3 do Kit.mesh(m, "Pillar_Square_03", cf * A(0, i * pi / 2 + pi / 4, 0) * CF(0, 2.6, -5.2), { size = V(1.5, 4.6, 1.5), color = "8f8a7e", mat = M.Limestone }) end
 	local n = #m:GetChildren()
-	local r1 = ring(m, cf * CF(0, 1.32, 0), 3.4, 0.4, 0.12, c, NEON)
-	local r2 = ring(m, cf * CF(0, 0.8, 0), 5.2, 0.3, 0.1, c, NEON)
+	ring(m, cf * CF(0, 1.32, 0), 3.4, 0.4, 0.12, c, NEON)
+	ring(m, cf * CF(0, 0.8, 0), 5.2, 0.3, 0.1, c, NEON)
 	for i = 0, 3 do Kit.mesh(m, "Gem_01", cf * A(0, i * pi / 2 + pi / 4, 0) * CF(0, 5.3, -5.2), { size = V(0.8, 0.9, 0.8), color = c, mat = NEON }) end
 	local gem = Kit.mesh(m, "Gem_04", cf * CF(0, 5.6, 0), { size = V(1.9, 4.2, 1.9), color = Kit.mix(c, "ffffff", 0.25), mat = NEON })
 	local lit = since(m, n)

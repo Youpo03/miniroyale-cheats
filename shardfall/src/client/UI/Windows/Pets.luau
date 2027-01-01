@@ -7,7 +7,7 @@ local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Costs, Text = require(S.Game.Costs), require(S.Game.Text)
 local Monsters, Rig, Anim = require(S.Models.Monsters), require(S.Models.Rig), require(S.Models.Anim)
 local Balance = Data.Balance
-local U, V2 = Ui.U, Ui.V2
+local U = Ui.U
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
 
 local FOOD = {}

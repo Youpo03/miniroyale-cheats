@@ -6,7 +6,7 @@ local Ui, Comp, Slot = require(UI.Ui), require(UI.Comp), require(UI.Slot)
 local Format = require(Ctl.Shared.Core.Format)
 local Data, Loc, State = Ctl.Data, Ctl.Loc, Ctl.State
 local Balance = Data.Balance
-local U, V2 = Ui.U, Ui.V2
+local U = Ui.U
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
 
 return {

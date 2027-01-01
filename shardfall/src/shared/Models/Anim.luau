@@ -5,7 +5,7 @@ Anim.pose(r, a) -> { кость = CFrame }. Поля a (всё необязат�
   act — вид движения (MobSkills.anim), q — ход приёма: 0..1 замах, 1..2 удар, 2..3 возврат
   hurt — 0..1 вздрагивание, stun — 0..1 оглушение, dead — 0..1 падение, sleep — 0..1 спит, fly — летит ]]
 local Anim = {}
-local sin, cos, abs, max, min, floor, pi = math.sin, math.cos, math.abs, math.max, math.min, math.floor, math.pi
+local sin, cos, abs, max, min, pi = math.sin, math.cos, math.abs, math.max, math.min, math.pi
 local RAD = pi / 180
 local angles, new = CFrame.Angles, CFrame.new
 
@@ -143,11 +143,6 @@ end
 
 ---------------------------------------------------------------- базовые позы
 local K = {}
-local function gait(b, p: string, name: string, ph: number, m: number, swing: number, bend: number)
-	local s, c = sin(ph), cos(ph)
-	put(b, p .. name, s * swing * m)
-	return -max(0, c) * bend * m
-end
 function K.biped(r, a, b, t, m, ph)
 	local info = r.info
 	local slow = if info.heavy then 0.7 else 1
