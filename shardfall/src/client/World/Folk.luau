@@ -133,7 +133,7 @@ function Folk.slow()
 		end
 		-- табличка разговора уже называет имя — второе под ней не нужно
 		local near = Ctl.Interact and Ctl.Interact.cur
-		local on = not (near and near.id == "npc:" .. id)
+		local on = char ~= nil and not (near and near.id == "npc:" .. id) -- на заставке имена не нужны
 		if e.name.Visible ~= on then e.name.Visible, e.title.Visible = on, on end
 		if char and e.check % 5 == 0 or e.kind == nil then
 			local m, story = nil, nil

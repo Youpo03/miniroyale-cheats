@@ -221,7 +221,7 @@ function Flow.podium(parent, o)
 	local halo = Logo.glow(f, { s = U(1.05, 0, 0.95, 0), p = U(0.5, 0, 0.47, 0), color = "ffffff", tr = 0.55, z = 1 })
 	local mark = Ui.frame(f, { s = U(1, 0, 1, 0), z = 1 })
 	local base = Comp.stage(f, { s = U(1, 0, 1, 0), z = 2 })
-	local high, far, fov = 2.42, 15.4, 27
+	local high, far, fov = 2.25, 15.4, 31
 	local target = V3(0, high, 0)
 	local api: any = { frame = f }
 	function api.set(class: string, look)

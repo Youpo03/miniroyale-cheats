@@ -1358,6 +1358,7 @@ end
 function Ht:UrlEncode(s) return s end
 Methods.GuiService = { IsTenFootInterface = function() return false end, GetGuiInset = function() return Vector2.new(0, 36), Vector2.zero end, AddSelectionParent = function() end, CloseInspectMenu = function() end }
 Methods.StarterGui = { SetCore = function() end, GetCore = function() return true end, SetCoreGuiEnabled = function(_, t, b) assert(rtype(t) == "EnumItem" and type(b) == "boolean") end, GetCoreGuiEnabled = function() return true end }
+Methods.ReplicatedFirst = { RemoveDefaultLoadingScreen = function() end }
 Methods.ContentProvider = { PreloadAsync = function() end, GetAssetFetchStatus = function() return Enum.AssetFetchStatus.Success end }
 Methods.LocalizationService = { GetCountryRegionForPlayerAsync = function() return "US" end }
 Methods.PolicyService = { GetPolicyInfoForPlayerAsync = function() return { ArePaidRandomItemsRestricted = true } end }

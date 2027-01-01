@@ -173,6 +173,53 @@ function Client:open(id: string, arg)
 	return w
 end
 --- Команда администратора на сервере: c:admin("bag orb_spark 20")
+--- Видимая кнопка с такой надписью (или именем) в окне id (по умолчанию — в верхнем) или в диалоге.
+function Client:find(text: string, id: string?)
+	local roots = {}
+	local modal = self.p.PlayerGui:FindFirstChild("Modal")
+	if modal and not id then table.insert(roots, modal) end
+	local w = if id then self.Ctl.Win.get(id) else self.Ctl.Win.top
+	if w and w.frame then table.insert(roots, w.frame) end
+	if not id then table.insert(roots, self.p.PlayerGui) end
+	local function seen(x)
+		while x and not x:IsA("ScreenGui") do
+			if x:IsA("GuiObject") and not x.Visible then return false end
+			x = x.Parent
+		end
+		return true
+	end
+	for _, exact in { true, false } do
+		for _, root in roots do
+			for _, d in root:GetDescendants() do
+				local hit = d.Name == text or d:IsA("TextLabel") and (d.Text == text or not exact and string.find(d.Text, text, 1, true) ~= nil)
+				if hit then
+					local b = d
+					while b and not b:IsA("GuiButton") and b ~= root do b = b.Parent end
+					if b and b:IsA("GuiButton") and seen(b) then return b end
+				end
+			end
+		end
+	end
+	return nil
+end
+--- Нажать кнопку с надписью; выключенная не нажимается. Возвращает, нажалась ли.
+function Client:click(text: string, id: string?): boolean
+	local b = self:find(text, id)
+	if not b or b:GetAttribute("Off") then return false end
+	M.click(b)
+	T.run(0.15)
+	return true
+end
+--- Есть ли в окне такая надпись (кусок текста).
+function Client:sees(text: string, id: string?): boolean
+	local w = if id then self.Ctl.Win.get(id) else self.Ctl.Win.top
+	for _, root in { w and w.frame, self.p.PlayerGui:FindFirstChild("Modal"), self.p.PlayerGui:FindFirstChild("Toasts") } do
+		for _, d in root:GetDescendants() do
+			if (d:IsA("TextLabel") or d:IsA("TextBox")) and string.find(d.Text, text, 1, true) then return true end
+		end
+	end
+	return false
+end
 function Client:admin(line: string)
 	T.srv(function() T.Svc.Admin.run(self.p, line) end)
 	T.run(0.1)
