@@ -159,8 +159,18 @@ local function trim(dt: number)
 end
 
 local function newPart(shape: string) return Kit.part(home, Vector3.one, AWAY, "ffffff", NEON, { shape = shape, tr = 1, shadow = false }) end
-local function newMesh(name: string) return Kit.mesh(home, name, AWAY, { color = "ffffff", mat = NEON, tr = 1, shadow = false }) end
-local function newProp(name: string) return Kit.mesh(home, name, AWAY, { tr = 1, shadow = false }) end
+-- Размер моделей из набора помним: приёмы меняют его под себя, а следующий должен получить модель как новую.
+local natural: { [string]: Vector3 } = {}
+local function newMesh(name: string)
+	local p = Kit.mesh(home, name, AWAY, { color = "ffffff", mat = NEON, tr = 1, shadow = false })
+	natural[name] = p.Size
+	return p
+end
+local function newProp(name: string)
+	local p = Kit.mesh(home, name, AWAY, { tr = 1, shadow = false })
+	natural[name] = p.Size
+	return p
+end
 local function attach(): Attachment
 	local a = Instance.new("Attachment")
 	a.Parent = anchor
@@ -353,11 +363,13 @@ function E:mesh(name: string, c, mat: Enum.Material?, tr: number?): BasePart
 	if not c then
 		local q = keep(self, "=" .. name, take("=" .. name, newProp, name))
 		q.Transparency = tr or 0
+		if q.Size ~= natural[name] then q.Size = natural[name] end
 		return q
 	end
 	mat = mat or NEON
 	local key = "@" .. name .. (mat :: any).Name
 	local p = keep(self, key, take(key, newMesh, name))
+	if p.Size ~= natural[name] then p.Size = natural[name] end
 	if p.Material ~= mat then p.Material = mat end
 	p.Color, p.Transparency = hex(c), tr or 0
 	return p

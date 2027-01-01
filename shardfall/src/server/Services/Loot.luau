@@ -168,10 +168,22 @@ local function rollRune(lvl: number, bonus: number?): string
 end
 Loot.rollRune = rollRune
 
+--- Чего герою не хватает: пустая ячейка или вещь, из которой он давно вырос. Только в начале пути.
+local NEED = { "main", "helm", "chest", "gloves", "boots", "belt", "cloak", "amulet", "ring1", "ring2" }
+local function lacking(h): string?
+	local lvl, equip = h.char.lvl, h.char.equip
+	if lvl > 16 then return nil end
+	local out = {}
+	for _, s in NEED do
+		if not equip[s] or lvl - equip[s].il > (if s == "main" then 3 else 5) then table.insert(out, if s == "ring1" or s == "ring2" then "ring" else s) end
+	end
+	return if #out > 0 then rng:pick(out) else nil
+end
 --- Случайный предмет для героя. bonus — множитель редкости источника.
 function Loot.rollItem(h, lvl: number, bonus: number?, want: string?, minR: number?)
 	local il = max(1, floor(lvl + rng:int(-2, 2)))
-	local class = if rng:chance(0.65) then h.char.class else nil
+	if not want and rng:chance(0.5) then want = lacking(h) end
+	local class = if rng:chance(if h.char.lvl <= 16 then 0.85 else 0.65) then h.char.class else nil
 	local rare = (h.sheet.add.rarity or 0)
 	local r = max(minR or 1, Items.rollRarity(rng, il, rare, bonus))
 	local luck = min(1, ((bonus or 1) - 1) * 0.05)
@@ -300,7 +312,8 @@ function Loot.mobDied(m, killer)
 				if rng:chance(0.08 * dropMul) then Loot.drop(h, { stack = rollRune(lvl), n = 1 }, x, z) end
 				if sp.dungeon and rng:chance(0.05 * dropMul) then Loot.drop(h, { stack = "key_vault", n = 1 }, x, z) end
 			else
-				local p = 0.12 * cost * dropMul * q
+				-- первые уровни щедрее: герою нужно одеться
+				local p = 0.12 * cost * dropMul * q * (1 + 0.8 * math.clamp((15 - h.char.lvl) / 12, 0, 1))
 				if rng:chance(p) then Loot.drop(h, { item = Loot.rollItem(h, lvl, 1) }, x, z) end
 				if rng:chance(0.035 * cost * dropMul * q) then Loot.drop(h, { stack = rollOrb(lvl), n = 1 }, x, z) end
 				if rng:chance(0.025 * cost * dropMul * q) then Loot.drop(h, { stack = rollGem(lvl), n = 1 }, x, z) end

@@ -246,4 +246,27 @@ rest(26)
 quiet("тишина")
 T.ok(F.idle(), "после боя пусто", left())
 T.ok(count() <= base + 24, "после боя экземпляры вернулись", `{base} → {count()}`)
+-- модели берутся из запаса повторно: десятый выстрел должен быть того же размера, что и первый
+local function biggest(): number
+	local m = 0
+	for _, e in F.live do
+		for _, o in e.own do
+			local ok, part = pcall(function() return o:IsA("BasePart") end)
+			if ok and part and o.CFrame.Position.Y < 5000 then m = math.max(m, o.Size.X, o.Size.Y, o.Size.Z) end
+		end
+	end
+	return m
+end
+for fx in Shot.LOOK do
+	local first, last
+	for i = 1, 10 do
+		c:run(function() Shot.fly("same" .. fx, fx, X, 3, Z, 1, 0, 40, 30, 1.2, "phys") end)
+		T.run(0.12, 1 / 30)
+		last = biggest()
+		first = first or last
+		T.run(1.6, 1 / 15)
+	end
+	T.ok(first > 0 and last < first * 1.1 + 0.05, "снаряд не растёт: " .. fx, `{first} → {last}`)
+end
+quiet("снаряды подряд")
 T.finish("client_vfx")

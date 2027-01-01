@@ -525,6 +525,19 @@ local function nearest(m, r: number)
 	end
 	return best
 end
+--- Есть ли место среди нападающих на героя. Тот, кого ударили, отвечает всегда; остальные ждут очереди.
+local function room(h): boolean
+	local cap = if h.kind == "player" and h.char then Balance.crowd(h.char.lvl) else 99
+	if cap >= 30 then return true end
+	if (h.foesT or 0) <= Clock.now then
+		h.foesT = Clock.now + 0.25
+		h.foes = 0
+		for _, m in h.space:near(h.x, h.z, 60, 2) do if m.target == h and not m.dead and not m.boss then h.foes += 1 end end
+	end
+	if h.foes >= math.floor(cap + 0.5) then return false end
+	h.foes += 1
+	return true
+end
 --- Поднимает группу: сосед замечает врага вместе с раненым.
 function Mobs.alert(m, src, r: number?)
 	if m.kind ~= "mob" or m.dead or not src or src.dead then return end
@@ -536,7 +549,7 @@ function Mobs.alert(m, src, r: number?)
 	if (m.callT or 0) > Clock.now then return end
 	m.callT = Clock.now + 3
 	for _, o in m.space:near(m.x, m.z, r or 18, m.team) do
-		if o ~= m and o.kind == "mob" and not o.target and not o.immortal then
+		if o ~= m and o.kind == "mob" and not o.target and not o.immortal and (o.boss or room(src)) then
 			o.sleep = nil
 			o.target = src
 			o.aggroT = Clock.now
@@ -672,7 +685,13 @@ local function idle(m, now: number, dt: number)
 		local r = m.sight or (if m.boss then 60 elseif m.space.kind == "world" then 32 else 40)
 		if m.sleep then r = 12 end
 		local t = nearest(m, r)
+		m.gaze = nil
 		if t and not (t.kind == "player" and t.calm and t.calm > now) then
+			if not m.boss and not room(t) then
+				-- очередь занята: смотрит на героя, но не лезет
+				m.gaze = t
+				return
+			end
 			m.target = t
 			Mobs.alert(m, t)
 			m.gcd = max(m.gcd or 0, now + 0.25 + random() * 0.4)
@@ -681,6 +700,10 @@ local function idle(m, now: number, dt: number)
 		end
 	end
 	if m.def.ai == "still" or m.sleep or m.boss then return end
+	if m.gaze then
+		turn(m, yawTo(m, m.gaze.x, m.gaze.z), 5, dt)
+		return
+	end
 	-- бродит возле дома
 	if m.wander then
 		local d = sqrt((m.wander[1] - m.x) ^ 2 + (m.wander[2] - m.z) ^ 2)

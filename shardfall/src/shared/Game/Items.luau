@@ -251,12 +251,17 @@ local function subst(mods, v)
 end
 Items.subst = subst
 
+--- Врождённое свойство с большим разбросом растёт с уровнем предмета, бросок решает остальное: иначе пояс новичка давал бы броню мастера.
+local function implicit(b, m, il: number, roll: number): number
+	if m[3] >= m[2] * 3 then roll = math.min(1, 0.85 * math.clamp((il - b.lvl) / math.max(20, 75 - b.lvl), 0, 1) + 0.15 * roll) end
+	return lerpRoll(m[2], m[3], roll)
+end
 --- Все бонусы предмета по источникам: fn(стат, значение, источник)
 function Items.each(item, fn)
 	local b = Items.base(item)
 	if not b then return end
 	for _, m in b.im or {} do fn(m[1], m[2], "im") end
-	for i, m in b.imr or {} do fn(m[1], lerpRoll(m[2], m[3], (item.im and item.im[i]) or 0.5), "im") end
+	for i, m in b.imr or {} do fn(m[1], implicit(b, m, item.il or 1, (item.im and item.im[i]) or 0.5), "im") end
 	local uq, sp = Items.unique(item), Items.setPiece(item)
 	local fixed = (uq and uq.mods) or (sp and sp.piece.mods)
 	if fixed then for i, m in fixed do fn(m[1], lerpRoll(m[2], m[3], (item.ur and item.ur[i]) or 0.5), "u", m[2], m[3]) end end
@@ -284,6 +289,11 @@ end
 local LOCAL = { l_phys = true, l_phys_inc = true, l_fire = true, l_cold = true, l_light = true, l_void = true, l_aspd = true, l_crit = true, l_def = true, l_def_inc = true }
 Items.LOCAL = LOCAL
 
+--- Основа растёт вместе с уровнем предмета до следующего яруса: меч 6 уровня заметно лучше такого же первого.
+local function grown(b, il: number, curve): number
+	if not b.top or il <= b.lvl then return 1 end
+	return (curve(math.min(il, b.top)) / curve(b.lvl)) ^ 0.85
+end
 --- Итоговые свойства самого предмета с учётом улучшения, качества и местных свойств.
 function Items.computed(item)
 	local b = Items.base(item)
@@ -294,8 +304,9 @@ function Items.computed(item)
 	if b.cat == "weapon" then
 		local inc = 1 + (L.l_phys_inc or 0) / 100
 		local add = L.l_phys or 0
-		out.phys = { (b.dmg[1] + add * 0.8) * up * inc, (b.dmg[2] + add * 1.2) * up * inc }
-		if b.caster then out.phys = { b.dmg[1] * up, b.dmg[2] * up } end
+		local g = grown(b, item.il, Balance.weaponDps)
+		out.phys = { (b.dmg[1] * g + add * 0.8) * up * inc, (b.dmg[2] * g + add * 1.2) * up * inc }
+		if b.caster then out.phys = { b.dmg[1] * g * up, b.dmg[2] * g * up } end
 		out.elem = {}
 		for _, t in { "fire", "cold", "light", "void" } do
 			local v = L["l_" .. t]
@@ -313,7 +324,7 @@ function Items.computed(item)
 	for _ in b.def or {} do n += 1 end
 	for k, v in b.def or {} do
 		local flat = (L.l_def or 0) / math.max(1, n) * (if k == "barrier" then 0.25 else 1)
-		out.def[k] = (v + flat) * up * (1 + (L.l_def_inc or 0) / 100)
+		out.def[k] = (v * grown(b, item.il, if k == "barrier" then Balance.barrierVal else Balance.armourVal) + flat) * up * (1 + (L.l_def_inc or 0) / 100)
 	end
 	return out
 end

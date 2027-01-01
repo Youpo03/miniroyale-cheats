@@ -77,6 +77,7 @@ function SkillCalc.get(sheet, sk, lvl: number, runes)
 	local function A(k) return (add[k] or 0) + (xa[k] or 0) end
 	local function M(k) return (more[k] or 1) * (xm[k] or 1) end
 	local tag = sk.tag
+	if tag.basic then lvl = 1 + meta.lvl // 5 end -- основная атака растёт вместе с героем
 	local eff = SkillCalc.level(sheet, sk, lvl)
 	local isAttack = tag.attack == true
 	local main, off = meta.main, meta.off

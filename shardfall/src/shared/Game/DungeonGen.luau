@@ -386,7 +386,7 @@ function Gen.build(id: string, seed: number, opts)
 	end
 
 	------------------------------------------------------------ монстры
-	local count = opts.count or 1
+	local count = (opts.count or 1) * (if def.lvl <= 6 then 0.85 else 1) -- в первом подземелье просторнее
 	local function pack(room, n: number, elite: number?, avoid: number?)
 		local list = {}
 		local hw, hh = room.w * C / 2 - 8, room.h * C / 2 - 8

@@ -126,9 +126,9 @@ World.strays = {} -- одиночки без лагеря (золотые гоб
 local function now0(): number return Clock.now end
 local function fill(c)
 	local place = c.place and Data.places[c.place]
-	local pool = place and place.mobs or Data.regions[c.region].mobs
 	local lvl = c.lvl
-	local budget = (if place and place.dense then 5 elseif lvl <= 3 then 2.6 else 3.6) + random() * 1.6
+	local pool = WorldMap.campMobs(c)
+	local budget = (if place and place.dense then (if lvl <= 6 then 3.6 else 5) elseif lvl <= 3 then 2.6 else 3.6) + random() * 1.6
 	local sp = Svc.Space.world
 	local rng = Svc.Loot.rng
 	c.mobs, c.alive = {}, 0

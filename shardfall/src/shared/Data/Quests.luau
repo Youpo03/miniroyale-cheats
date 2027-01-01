@@ -49,7 +49,7 @@ Story("s1_5", 4, "Nine Interruptions", "Девятый за неделю", "mira
 	"In the south of the forest lives Prohor. He has been silent for seven years and hears what others miss. Ask him what the trees say. Do not be offended if he answers rudely, it is a sign of trust.",
 	"На юге леса живёт Прохор. Он молчит семь лет и слышит то, что другие пропускают. Спроси, что говорят деревья. Не обижайся на грубость — это у него знак доверия.",
 	"Trees say one thing: «return». And under the hill the goblins found something that shines like you do. Their king wears it on his head. In a pot.", "Деревья твердят одно: «верни». А под холмом гоблины нашли что-то, что светится как ты. Их король носит это на голове. В кастрюле.",
-	{ { { "talk", "hermit" } }, { { "kill", "forest_spider", 8 } } }, { xp = 0.9, gold = 1.5, rune = 1, bag = { moonherb = 6 } })
+	{ { { "talk", "hermit" } }, { { "kill", "forest_spider", 8 } } }, { xp = 0.9, gold = 1.5, gear = { "weapon", 2 }, rune = 1, bag = { moonherb = 6 } })
 Story("s1_6", 5, "King of the Burrows", "Король нор", "hermit", "mira",
 	"The entrance is east of here, beyond the camp. It is cramped, it smells and they throw bombs. Do not stand still when he raises his hammer. Bring the thing from the pot to Mira, and leave the pot. Out of respect.",
 	"Вход к востоку отсюда, за лагерем. Там тесно, пахнет и кидаются бомбами. Когда он поднимет молот — не стой на месте. То, что в кастрюле, отнеси Мире, а кастрюлю оставь. Из уважения.",

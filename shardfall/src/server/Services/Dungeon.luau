@@ -572,6 +572,7 @@ function Dungeon.reviveSelf(h)
 	local x, z = I.space:free(I.ox + c[1] + random() * 8 - 4, I.oz + c[2] + random() * 8 - 4, 30)
 	h.calm = Clock.now + 2
 	Hero.revive(h, 1, x or I.ox + c[1], z or I.oz + c[2])
+	Hero.fillFlasks(h)
 end
 
 ---------------------------------------------------------------- сбор отряда

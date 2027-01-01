@@ -10,7 +10,7 @@ W.regions = {
 		light = { amb = "8a7f78", out = "a89c90", fog = "d8c8b0", density = 0.28, haze = 1.4, clock = 16.2, bright = 2.6, tint = "fff4e4" } },
 	{ id = "forest", name = T("Whispering Forest", "Шепчущий лес"), lvl = { 1, 10 }, biome = "forest", color = "6fc060", music = "forest",
 		desc = T("The trees gossip about travellers. Lately they mostly warn them.", "Деревья сплетничают о путниках. В последнее время — больше предупреждают."),
-		mobs = { { "wolf", 10 }, { "slime", 9 }, { "goblin_scout", 9 }, { "forest_spider", 7 }, { "thornling", 5 }, { "goblin_archer", 5 }, { "goblin_shaman", 2 }, { "goblin_brute", 2 } },
+		mobs = { { "wolf", 10 }, { "slime", 9 }, { "goblin_scout", 9 }, { "forest_spider", 7, 2 }, { "thornling", 5 }, { "goblin_archer", 5, 3 }, { "goblin_shaman", 2, 4 }, { "goblin_brute", 2, 4 } },
 		light = { amb = "7a8670", out = "93a088", fog = "b8d0b0", density = 0.33, haze = 1.7, clock = 10.5, bright = 2.5, tint = "f6ffe8" } },
 	{ id = "swamp", name = T("Mire of the Drowned", "Топь Утопленников"), lvl = { 10, 20 }, biome = "swamp", color = "7a9a5a", music = "swamp",
 		desc = T("Water remembers everyone who came in. It does not mention those who came out.", "Вода помнит всех, кто вошёл. О вышедших не упоминает."),
@@ -33,7 +33,7 @@ W.regions = {
 		mobs = { { "shardling", 10 }, { "storm_ray", 7 }, { "renegade_mage", 6 }, { "void_moth", 7 }, { "sentinel", 4 }, { "crystal_golem", 2 }, { "voidling", 3 } },
 		light = { amb = "7a6ea0", out = "9080c0", fog = "a898d8", density = 0.34, haze = 1.6, clock = 5.6, bright = 2.2, tint = "f0e8ff" } },
 }
--- Места. kind — конструктор в server/World; wp — точка перемещения; r — радиус ровной площадки
+-- Места. kind — конструктор в server/World; wp — точка перемещения; r — радиус ровной площадки; calm — во сколько раз шире влияет уровень места; ring — сколько лагерей для начинающих вокруг
 local function P(id, region, x, z, kind, r, lvl, en, ru, extra)
 	local t = { id = id, region = region, x = x, z = z, kind = kind, r = r, lvl = lvl, name = T(en, ru) }
 	for k, v in extra or {} do t[k] = v end
@@ -42,12 +42,12 @@ end
 W.places = {
 	P("hearth", "town", 0, 120, "town", 165, 1, "Lasthearth", "Последний Очаг", { wp = true, start = true }),
 	-- лес
-	P("forest_edge", "forest", 0, 345, "outpost", 30, 1, "Forest Edge", "Лесная опушка", { wp = true }),
+	P("forest_edge", "forest", 0, 345, "outpost", 30, 1, "Forest Edge", "Лесная опушка", { wp = true, calm = 5, ring = 9 }),
 	P("whisper_glade", "forest", -230, 470, "shrine", 34, 3, "Glade of Whispers", "Поляна шёпотов", { secret = "lore_1" }),
-	P("ragged_ear", "forest", 235, 560, "goblin_camp", 44, 5, "Ragged Ear Camp", "Лагерь Рваного Уха", { mobs = { { "goblin_scout", 8 }, { "goblin_archer", 5 }, { "goblin_brute", 3 }, { "goblin_shaman", 2 } }, dense = true }),
-	P("hermit", "forest", 90, 700, "hut", 26, 6, "Hermit's Hut", "Хижина отшельника", { wp = true, npc = "hermit" }),
+	P("ragged_ear", "forest", 235, 560, "goblin_camp", 44, 4, "Ragged Ear Camp", "Лагерь Рваного Уха", { mobs = { { "goblin_scout", 11 }, { "goblin_archer", 4 }, { "goblin_brute", 2 }, { "goblin_shaman", 1 } }, dense = true }),
+	P("hermit", "forest", 90, 700, "hut", 26, 5, "Hermit's Hut", "Хижина отшельника", { wp = true, npc = "hermit" }),
 	P("old_mill", "forest", -430, 690, "ruin", 34, 7, "Old Mill", "Старая мельница", { secret = "chest_mill", mobs = { { "forest_spider", 6 }, { "wolf", 5 } } }),
-	P("spider_hollow", "forest", -170, 800, "webs", 38, 8, "Spider Hollow", "Паучья лощина", { mobs = { { "forest_spider", 10 }, { "slime", 2 } }, dense = true }),
+	P("spider_hollow", "forest", -170, 800, "webs", 38, 6, "Spider Hollow", "Паучья лощина", { mobs = { { "forest_spider", 10 }, { "slime", 2 } }, dense = true }),
 	P("burrows", "forest", 420, 800, "entrance", 30, 5, "Goblin Burrows", "Гоблинские норы", { dungeon = "burrows", wp = true }),
 	P("elder_oak", "forest", 120, 920, "arena", 60, 10, "The Elder Oak", "Дуб-патриарх", { boss = "wb_treant" }),
 	-- топь

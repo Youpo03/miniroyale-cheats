@@ -579,7 +579,8 @@ function Hero.init()
 		if h.space.dungeon then Svc.Dungeon.reviveSelf(h)
 		else
 			local x, z = Svc.World.nearestWaypoint(h)
-			Hero.revive(h, 0.6, x, z)
+			Hero.revive(h, 1, x, z)
+			Hero.fillFlasks(h)
 		end
 	end)
 	Net.on("Unstuck", {}, 0.1, function(player)

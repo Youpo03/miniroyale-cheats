@@ -136,7 +136,7 @@ local function showMap(q)
 	else
 		for i, g in q.steps[a.st] do
 			if (a.p[tostring(i)] or 0) < Quests.need(g) then
-				x, z = Quests.where(g)
+				x, z = Ctl.Guide.where(g)
 				if x then break end
 			end
 		end

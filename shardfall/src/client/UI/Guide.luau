@@ -9,6 +9,7 @@ local Comp = require(script.Parent.Comp)
 local Theme = require(script.Parent.Theme)
 local S, Data, Loc, State = Ctl.Shared, Ctl.Data, Ctl.Loc, Ctl.State
 local Quests = require(S.Game.Quests)
+local Costs = require(S.Game.Costs)
 local U, V2 = Ui.U, Ui.V2
 local function L(en, ru) return if Loc.lang == "ru" then ru else en end
 local METRE = 0.28
@@ -49,15 +50,25 @@ local function lines(q, a)
 	return out
 end
 Guide.lines = lines
+local skip = {} -- лагеря, где сейчас пусто: [номер] = когда снова предлагать
+--- Где выполнять цель: монстров ищем по силам героя и поближе.
+function Guide.where(g): (number?, number?, any)
+	local H = Ctl.Hero
+	local p = H and H.pos and H.pos()
+	return Quests.where(g, { lvl = State.char.lvl, x = p and p.X, z = p and p.Z, skip = skip, now = os.clock(), keep = cur and cur.camp and cur.camp.id })
+end
 local function retarget()
+	local old = cur
 	cur = nil
 	local q, a = Guide.quest()
 	if not q then return end
 	for _, l in lines(q, a) do
 		if not l[3] and l[4] then
-			local x, z = Quests.where(l[4])
+			cur = old
+			local x, z, camp = Guide.where(l[4])
+			cur = nil
 			if x then
-				cur = { x = x, z = z, text = l[1], q = q, icon = if l[5] then "quest_ready" elseif q.kind == "story" then "quest_story" else "quest_side", color = if q.kind == "story" then "goldHi" else "8ab8ff" }
+				cur = { x = x, z = z, camp = camp, text = l[1], q = q, icon = if l[5] then "quest_ready" elseif q.kind == "story" then "quest_story" else "quest_side", color = if q.kind == "story" then "goldHi" else "8ab8ff" }
 				return
 			end
 		end
@@ -148,6 +159,18 @@ local function stepMark()
 		Guide.pin()
 		return
 	end
+	-- пришли, а в лагере никого: ведём к следующему
+	if t.camp and d < 40 then
+		if Ctl.Entities and Ctl.Entities.near(pos.X, pos.Z, 60) then t.quiet = nil
+		else
+			t.quiet = t.quiet or os.clock()
+			if os.clock() - t.quiet > 3.5 then
+				skip[t.camp.id] = os.clock() + 70
+				retarget()
+				return
+			end
+		end
+	end
 	if d < 13 then
 		if mark then mark.f.Visible = false end
 		return
@@ -233,6 +256,19 @@ local STEPS = {
 		t = function() return L("You have woken a waystone. From any of them you can jump to another in an instant: open the map.", "Ты пробудил путевой камень. От любого из них можно мгновенно перейти к другому: открой карту.") end },
 	{ icon = "dungeon", when = function() return char().quests.active.s1_6 ~= nil end, done = function() return char().quests.done.s1_6 end,
 		t = function() return L("The first dungeon is ahead. You can go alone or with up to three friends. If you die, you return with fewer lives.", "Впереди первое подземелье. Можно идти одному или с друзьями, до четырёх. Гибель отнимает жизнь отряда.") end },
+	{ icon = "anvil", win = "craft", when = function()
+			local it = char().equip.main
+			if char().lvl < 4 or not it or (it.up or 0) > 0 or not Ctl.World or Ctl.World.region ~= "town" then return false end
+			local gold, bag = Costs.up(it)
+			if char().gold < gold then return false end
+			for id, n in bag do if State.have(id) < n then return false end end
+			return true
+		end,
+		done = function()
+			for _, it in char().equip do if (it.up or 0) > 0 then return true end end
+			return false
+		end,
+		t = function() return L("Borin can make your weapon stronger for gold and scrap. Visit him at the smithy and improve it.", "Борин за золото и лом сделает твоё оружие сильнее. Зайди к нему в кузницу и улучши его.") end },
 }
 local card, shownStep = nil, nil
 local function hideCard()

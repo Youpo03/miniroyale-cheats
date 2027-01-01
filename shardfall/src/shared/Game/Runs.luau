@@ -74,6 +74,8 @@ function Runs.limit(seals: { string }): number return if table.find(seals, "reap
 function Runs.lives(id: string, diff: number, n: number): number
 	if id == "trial" then return 0 end
 	if id == "abyss" then return 2 + n end
-	return (if diff >= 4 then 2 elseif diff == 3 then 3 else 4) + (n - 1) * 2
+	-- первое подземелье учит, а не наказывает
+	local first = if diff == 1 and Data.dungeons[id] and Data.dungeons[id].lvl <= 6 then 4 else 0
+	return (if diff >= 4 then 2 elseif diff == 3 then 3 else 4) + (n - 1) * 2 + first
 end
 return Runs

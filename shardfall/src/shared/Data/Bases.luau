@@ -152,14 +152,14 @@ for _, w in WEAPONS do
 	for t, lvl in TIER_LVL do
 		local dps = Balance.weaponDps(lvl) * w.dps
 		local avg = dps / w.aps
-		add({ id = `{kind}_{t}`, slot = "main", kind = kind, cat = "weapon", tier = t, lvl = lvl, adj = MAT[mat][t], noun = nouns[variant(t)], hands = w.hands, mat = mat, ranged = w.ranged, caster = w.caster,
+		add({ id = `{kind}_{t}`, slot = "main", kind = kind, cat = "weapon", tier = t, lvl = lvl, top = TIER_LVL[t + 1] or 104, adj = MAT[mat][t], noun = nouns[variant(t)], hands = w.hands, mat = mat, ranged = w.ranged, caster = w.caster,
 			dmg = { math.max(1, math.floor(avg * (1 - w.spread) + 0.5)), math.max(2, math.floor(avg * (1 + w.spread) + 0.5)) }, aps = w.aps, crit = w.crit, range = w.range, req = reqs(w.req, lvl), im = implicit(w.im, lvl), look = { kind, t } })
 	end
 end
 for _, w in OFFHAND do
 	local kind, mat, nouns = w[1], w[2], w[3]
 	for t, lvl in TIER_LVL do
-		local b = add({ id = `{kind}_{t}`, slot = "off", kind = kind, cat = "offhand", tier = t, lvl = lvl, adj = MAT[mat][t], noun = nouns[variant(t)], mat = mat, req = reqs(w.req, lvl), im = implicit(w.im, lvl), look = { kind, t }, def = {} })
+		local b = add({ id = `{kind}_{t}`, slot = "off", kind = kind, cat = "offhand", tier = t, lvl = lvl, top = TIER_LVL[t + 1] or 104, adj = MAT[mat][t], noun = nouns[variant(t)], mat = mat, req = reqs(w.req, lvl), im = implicit(w.im, lvl), look = { kind, t }, def = {} })
 		if w.def == "armour" then b.def.armour = math.floor(Balance.armourVal(lvl) * w.mul) elseif w.def == "barrier" then b.def.barrier = math.floor(Balance.barrierVal(lvl) * w.mul) end
 	end
 end
@@ -170,7 +170,7 @@ for slot, s in ARMOUR_SLOT do
 			if t >= from then
 				local d = {}
 				for id, m in def do d[id] = math.max(1, math.floor((if id == "barrier" then Balance.barrierVal(lvl) else Balance.armourVal(lvl)) * m * s.mul)) end
-				add({ id = `{slot}_{kind}_{t}`, slot = slot, kind = kind, cat = "armour", tier = t, lvl = lvl, adj = MAT[mat][t], noun = s.names[kind][variant(t)], mat = mat, req = reqs(req, lvl), im = {}, def = d, look = { kind, t } })
+				add({ id = `{slot}_{kind}_{t}`, slot = slot, kind = kind, cat = "armour", tier = t, lvl = lvl, top = TIER_LVL[t + 1] or 104, adj = MAT[mat][t], noun = s.names[kind][variant(t)], mat = mat, req = reqs(req, lvl), im = {}, def = d, look = { kind, t } })
 			end
 		end
 	end

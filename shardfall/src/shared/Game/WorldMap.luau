@@ -58,7 +58,7 @@ for cz = 0, CH - 1 do
 		local x, z = cx * CS - SX, cz * CS - SZ
 		local wx, wz = x + noise(x / 130, z / 130, 3.1) * 70, z + noise(x / 130, z / 130, 9.4) * 70
 		local best = table.create(NREG, 1e9)
-		local sh, sl, sw = 0, 0, 0
+		local sh, sl, sw, lw = 0, 0, 0, 0
 		for _, q in PL do
 			local dx, dz = wx - q.x, wz - q.z
 			local d2 = dx * dx + dz * dz
@@ -67,12 +67,15 @@ for cz = 0, CH - 1 do
 			local rx, rz = x - q.x, z - q.z
 			local w = 1 / (rx * rx + rz * rz + 3600) ^ 1.35
 			sh += q.h * w
-			sl += q.lvl * w
 			sw += w
+			-- calm: у этого места спокойно далеко вокруг
+			w *= q.p.calm or 1
+			sl += q.lvl * w
+			lw += w
 		end
 		local i = (cz * CW + cx) * 4
 		wf(fMacro, i, sh / sw)
-		wf(fLvl, i, sl / sw)
+		wf(fLvl, i, sl / lw)
 		wf(fRoad, i, 200)
 		local m = 1e9
 		for r = 1, NREG do m = min(m, best[r]) end
@@ -588,6 +591,26 @@ function Map.camps()
 			end
 		end
 	end
+	-- вокруг первых мест — лагеря для тех, кто только начал
+	local ring = #out
+	for _, q in PL do
+		local p = q.p
+		for i = 1, p.ring or 0 do
+			for try = 1, 14 do
+				local a = (i - 0.5) / p.ring * 6.283 + rng:float(-0.35, 0.35)
+				local d = p.r + rng:float(36, 64 + try * 3)
+				local x, z = p.x + math.cos(a) * d, p.z + math.sin(a) * d
+				local h, _, water = Map.column(x, z)
+				local near = false
+				for k = ring + 1, #out do if (out[k].x - x) ^ 2 + (out[k].z - z) ^ 2 < 46 ^ 2 then near = true end end
+				if h and not water and not near and roadAt(x, z) > 15 and Map.regionAt(x, z) == p.region and not Map.placeAt(x, z, 26) and Map.slope(x, z) < 0.6 then
+					table.insert(out, { x = x, z = z, region = p.region, lvl = p.lvl + (if d > p.r + 60 then 1 else 0), r = 12 })
+					break
+				end
+			end
+		end
+	end
+	local last = #out
 	local gap = 84
 	for gx = 0, SX * 2 // gap do
 		for gz = 0, SZ * 2 // gap do
@@ -596,12 +619,30 @@ function Map.camps()
 			local rd = roadAt(x, z)
 			local reg = Map.regionAt(x, z)
 			if h and not water and rd > 20 and not Map.placeAt(x, z, 26) and reg ~= "town" and Map.slope(x, z) < 0.6 and min(SX - abs(x), SZ - abs(z)) > 60 and rng:chance(0.86) then
+				local near = false
+				for k = ring + 1, last do if (out[k].x - x) ^ 2 + (out[k].z - z) ^ 2 < 52 ^ 2 then near = true end end
+				if near then continue end
 				table.insert(out, { x = x, z = z, region = reg, lvl = Map.levelAt(x, z), r = 14 })
 			end
 		end
 	end
 	for i, c in out do c.id = i end
 	Map._camps = out
+	return out
+end
+
+--- Кто водится в лагере: {монстр, вес, с какого уровня лагеря}. Слабым лагерям тяжёлые и дальнобойные не достаются.
+local pools = {}
+function Map.campMobs(c)
+	local src = c.place and Data.places[c.place].mobs or Data.regions[c.region].mobs
+	local key = (c.place or c.region) .. c.lvl
+	local out = pools[key]
+	if not out then
+		out = {}
+		for _, m in src do if c.lvl >= (m[3] or 0) then table.insert(out, m) end end
+		if #out == 0 then out = src end
+		pools[key] = out
+	end
 	return out
 end
 

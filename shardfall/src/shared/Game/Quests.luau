@@ -4,6 +4,7 @@
 local Data = require(script.Parent.Parent.Data)
 local Loc = require(script.Parent.Parent.Core.Loc)
 local Layout = require(script.Parent.Layout)
+local WorldMap = require(script.Parent.WorldMap)
 
 local Quests = {}
 local function T(en, ru) return { en = en, ru = ru } end
@@ -148,11 +149,43 @@ function Quests.npcPos(id: string): (number, number)
 	if not n then return Data.places.hearth.x, Data.places.hearth.z end
 	return Layout.at(n.at, n.off[1], n.off[2])
 end
---- Точка на карте для цели или nil.
-function Quests.where(g): (number?, number?)
+--- Где искать монстров: лагерь по силам героя и поближе к нему.
+local function hunt(a: string?, b: string?, target: string, from)
+	local lvl, x, z = from.lvl, from.x or 0, from.z or 260
+	local best, camp = 0, nil
+	for _, c in WorldMap.camps() do
+		if (a ~= "region" or c.region == b) and not (from.skip and (from.skip[c.id] or 0) > (from.now or 0)) then
+			local w, sum = 0, 0
+			for _, m in WorldMap.campMobs(c) do
+				sum += m[2]
+				if a == "region" or target == "any" or m[1] == target or (a == "fam" and Data.monsters[m[1]].fam == b) then w += m[2] end
+			end
+			if w > 0 then
+				local over = if lvl then c.lvl - lvl else 0
+				local fit = if over <= 1 then (if over < -5 then 0.6 else 1) else 0.6 ^ (over - 1)
+				local d = math.sqrt((c.x - x) ^ 2 + (c.z - z) ^ 2)
+				local s = w / sum * fit / (1 + d / 200)
+				if c.place and Data.places[c.place].dense then s *= 1.5 end
+				if c.id == from.keep then s *= 1.35 end
+				if s > best then best, camp = s, c end
+			end
+		end
+	end
+	if camp then return camp.x, camp.z, camp end
+	return nil
+end
+--- Точка на карте для цели или nil; третьим — лагерь, если цель — монстры.
+-- from: {lvl, x, z — герой; skip — {[лагерь] = до какого времени пуст}, now; keep — лагерь, который лучше не менять}
+function Quests.where(g, from): (number?, number?, any)
 	local k, v = g[1], g[2]
 	if k == "talk" then return Quests.npcPos(v) end
-	if k == "visit" or k == "touch" then return Data.places[v].x, Data.places[v].z end
+	-- сам предмет, а если у места он не отмечен — середина
+	local function spot(p, name: string): (number, number)
+		local x, z = Layout.spot(p.id, name)
+		return x or p.x, z or p.z
+	end
+	if k == "visit" then return Data.places[v].x, Data.places[v].z end
+	if k == "touch" then return spot(Data.places[v], "touch") end
 	if k == "asc" then return Quests.npcPos("mira") end
 	if k == "abyss" then return Quests.npcPos("warden") end
 	if k == "act" then
@@ -162,7 +195,9 @@ function Quests.where(g): (number?, number?)
 		return nil
 	end
 	for _, p in Data.list.places do
-		if k == "secret" and p.secret == v or k == "dungeon" and p.dungeon == v or k == "boss" and p.boss == v then return p.x, p.z end
+		if k == "secret" and p.secret == v then return spot(p, "secret") end
+		if k == "dungeon" and p.dungeon == v then return spot(p, "portal") end
+		if k == "boss" and p.boss == v then return p.x, p.z end
 	end
 	if k == "boss" then
 		for _, d in Data.list.dungeons do
@@ -171,21 +206,10 @@ function Quests.where(g): (number?, number?)
 		return nil
 	end
 	local target = if k == "collect" then g[4] else v
+	if target == "elite" then return nil end
 	local a, b = string.match(target, "^(%a+):(.+)$")
 	if a == "place" then return Data.places[b].x, Data.places[b].z end
-	-- место, где таких монстров больше всего
-	local best, bx, bz = 0, nil, nil
-	for _, p in Data.list.places do
-		if p.mobs and (a ~= "region" or p.region == b) then
-			local w = 0
-			for _, m in p.mobs do
-				local d = Data.monsters[m[1]]
-				if a == "region" or m[1] == target or (a == "fam" and d.fam == b) then w += m[2] * (if p.dense then 1.5 else 1) end
-			end
-			if w > best then best, bx, bz = w, p.x, p.z end
-		end
-	end
-	return bx, bz
+	return hunt(a, b, target, from or {})
 end
 
 ---------------------------------------------------------------- ежедневные поручения
