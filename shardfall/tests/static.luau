@@ -33,7 +33,8 @@ local function check(kind: string, dir: string, tbl: string)
 	for _, p in files(dir, {}) do
 		local name = string.match(p, "([%w_]+)%.luau$")
 		src[p] = strip(fs.readFile(p))
-		ex[name] = exports(src[p], name)
+		-- окна (UI/Windows) в Ctl не попадают, а зовутся иногда так же, как модули
+		if not string.find(p, "/Windows/") then ex[name] = exports(src[p], name) end
 	end
 	local n = 0
 	-- поля самой общей таблицы (Ctl.Net, Ctl.Data …) — не модули

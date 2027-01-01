@@ -607,6 +607,7 @@ local function column(w: number, x: number)
 	local col = Ui.frame(root, { name = "Side", s = U(0, w, 0, 0), auto = "y", a = "tr", p = U(1, -x, 0, if small then 4 else 10), list = "y", gap = if small then 4 else 8, ax = "r" })
 	local n = if small then 96 else 190
 	local mini = Ui.frame(col, { name = "Mini", s = U(0, n, 0, n + (if small then 0 else 22)), o = 1 })
+	Hud.slots.side = col
 	Hud.slots.mini = Ui.frame(mini, { s = U(0, n, 0, n) })
 	parts.place = Ui.text(mini, "", { size = if small then 11 else 13, font = "head", color = "goldHi", edge = "000000", x = "c", s = U(1, 40, 0, 18), a = "b", p = U(0.5, 0, 1, if small then 8 else 0), z = 6 })
 	parts.dungeon = Ui.frame(col, { s = U(1, 0, 0, 0), auto = "y", o = 2, vis = false })
@@ -833,6 +834,11 @@ function Hud.init()
 	for _, k in { "char/attrPts", "char/passivePts", "char/ascPts" } do State.on(k, drawHints) end
 	State.on("char", badges)
 	Ctl.Win.changed:Connect(showBadges)
+	-- большое окно закрывает правый столбец целиком, чтобы он не выглядывал над рамкой
+	Ctl.Win.changed:Connect(function()
+		local top = Ctl.Win.top
+		if Hud.slots.side then Hud.slots.side.Visible = not (top and top.def.full) end
+	end)
 	Ui.changed:Connect(function()
 		if lastBuilt and lastBuilt ~= `{Loc.lang}{Ui.compact}{Ui.size.X // 1}x{Ui.size.Y // 1}` then rebuild() end
 	end)

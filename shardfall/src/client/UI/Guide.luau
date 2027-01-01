@@ -125,7 +125,7 @@ local function buildMark()
 	local f = Ui.frame(layer, { s = U(0, 34, 0, 34), a = "c", vis = false })
 	local dia = Ui.frame(f, { s = U(0, 24, 0, 24), a = "c", bg = "0b0d14", tr = 0.15, rot = 45, stroke = { "gold", 1.5, 0.1 } })
 	local ic = Comp.icon(f, "quest_story", { size = 18, a = "c", z = 3 })
-	local arrow = Comp.icon(f, "arrowhead", { size = 16, a = "c", z = 2 })
+	local arrow = Comp.icon(f, "pointer", { size = 16, a = "c", z = 2 })
 	local tx = Ui.text(f, "", { size = 12, font = "bold", color = "text", edge = "000000", x = "c", s = U(0, 90, 0, 14), a = "t", p = U(0.5, 0, 1, 2) })
 	mark = { f = f, dia = dia, ic = ic, arrow = arrow, tx = tx }
 end
@@ -156,7 +156,7 @@ local function stepMark()
 	if mark.t ~= t then
 		mark.t = t
 		Ctl.Icons.set(mark.ic, t.icon, t.color)
-		Ctl.Icons.set(mark.arrow, "arrowhead", t.color)
+		Ctl.Icons.set(mark.arrow, "pointer", t.color)
 		mark.dia:FindFirstChildOfClass("UIStroke").Color = Theme.color(t.color)
 	end
 	local cam = Workspace.CurrentCamera

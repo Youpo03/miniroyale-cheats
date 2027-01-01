@@ -34,12 +34,12 @@
 | `World` | `region`, `place`, `ground(x, z, y?) → y` (высота земли здесь и сейчас, и в подземелье тоже), `npc(id) → {model, pos}`, `mood(таблица|nil)` временная замена света |
 | `Interact` | `add{id, pos=Vector3|fn, r=9, text=строка|fn, icon, hold=сек?, can=fn?, run=fn} → убрать()`, `cur` — точка, которая сейчас предлагается; клавиша T |
 | `Dungeon` | `info`, `plan`, `view`, `room` (комната, где герой), `changed` Signal, `height(x,z)`, `time()` |
-| `Flow` | `state` `"load"|"title"|"play"`, `changed`, `toTitle()` |
+| `Flow` | `state` `"load"|"title"|"play"`, `changed`, `play(ячейка)`, `menu()` (выйти к героям), `go(окно, довод)`, `back()`, `heroes()`, `podium(parent, {s,p,a,z,mark}) → {frame, set(класс, облик)}`, `medal(parent, класс, n)`, `dead`, `screen` (заставка, затемнение: `stage`, `dip`, `goal`, `note`) |
 | `Audio` | `ui(имя)`, `play(имя, где?, {vol,pitch,fade,loop}) → ручка`, `stop(ручка, fade)`, `music(ключ|nil, "region"|"dungeon"|"boss"|"event")`, `ambience(ключ|nil)`, `duck(сек)`, `preload`. Имена — `Data/Sounds.luau` |
 | `Hud` | `show(да)`, `shown`, `note(текст, цвет)` строка над панелью, `deny(ячейка 0..6 / "dodge" / "flask1".., причина "mana"/"weapon"/"cd"/"stun"/"empty")` — отказ умения, `rebuild()` (сменился экран или способ ввода), `slots.mini` и `slots.track` — места под миникарту и список целей; кирпичики для других панелей: `cell(parent, i, n, o) → {frame, look(id, icon, color), state(осталось, всего, ok, on), deny()}`, `stepCell(c)`, `flask(parent, i, ш, в, o) → {frame, step()}` |
 | `Touch` | кнопки для пальцев: `build()`, `show(да)`, `wanted()`; шлёт `Input.press(действие, нажато)` |
 | `Feed` | вести: уровень, умения, резонанс, питомцы, достижения, новости сервера; `claims()` — сколько наград за достижения ждёт, `unlocks(ур)` — что открывает уровень, `chat(текст)` |
-| `Map` | `draw(parent, {…})` — общая отрисовка карты для миникарты и окна, `mini(рамка, телефон)` — зовёт Hud при сборке, `mark(x, z)` |
+| `Map` | `draw(parent, {…}) → api` карта мира и `plan(parent, {…}) → api` план подземелья (поля и методы — в шапке `UI/Map.luau`), `gather({…})` значки мира, `mini(рамка, телефон)` — зовёт Hud при сборке, `mark(x, z, подпись)`, `canTravel()`, `mates()`, `party`, `portal`. Картинка — `assets/map/world.png`, вшита в `UI/MapData` |
 | `Guide` | `target() → x, z, подпись, метка` — куда ведёт отслеживаемое задание (или своя метка), `pin(x, z, подпись)` / `pin()` — поставить и снять свою метку, `quest() → задание, ход`, `lines(задание, ход) → {{текст, счёт, готово, цель}…}`, `tracker(рамка, телефон)`; обучение (настройки `help`, `tut`) |
 
 Действия `Input`: `attack`(ЛКМ) `skill1`…`skill5`(Q E R F C) `ult`(X) `flask1`…`flask4`(1–4) `dodge`(левый Shift) `interact`(T) `bag`(B, I) `skills`(K) `tree`(P) `craft`(U) `pets`(Y) `quests`(J) `map`(M) `party`(O) `guild`(G) `codex`(L) `settings`(N) `names`(левый Alt — подписи добычи) `admin`(F8).
