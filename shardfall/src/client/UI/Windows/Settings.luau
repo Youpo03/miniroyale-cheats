@@ -229,6 +229,11 @@ function TAB.hero(w, list)
 	end)
 	act(5, L("Another hero", "Другой герой"), L("Back to the list of your heroes.", "Вернуться к списку своих героев."), L("Change hero", "Сменить героя"), "person", "slate", "changeHero", function() changeHero(w) end)
 	act(6, L("Reset settings", "Сброс настроек"), L("Return everything as it was at the start.", "Вернуть всё, как было в начале."), L("Reset", "Сбросить"), "undo", "red", "resetAll", function() resetAll(w) end)
+	if State.boot and State.boot.admin then -- в Studio клавишу F8 может перехватить сама программа, а на телефоне её нет
+		act(7, L("Owner's panel", "Панель владельца"), L("Levels, items, dungeons and bosses for testing. Only you see this line.", "Уровни, вещи, подземелья и боссы для проверки. Эту строку видишь только ты."), L("Open", "Открыть"), "crown", "gold", "ownerPanel", function()
+			Ctl.Win.open("admin")
+		end)
+	end
 end
 
 ---------------------------------------------------------------- окно

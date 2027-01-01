@@ -34,7 +34,7 @@ function Quest.reward(h, r, lvl: number)
 		table.insert(got, { "pp", r.pp })
 	end
 	if r.gear then
-		local it = Items.make(rng, { il = math.max(lvl, 1), r = r.gear[2], want = r.gear[1], class = char.class, luck = 0.4 })
+		local it = Items.make(rng, { il = math.max(lvl, math.min(char.lvl, lvl + 4), 1), r = r.gear[2], want = r.gear[1], class = char.class, luck = 0.4 })
 		if it then
 			Svc.Loot.give(h, it)
 			table.insert(got, { "item", it })

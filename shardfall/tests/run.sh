@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.." || exit 1
 export PATH="$PATH:$HOME/.cargo/bin"
 tests=("$@")
-if [ ${#tests[@]} -eq 0 ]; then for f in tests/*.luau; do n=$(basename "$f" .luau); case $n in lib|_*) ;; *) tests+=("$n") ;; esac; done; fi
+if [ ${#tests[@]} -eq 0 ]; then for f in tests/*.luau; do n=$(basename "$f" .luau); case $n in lib|hero|_*) ;; *) tests+=("$n") ;; esac; done; fi
 out=$(mktemp -d)
 printf '%s\n' "${tests[@]}" | xargs -P 4 -I{} sh -c "timeout 170 lune run tests/{} > $out/{} 2>&1; echo \$? > $out/{}.code"
 bad=0

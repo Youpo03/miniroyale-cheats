@@ -136,5 +136,16 @@ T.run(0.2)
 c:run(function() w.code.set("HEARTH") end)
 T.ok(c:click("useCode", "settings"), "промокод отправляется")
 T.run(0.8)
+for _, owner in { false, true } do
+	Ctl.State.boot.admin = owner
+	c:click("Игра", "settings")
+	T.run(0.2)
+	c:click("Герой", "settings")
+	T.run(0.3)
+	T.ok((c:find("ownerPanel", "settings") ~= nil) == owner, "панель владельца видна только владельцу", owner)
+end
+T.ok(c:click("ownerPanel", "settings"), "кнопка панели владельца")
+T.run(0.5)
+T.ok(c:run(function() return Win.isOpen("admin") end), "панель владельца открылась из настроек")
 c:run(function() Win.closeAll() end)
 T.finish("окна города")

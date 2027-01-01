@@ -394,8 +394,15 @@ FIN.buff = function(m, sk)
 	for _, o in m.space:near(m.x, m.z, sk.r, m.team) do if o.kind ~= "player" then Combat.buff(o, sk.buff, sk.dur) end end
 	Relay.near(m.space, m.x, m.z, { "nova", "drum", r1(m.x), r1(m.z), sk.r, "fire" })
 end
+-- у слабых лекарей песнь слабее, а несколько песен подряд почти не складываются: иначе два шамана держат стаю бесконечно
 FIN.heal = function(m, sk)
-	for _, o in m.space:near(m.x, m.z, sk.r, m.team) do if o.kind ~= "player" and not o.boss then Combat.heal(o, o.maxHp * sk.pct / 100) end end
+	local v = sk.pct / 100 * math.clamp(0.45 + m.lvl / 30, 0.5, 1)
+	for _, o in m.space:near(m.x, m.z, sk.r, m.team) do
+		if o.kind ~= "player" and not o.boss then
+			Combat.heal(o, o.maxHp * v * (if (o.sung or 0) > Clock.now then 0.3 else 1))
+			o.sung = Clock.now + sk.cd
+		end
+	end
 	Relay.near(m.space, m.x, m.z, { "nova", "mheal", r1(m.x), r1(m.z), sk.r, "heal" })
 end
 -- серия ударов: отметки появляются одна за другой, каждая падает через время замаха

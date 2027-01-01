@@ -1367,7 +1367,19 @@ function Ht:UrlEncode(s) return s end
 Methods.GuiService = { IsTenFootInterface = function() return false end, GetGuiInset = function() return Vector2.new(0, 36), Vector2.zero end, AddSelectionParent = function() end, CloseInspectMenu = function() end }
 Methods.StarterGui = { SetCore = function() end, GetCore = function() return true end, SetCoreGuiEnabled = function(_, t, b) assert(rtype(t) == "EnumItem" and type(b) == "boolean") end, GetCoreGuiEnabled = function() return true end }
 Methods.ReplicatedFirst = { RemoveDefaultLoadingScreen = function() end }
-Methods.ContentProvider = { PreloadAsync = function() end, GetAssetFetchStatus = function() return Enum.AssetFetchStatus.Success end }
+-- M.lostAssets[id] = true — файл «удалён»
+M.lostAssets = {}
+Methods.ContentProvider = {
+	PreloadAsync = function(_, list, cb)
+		for _, o in if cb then list else {} do
+			for _, k in { "SoundId", "MeshId", "TextureID", "Texture" } do
+				local ok, id = pcall(function() return o[k] end)
+				if ok and type(id) == "string" and id ~= "" then cb(id, if M.lostAssets[id] then Enum.AssetFetchStatus.Failure else Enum.AssetFetchStatus.Success) end
+			end
+		end
+	end,
+	GetAssetFetchStatus = function() return Enum.AssetFetchStatus.Success end,
+}
 Methods.LocalizationService = { GetCountryRegionForPlayerAsync = function() return "US" end }
 Methods.PolicyService = { GetPolicyInfoForPlayerAsync = function() return { ArePaidRandomItemsRestricted = true } end }
 Methods.MarketplaceService = { UserOwnsGamePassAsync = function() return false end, PromptGamePassPurchase = function() end, PromptProductPurchase = function() end, GetProductInfoAsync = function() return {} end, GetProductInfo = function() return {} end }
