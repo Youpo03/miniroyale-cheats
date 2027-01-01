@@ -302,6 +302,7 @@ function Hero.body(h, x: number, z: number, space)
 	local char = player.Character
 	if not char then return false end
 	h.model = char
+	player.ReplicationFocus = nil -- мир присылается вокруг тела
 	h.root = char:WaitForChild("HumanoidRootPart", 10)
 	h.hum = char:WaitForChild("Humanoid", 10)
 	if not h.root or not h.hum then return false end

@@ -221,9 +221,17 @@ local function fire(sig, filter, ...)
 	local list = sig._c
 	if #list == 0 then return end
 	local live, dead = table.clone(list), false
+	-- как Workspace.SignalBehavior = Deferred: обработчики ждут конца текущего шага (SIGNALS=immediate — сразу)
+	local wait = M.sigDefer and not sig._now
 	for _, c in live do
 		if c.Connected then
-			if not filter or filter(c._x) then spawnIn(c._x, c._f, ...) end
+			if not filter or filter(c._x) then
+				if wait then
+					local co = coroutine.create(function(...) if c.Connected then c._f(...) end end)
+					ctxOf[co] = c._x
+					table.insert(deferred, { co = co, args = table.pack(...) })
+				else spawnIn(c._x, c._f, ...) end
+			end
 		else dead = true end
 	end
 	if dead then
@@ -1801,6 +1809,14 @@ end
 
 ---------------------------------------------------------------- шаг симуляции
 local rs = svc("RunService")
+M.sigDefer = require("@lune/process").env.SIGNALS ~= "immediate"
+local function phase(name: string, ...)
+	local sig = rs._sig[name]
+	if not sig then return end
+	sig._now = true
+	fire(sig, nil, ...)
+	if M.sigDefer then runDeferred() end
+end
 function M.step(dt)
 	dt = dt or FRAME
 	M.now += dt
@@ -1812,15 +1828,15 @@ function M.step(dt)
 	end
 	runDeferred()
 	for _, b in table.clone(binds) do spawnIn(b.x, b.f, dt) end
-	fire(rs._sig.PreRender, nil, dt)
-	fire(rs._sig.RenderStepped, nil, dt)
-	fire(rs._sig.PreAnimation, nil, dt)
-	fire(rs._sig.PreSimulation, nil, dt)
-	fire(rs._sig.Stepped, nil, M.now, dt)
-	fire(rs._sig.PostSimulation, nil, dt)
+	phase("PreRender", dt)
+	phase("RenderStepped", dt)
+	phase("PreAnimation", dt)
+	phase("PreSimulation", dt)
+	phase("Stepped", M.now, dt)
+	phase("PostSimulation", dt)
 	stepTweens()
 	M.layout.flush()
-	fire(rs._sig.Heartbeat, nil, dt)
+	phase("Heartbeat", dt)
 	runDeferred()
 	if M.fxLive then fxStep(dt) end
 end
@@ -2062,4 +2078,18 @@ function M.exportScene(root, opts)
 end
 
 M.layout = require("./layout")(M, { Getters = Getters, Setters = Setters, Methods = Methods, methodCache = methodCache, classInfo = classInfo, defaultOf = function(c, k, p) return defaultOf(c, k, p) end, fireProp = fireProp, svc = svc, current = function() return current end })
+-- ввод и вызовы проверок — тоже точки, где движок раздаёт отложенные события
+if M.sigDefer then
+	for _, name in { "exec", "click", "key", "mouse", "wheel", "touch" } do
+		local f = M[name]
+		if f then
+			M[name] = function(...)
+				local r = table.pack(f(...))
+				runDeferred()
+				return table.unpack(r, 1, r.n)
+			end
+		end
+	end
+end
+
 return M

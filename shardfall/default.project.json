@@ -17,11 +17,11 @@
     "Workspace": {
       "$properties": {
         "Gravity": 120, "FallenPartsDestroyHeight": -2000,
-        "StreamingEnabled": true, "StreamingMinRadius": 320, "StreamingTargetRadius": 900, "StreamOutBehavior": "Opportunistic", "ModelStreamingBehavior": "Improved"
+        "StreamingEnabled": true, "StreamingMinRadius": 320, "StreamingTargetRadius": 900, "StreamOutBehavior": "Opportunistic", "ModelStreamingBehavior": "Improved", "SignalBehavior": "Deferred"
       },
       "Terrain": { "$className": "Terrain", "$properties": { "Decoration": true, "GrassLength": 0.35 } },
       "World": { "$path": "assets/World.rbxm" }
     },
-    "Lighting": { "$properties": { "ClockTime": 15, "GlobalShadows": true, "Brightness": 2.5 } }
+    "Lighting": { "$properties": { "ClockTime": 15, "GlobalShadows": true, "Brightness": 2.5, "LightingStyle": "Realistic", "PrioritizeLightingQuality": true } }
   }
 }

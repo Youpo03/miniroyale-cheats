@@ -10,6 +10,7 @@ local Config = require(RS.Shared.Config)
 local Items = require(RS.Shared.Game.Items)
 local Quests = require(RS.Shared.Game.Quests)
 local Sheet = require(RS.Shared.Game.Sheet)
+local WorldMap = require(RS.Shared.Game.WorldMap)
 local Net = require(RS.Shared.Core.Net)
 local Util = require(RS.Shared.Core.Util)
 local Balance = Data.Balance
@@ -183,7 +184,22 @@ end
 local function today(): number return os.time() // 86400 end
 
 ---------------------------------------------------------------- вход
+-- пока героя нет, игрок видит город за заставкой: вокруг этой точки ему и присылается мир
+local focus: BasePart? = nil
+local function watch(player)
+	if not focus then
+		local home = Data.places.hearth
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.Transparency, p.Size = "TitleFocus", true, 1, Vector3.one
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.Position = Vector3.new(home.x, WorldMap.height(home.x, home.z) + 15, home.z)
+		p.Parent = workspace
+		focus = p
+	end
+	player.ReplicationFocus = focus
+end
 local function joined(player)
+	watch(player)
 	local P, reason = Svc.Profile.open(player)
 	if not P then
 		if player.Parent then
@@ -237,6 +253,7 @@ function Session.init()
 		P.live = false
 		if player.Character then player.Character:Destroy() end
 		player.Character = nil
+		watch(player)
 		for _, a in { "Look", "Region", "Space", "Dungeon", "HP", "Dead", "Pet", "GuildTag" } do player:SetAttribute(a, nil) end
 		task.spawn(Svc.Profile.save, player)
 		return true, { chars = briefs(P), cur = P.data.cur, acc = P.data.acc }
