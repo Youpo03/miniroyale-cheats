@@ -895,7 +895,7 @@ local function drawOrbs(cx, box, W: number, H: number)
 		for i, a in it.a do
 			local q = Data.affixes[a[1]]
 			if not q then continue end
-			local b = Ui.press(bx, { s = U(1, 0, 0, 26), o = 30 + i, bg = if cx.seal == i then "4a2424" else "171b27", corner = 5, stroke = { if cx.seal == i then "ff7a6a" else "line", 1 } }, function()
+			local b = Ui.press(bx, { name = "seal" .. i, s = U(1, 0, 0, 26), o = 30 + i, bg = if cx.seal == i then "4a2424" else "171b27", corner = 5, stroke = { if cx.seal == i then "ff7a6a" else "line", 1 } }, function()
 				cx.seal = i
 				cx.refresh()
 			end)

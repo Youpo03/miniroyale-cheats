@@ -202,7 +202,7 @@ function TAB.hero(w, list)
 			w.busy = nil
 			if ok then
 				w.got = got
-				if Ctl.Audio then Ctl.Audio.ui("quest") end
+				if Ctl.Audio then Ctl.Audio.ui("achieve") end
 			end
 			if w.shown then w.draw() end
 		end)

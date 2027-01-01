@@ -195,7 +195,6 @@ local function build(w)
 		tabs.CanvasPosition = at
 	end
 
-	local pickLost
 	function drawBox()
 		if not left.Parent then return end
 		valid()
@@ -297,7 +296,6 @@ local function build(w)
 			drawBox()
 		end
 	end))
-	_ = pickLost
 end
 
 return {

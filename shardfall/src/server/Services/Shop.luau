@@ -48,8 +48,10 @@ function Shop.stock(h, id: string)
 			local pool = {}
 			for r, x in w do if x > 0 and (r < 4 or lvl >= 10) and (r < 5 or lvl >= 16) then table.insert(pool, { r = r, w = x }) end end
 			local r = rng:weighted(pool, "w").r
-			local it = Items.make(rng, { il = max(1, lvl + rng:int(-2, 1)), r = r, want = kinds[(i - 1) % #kinds + 1], class = if rng:chance(0.6) then h.char.class else nil, id = "shop" .. i })
-			if it then out.gear[i] = { it, price(Items.value(it)) } end
+			local il, want = max(1, lvl + rng:int(-2, 1)), kinds[(i - 1) % #kinds + 1]
+			-- у класса может не быть вещи такого вида на этом уровне: тогда любая этого вида
+			local it = Items.make(rng, { il = il, r = r, want = want, class = if rng:chance(0.6) then h.char.class else nil, id = "shop" .. i }) or Items.make(rng, { il = il, r = r, want = want, id = "shop" .. i })
+			if it then table.insert(out.gear, { it, price(Items.value(it)) }) end
 		end
 	end
 	if d.special then

@@ -147,7 +147,7 @@ local function drawCreate(parent, w)
 	local why = Ui.text(bar, "", { size = 12, color = "warn", s = U(1, -200, 0, 18), p = U(0, 0, 0, if small then 27 else 34), trunc = true })
 	local near = kaelen()
 	local make
-	make = Comp.button(bar, if near then L("Found the guild", "Основать") else L("Show Kaelen", "Где Каэлен"), { s = U(0, 190, 0, if small then 40 else 46), a = V2(1, 0.5), p = U(1, 0, 0.5, 0), kind = "gold", size = 16, name = "create" }, function()
+	make = Comp.button(bar, if near then L("Found the guild", "Основать") else L("Show Kaelen", "Где Каэлен"), { s = U(0, 190, 0, if small then 40 else 46), a = V2(1, 0.5), p = U(1, 0, 0.5, 0), kind = "gold", size = 16, name = "found" }, function()
 		if not kaelen() then
 			local x, z = Quests.npcPos("kaelen")
 			Ctl.Win.open("map", { x = x, z = z })
@@ -443,7 +443,7 @@ function TABS.log(parent, w, g)
 	end
 end
 
-local IN = { { "info", { "Overview", "Обзор" }, "guild" }, { "members", { "Members", "Участники" }, "party" }, { "tasks", { "Week", "Задачи" }, "quests" }, { "bank", { "Vault", "Хранилище" }, "stash" }, { "log", { "Journal", "Журнал" }, "codex" } }
+local IN = { { "info", { "Overview", "Обзор" }, "guild" }, { "members", { "Members", "Участники" }, "party" }, { "tasks", { "Week", "Задачи" }, "quests" }, { "bank", { "Vault", "Хранилище" }, "stash" }, { "log", { "Journal", "Журнал" }, "book" } }
 local OUT = { { "create", { "Found", "Основать" }, "plus" }, { "find", { "Find a guild", "Найти гильдию" }, "search" } }
 
 local function build(w)

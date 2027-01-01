@@ -48,7 +48,7 @@ Input.ACTIONS = {
 	A("map", "window", "Map", "Карта", { "M" }),
 	A("party", "window", "Party", "Отряд", { "O" }),
 	A("guild", "window", "Guild", "Гильдия", { "G" }),
-	A("codex", "window", "Codex", "Кодекс", { "L" }),
+	A("codex", "window", "Codex", "Летопись", { "L" }),
 	A("settings", "window", "Settings", "Настройки", { "N" }),
 	A("admin", "window", "Admin panel", "Панель владельца", { "F8" }),
 }

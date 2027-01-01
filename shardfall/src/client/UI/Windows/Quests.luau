@@ -324,7 +324,7 @@ local function daily(w, body)
 			task.spawn(function()
 				local ok, got = Ctl.ask("Quest.daily", i)
 				if ok then
-					if Ctl.Audio then Ctl.Audio.ui("quest") end
+					if Ctl.Audio then Ctl.Audio.ui("quest_done") end
 					Comp.modal(L("Errand complete", "Поручение выполнено"), { w = 460 }, function(m, close)
 						def.chips(m, got, { big = true, ax = "c", o = 1 })
 						Comp.button(m, L("Good", "Хорошо"), { kind = "gold", s = U(0, 180, 0, 38), o = 2 }, close)

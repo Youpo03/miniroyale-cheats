@@ -213,7 +213,7 @@ function views.quest(w, id: string, mode: string)
 				w.busy = nil
 				if not w.shown then return end
 				if ok then
-					if Ctl.Audio then Ctl.Audio.ui("quest") end
+					if Ctl.Audio then Ctl.Audio.ui("quest_new") end
 					go(w, "main")
 				else go(w, "quest", id, mode) end
 			end)
@@ -228,7 +228,7 @@ function views.quest(w, id: string, mode: string)
 				w.busy = nil
 				if not w.shown then return end
 				if ok then
-					if Ctl.Audio then Ctl.Audio.ui("quest") end
+					if Ctl.Audio then Ctl.Audio.ui("quest_done") end
 					go(w, "reward", id, got)
 				else go(w, "quest", id, mode) end
 			end)
@@ -303,7 +303,7 @@ function def.build(w)
 	local right = Ui.frame(w.body, { s = U(1, -pw - 10, 1, 0), p = U(0, pw + 10, 0, 0) })
 	local sh = math.floor(if compact then math.max(96, H * 0.3) else math.max(150, H * 0.3))
 	local bubble = Comp.card(right, { s = U(1, 0, 0, sh), colors = { "262d40", "1c2130" }, stroke = { "goldLo", 1 } })
-	local tail = Ui.frame(right, { s = U(0, 12, 0, 12), a = V2(0.5, 0.5), p = U(0, 0, 0, 30), bg = "242a3c", rot = 45, z = 0 })
+	Ui.frame(right, { s = U(0, 12, 0, 12), a = V2(0.5, 0.5), p = U(0, 0, 0, 30), bg = "242a3c", rot = 45, z = 0 })
 	w.speechBox = Comp.scroll(bubble, { s = U(1, -12, 1, -10), p = U(0, 6, 0, 5), pad = { 12, if compact then 6 else 12 } })
 	w.speech = Ui.text(w.speechBox, "", { size = if compact then 15 else 19, color = "text", wrap = true, s = U(1, 0, 0, 0), auto = "y" })
 	-- нажатие по речи — дочитать сразу
