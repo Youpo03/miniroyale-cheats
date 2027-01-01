@@ -36,7 +36,7 @@ local Win = {
 }
 --- Лента разделов над окном и меню на экране: {окно, значок, en, ru, действие Input}
 Win.NAV = {
-	{ "bag", "hero", "Hero", "Герой" }, { "skills", "skills", "Skills", "Навыки" }, { "tree", "tree", "Tree", "Древо" }, { "craft", "anvil", "Craft", "Ремесло" }, { "pets", "pets", "Pets", "Питомцы" },
+	{ "bag", "hero", "Hero", "Герой" }, { "skills", "skills", "Skills", "Умения" }, { "tree", "tree", "Tree", "Древо" }, { "craft", "anvil", "Craft", "Ремесло" }, { "pets", "pets", "Pets", "Питомцы" },
 	{ "quests", "quests", "Quests", "Задания" }, { "map", "map", "Map", "Карта" }, { "party", "party", "Party", "Отряд" }, { "guild", "guild", "Guild", "Гильдия" }, { "codex", "book", "Codex", "Летопись" }, { "settings", "settings", "Settings", "Настройки" },
 }
 local isNav = {}

@@ -99,7 +99,7 @@ end
 ---------------------------------------------------------------- ячейка умения
 local WHY = {
 	mana = { en = "Not enough mana", ru = "Не хватает маны" }, weapon = { en = "Wrong weapon", ru = "Не то оружие" }, cd = { en = "Not ready yet", ru = "Ещё не готово" },
-	stun = { en = "Stunned", ru = "Оглушение" }, busy = nil, empty = { en = "The slot is empty: open Skills", ru = "Ячейка пуста: открой «Навыки»" },
+	stun = { en = "Stunned", ru = "Оглушение" }, busy = nil, empty = { en = "The slot is empty: open Skills", ru = "Ячейка пуста: открой «Умения»" },
 }
 local function keyOf(action: string): string
 	return Ctl.Input and Ctl.Input.keyName and Ctl.Input.keyName(action) or ""
@@ -419,19 +419,12 @@ local function drawParty()
 		if m[1] == Ctl.uid then continue end
 		local cl = Data.classes[m[4]] or Data.classes.warrior
 		local f = Ui.press(box, { s = U(0, if small then 128 else 176, 0, if small then 30 else 42), o = i }, function()
-			local p = Players:GetPlayerByUserId(m[1])
-			local lead = pt.leader == Ctl.uid
-			local acts = { { L("Look over", "Осмотреть"), "eye", function() Ctl.Win.open("inspect", { uid = m[1] }) end } }
-			if p then table.insert(acts, { L("Trade", "Обмен"), "trade", function() task.spawn(Ctl.ask, "Trade.ask", m[1]) end }) end
-			table.insert(acts, { L("Join them", "Перейти к нему"), "portal", function() task.spawn(Ctl.ask, "World.join", m[1]) end })
-			if lead then
-				table.insert(acts, { L("Make leader", "Сделать вожаком"), "crown", function() task.spawn(Ctl.ask, "Party.lead", m[1]) end })
-				table.insert(acts, { L("Remove", "Исключить"), "person_remove", function() task.spawn(Ctl.ask, "Party.kick", m[1]) end, "red" })
+			local more = { { L("Join them", "Перейти к нему"), "portal", function() task.spawn(Ctl.ask, "World.join", m[1]) end } }
+			if pt.leader == Ctl.uid then
+				table.insert(more, { L("Make leader", "Сделать вожаком"), "crown", function() task.spawn(Ctl.ask, "Party.lead", m[1]) end })
+				table.insert(more, { L("Remove", "Исключить"), "person_remove", function() task.spawn(Ctl.ask, "Party.kick", m[1]) end, "red" })
 			end
-			Ctl.Slot.popup(parts.mates[m[1]].f, function(b)
-				Ui.text(b, if m[3] ~= "" then m[3] else m[2], { size = 16, font = "head", color = "goldHi", o = 1 })
-				Ui.text(b, "@" .. m[2] .. "  ·  " .. Loc.t(cl.name) .. "  ·  " .. Loc.f("lvl_n", m[5]), { size = 13, color = "dim", o = 2 })
-			end, acts)
+			Ctl.Social.menu(m[1], parts.mates[m[1]].f, { name = m[2], hero = m[3], class = m[4], lvl = m[5], more = more })
 		end)
 		local n = if small then 26 else 36
 		local ring = Ui.frame(f, { s = U(0, n, 0, n), a = "l", bg = "10131b", corner = n, stroke = { cl.color, 1.5, 0.1 } })

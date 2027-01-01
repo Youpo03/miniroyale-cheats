@@ -266,12 +266,12 @@ function Slot.stackMenu(id: string, frame)
 		if m.act == "regret" or m.use and not m.use.skillxp then
 			local function go() task.spawn(function() if Ctl.ask("Inv.use", id) and Ctl.Audio then Ctl.Audio.ui("drink") end end) end
 			add(L("Use", "Применить"), "check", if m.use and m.use.respec then function() Comp.confirm(Loc.t(m.name), L("All tree nodes and attributes will be returned as points.", "Все узлы древа и атрибуты вернутся очками."), { yes = L("Reset", "Сбросить") }, go) end else go, first)
-		elseif m.use and m.use.skillxp then add(L("Choose a skill", "Выбрать навык"), "skills", function() Ctl.Win.open("skills", { book = id }) end, first)
+		elseif m.use and m.use.skillxp then add(L("Choose a skill", "Выбрать умение"), "skills", function() Ctl.Win.open("skills", { book = id }) end, first)
 		elseif m.act then add(L("Use on an item", "К предмету"), "anvil", function() Ctl.Win.open("craft", { orb = id }) end, first) end
 	elseif Items.parseGem(id) then
 		add(L("Set into an item", "Вставить в вещь"), "socket_gem", function() Ctl.Win.open("craft", { tab = "gems", gem = id }) end, first)
 	elseif Items.parseRune(id) then
-		add(L("Put into a skill", "Вложить в навык"), "skills", function() Ctl.Win.open("skills", { rune = id }) end, first)
+		add(L("Put into a skill", "Вложить в умение"), "skills", function() Ctl.Win.open("skills", { rune = id }) end, first)
 	end
 	Slot.popup(frame, function(box) Ctl.Tip.fill.stack(box, id) end, list)
 end

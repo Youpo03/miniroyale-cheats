@@ -17,7 +17,7 @@ return {
 	R("returning", "boomerang", "ffd0a0", "Returning", "Возвращение", "Projectiles come back", "Снаряды возвращаются", "proj", 1.35, { { "dmg_more", -15, -5 } }, { ret = true }),
 	R("expanse", "expand", "b0e0ff", "Expanse", "Простор", "Larger area", "Больше область действия", "area", 1.2, { { "aoe", 30, 70 } }),
 	R("focus", "contract", "ffb0a0", "Concentration", "Сосредоточение", "Smaller area, much more damage", "Меньше область, намного больше урона", "area", 1.35, { { "aoe", -30, -20 }, { "area_more", 25, 50 } }),
-	R("echo", "echo-ripples", "e0b0ff", "Echo", "Эхо", "The skill repeats, weaker", "Навык повторяется, слабее", "attack spell", 1.5, { { "dmg_more", -38, -25 } }, { echo = 1 }, "channel minion totem trap aura buff ultimate move"),
+	R("echo", "echo-ripples", "e0b0ff", "Echo", "Эхо", "The skill repeats, weaker", "Умение повторяется, слабее", "attack spell", 1.5, { { "dmg_more", -38, -25 } }, { echo = 1 }, "channel minion totem trap aura buff ultimate move"),
 	R("cascade", "wave-crest", "c0c0ff", "Cascade", "Каскад", "The area also strikes ahead and behind", "Область бьёт также впереди и позади", "area", 1.5, { { "dmg_more", -40, -28 } }, { cascade = true }, "melee channel minion totem buff aura proj"),
 	R("fire", "flame", "ff6a2a", "Flame", "Пламя", "Adds Fire Damage and Ignite", "Добавляет урон огнём и поджог", "attack spell", 1.2, { { "gx_fire", 18, 40 }, { "ignite_ch", 20, 45 }, { "fire_inc", 10, 30 } }),
 	R("cold", "snowflake-1", "7ac8ff", "Frost", "Стужа", "Adds Cold Damage and Freeze", "Добавляет урон холодом и заморозку", "attack spell", 1.2, { { "gx_cold", 16, 36 }, { "freeze_ch", 6, 16 }, { "cold_inc", 10, 30 } }),
@@ -42,7 +42,7 @@ return {
 	R("aftershock", "quake-stomp", "c8a080", "Aftershock", "Отголосок", "A second, delayed blast", "Второй взрыв с задержкой", "area", 1.4, { { "dmg_more", -30, -18 } }, { after = 1 }, "channel minion totem buff aura proj melee"),
 	R("culling", "sickle", "ff5a7a", "Culling", "Жнец", "Finishes off weakened enemies (10% Life)", "Добивает ослабленных врагов (10% здоровья)", "attack spell", 1.2, { { "c_kill", 15, 40 } }, { cull = 10 }),
 	R("fortify", "stone-tower", "c0c0b0", "Fortify", "Укрепление", "Hits grant protection for a while", "Удары дают защиту на время", "melee", 1.15, { { "melee_inc", 10, 30 } }, { onhit = "fortify" }),
-	R("momentum", "running-ninja", "b0ffd0", "Momentum", "Разгон", "Using the skill speeds you up", "Навык ускоряет вас", "attack spell move", 1.05, { { "dmg_more", 2, 8 } }, { oncast = "momentum" }),
+	R("momentum", "running-ninja", "b0ffd0", "Momentum", "Разгон", "Using the skill speeds you up", "Умение ускоряет вас", "attack spell move", 1.05, { { "dmg_more", 2, 8 } }, { oncast = "momentum" }),
 	R("generosity", "three-friends", "ffe0c0", "Generosity", "Щедрость", "Stronger auras and buffs", "Ауры и усиления сильнее", "buff aura guard heal", 1.15, { { "aura_eff", 20, 50 } }),
 	R("overcharge", "battery-pack", "fff06a", "Overcharge", "Перегрузка", "Much more damage, long cooldown", "Намного больше урона, но дольше перезарядка", "attack spell", 1.6, { { "dmg_more", 45, 90 }, { "cdr", -45, -35 } }, { mincd = 3 }, "basic channel"),
 }

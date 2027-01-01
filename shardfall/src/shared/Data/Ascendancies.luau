@@ -29,7 +29,7 @@ return {
 		{ s = { { "crit_inc", 15 } }, { "Righteous Precision", "Праведная точность", { { "crit_inc", 60 }, { "crit_flat", 1 } } }, { "Final Verdict", "Последний приговор", { { "crit_mult", 35 } }, { on = "crit", ch = 40, cd = 0.8, act = "meteor", dt = "fire", k = 0.9, r = 10, delay = 0.4 }, "Critical Hits may call down a sun pillar", "Критические удары могут призвать столп солнца" } },
 		{ s = { { "pen_elem", 3 } }, { "Unveil", "Обличение", { { "pen_elem", 12 } } }, { "Battle Priest", "Боевой жрец", { { "attack_inc", 30 }, { "spell_inc", 30 }, { "speed_more", 8 } } } }),
 	A("sunprophet", "paladin", "sun-priest", "fff0a0", "Sun Prophet", "Пророк солнца", "Heals and burns with the same light", "Одним и тем же светом лечит и жжёт",
-		{ s = { { "heal_inc", 10 } }, { "Warm Hands", "Тёплые руки", { { "heal_inc", 35 }, { "life_regen_pct", 1 } } }, { "Miracle", "Чудо", { { "cdr", 15 } }, { on = "cast", ch = 25, cd = 4, act = "heal", pct = 7, party = true }, "Skills may heal the whole party", "Навыки могут исцелить весь отряд" } },
+		{ s = { { "heal_inc", 10 } }, { "Warm Hands", "Тёплые руки", { { "heal_inc", 35 }, { "life_regen_pct", 1 } } }, { "Miracle", "Чудо", { { "cdr", 15 } }, { on = "cast", ch = 25, cd = 4, act = "heal", pct = 7, party = true }, "Skills may heal the whole party", "Умения могут исцелить весь отряд" } },
 		{ s = { { "spell_inc", 12 } }, { "Zenith", "Зенит", { { "spell_more", 15 }, { "area_inc", 25 } } }, { "Solar Flare", "Солнечная вспышка", { { "aoe", 30 }, { "fire_inc", 40 } } } },
 		{ s = { { "barrier_inc", 8 } }, { "Halo", "Ореол", { { "barrier_inc", 25 }, { "x_mana_bar", 15 } } }, { "Shield of Dawn", "Щит рассвета", { { "barrier_rate", 50 }, { "c_barrier", 45 } } } }),
 	------------------------------------------------------------------ Маг
@@ -79,7 +79,7 @@ return {
 	A("gladiator", "blademaster", "gladius", "ff6a5a", "Gladiator", "Гладиатор", "The crowd wants blood", "Толпа хочет крови",
 		{ s = { { "bleed_dmg", 14 } }, { "Open Wounds", "Открытые раны", { { "bleed_ch", 35 }, { "bleed_dmg", 45 } } }, { "Crimson Dance", "Багровый танец", { { "c_bleed", 50 }, { "dot_more", 18 } } } },
 		{ s = { { "w_dual", 12 } }, { "Twin Steel", "Парная сталь", { { "w_dual", 40 }, { "block", 6 } } }, { "Arena Champion", "Чемпион арены", { { "speed_more", 10 }, { "attack_more", 12 } } } },
-		{ s = { { "area_inc", 12 } }, { "Showmanship", "Работа на публику", { { "aoe", 20 }, { "c_kill", 30 } } }, { "Encore", "На бис", { { "area_more", 18 } }, { on = "kill", ch = 10, cd = 1, act = "cdr" }, "Kills may reset a skill cooldown", "Убийства могут сбросить перезарядку навыка" } }),
+		{ s = { { "area_inc", 12 } }, { "Showmanship", "Работа на публику", { { "aoe", 20 }, { "c_kill", 30 } } }, { "Encore", "На бис", { { "area_more", 18 } }, { on = "kill", ch = 10, cd = 1, act = "cdr" }, "Kills may reset a skill cooldown", "Убийства могут сбросить перезарядку умения" } }),
 	A("windblade", "blademaster", "windy-stripes", "a0f0e0", "Windblade", "Клинок ветра", "Faster than the eye", "Быстрее взгляда",
 		{ s = { { "aspd", 4 } }, { "Gale", "Шквал", { { "aspd", 12 }, { "mspd", 8 } } }, { "Hurricane", "Ураган", { { "x_mspd_dmg", 10 }, { "speed_more", 10 } } } },
 		{ s = { { "proj_inc", 12 } }, { "Cutting Wind", "Режущий ветер", { { "proj_inc", 40 }, { "pierce", 2 } } }, { "Thousand Winds", "Тысяча ветров", { { "proj_n", 2 }, { "chain", 1 } } } },
@@ -95,6 +95,6 @@ return {
 		{ s = { { "trap_inc", 12 }, { "minion_dmg", 12 } }, { "Animator", "Оживитель", { { "totem_n", 1 }, { "trap_inc", 40 }, { "minion_dmg", 30 } } }, { "Workshop of War", "Мастерская войны", { { "totem_n", 1 }, { "minion_n", 1 }, { "dmg_more", 10 } } } }),
 	A("fateweaver", "wanderer", "dream-catcher", "a0c0ff", "Fateweaver", "Ткач судьбы", "Luck is a skill too", "Удача — тоже навык",
 		{ s = { { "rarity", 8 } }, { "Golden Thread", "Золотая нить", { { "rarity", 40 }, { "quantity", 8 } } }, { "Written in the Stars", "Начертано звёздами", { { "xp", 8 }, { "quantity", 10 }, { "attr_all", 15 } } } },
-		{ s = { { "cdr", 4 } }, { "Borrowed Time", "Время взаймы", { { "cdr", 20 } }, { on = "kill", ch = 12, cd = 0.5, act = "cdr" }, "Kills may reset a cooldown", "Убийства могут сбросить перезарядку" }, { "Loop", "Петля", { { "speed_more", 10 } }, { on = "cast", ch = 18, cd = 0.6, act = "echo" }, "Skills may repeat for free", "Навыки могут повториться бесплатно" } },
+		{ s = { { "cdr", 4 } }, { "Borrowed Time", "Время взаймы", { { "cdr", 20 } }, { on = "kill", ch = 12, cd = 0.5, act = "cdr" }, "Kills may reset a cooldown", "Убийства могут сбросить перезарядку" }, { "Loop", "Петля", { { "speed_more", 10 } }, { on = "cast", ch = 18, cd = 0.6, act = "echo" }, "Skills may repeat for free", "Умения могут повториться бесплатно" } },
 		{ s = { { "evasion_inc", 12 } }, { "Averted Fate", "Отведённая судьба", { { "evasion_inc", 40 }, { "ail_avoid", 30 }, { "res_void", 15 } } }, { "Not Today", "Не сегодня", {}, { on = "death", ch = 100, cd = 150, act = "revive", pct = 60 }, "Cheat death once every 150 s", "Раз в 150 с смерть отступает" } }),
 }

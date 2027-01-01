@@ -276,6 +276,7 @@ function USE.skillxp(h, m, arg)
 	local s = type(arg) == "string" and h.char.skills[arg]
 	if not s or s.lvl >= Balance.SKILL_MAX then return false, "err_max" end
 	Svc.Grow.addSkillXp(h, arg, floor(Balance.skillXp(s.lvl) * m.use.skillxp) + 1)
+	h.P:touch("char/skills/" .. arg, s) -- опыт книги виден сразу, а не с общей пачкой
 	return true
 end
 function USE.respec(h)

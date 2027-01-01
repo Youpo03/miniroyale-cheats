@@ -65,7 +65,7 @@ local function drawGear(parent, w, W: number, H: number)
 	local pow = Ui.frame(top, { s = U(0, 0, 0, 24), auto = "x", a = "tr", list = "x", gap = 5 })
 	Comp.icon(pow, "power", { size = 20, color = "goldHi", o = 1 })
 	local powT = Ui.text(pow, "", { size = 18, font = "black", color = "goldHi", o = 2 })
-	Tip.text(pow, { L("Power", "Сила героя"), L("A rough measure of gear, tree and skills. Other players see it too.", "Грубая оценка вещей, древа и навыков. Её видят и другие игроки.") })
+	Tip.text(pow, { L("Power", "Сила героя"), L("A rough measure of gear, tree and skills. Other players see it too.", "Грубая оценка вещей, древа и умений. Её видят и другие игроки.") })
 	local lvlT = Ui.text(top, "", { size = 12, color = "dim", s = U(0, 90, 0, 16), a = "tr", p = U(1, 0, 0, if small then 21 else 25), x = "r" })
 	local xp
 	if not small then

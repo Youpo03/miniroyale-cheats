@@ -1,7 +1,7 @@
 --!nonstrict
 --[[ Временные эффекты. mods — свойства на один заряд; v — «подставь силу эффекта»; max — предел зарядов;
 flag — особое правило движка: ambush (следующий удар критический), undying (не умирает), iframe (неуязвим), root, stun, freeze, blind.
-Эффекты навыков (кличи, ауры, стойки) создаются движком на лету с id "sk_<навык>". bad — вредный эффект. ]]
+Эффекты навыков (кличи, ауры, стойки) создаются движком на лету с id "sk_<умение>". bad — вредный эффект. ]]
 local function B(id, icon, color, en, ru, mods, extra)
 	local t = { id = id, icon = icon, color = color, name = { en = en, ru = ru }, mods = mods }
 	for k, v in extra or {} do t[k] = v end

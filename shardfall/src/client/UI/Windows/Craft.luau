@@ -509,7 +509,7 @@ local function newMid(cx, parent, o)
 		end
 		local t, c = Text.stack(id)
 		name.Text, name.TextColor3 = t, Theme.color(c)
-		sub.Text = L("Socketed into a skill", "Вставляется в навык")
+		sub.Text = L("Socketed into a skill", "Вставляется в умение")
 		info.Text = L("In the bag: ", "В сумке: ") .. State.have(id)
 		cx.runeText(area, id)
 	end
@@ -1246,7 +1246,7 @@ local function runeText(box, id: string)
 	local r, t = Items.parseRune(id)
 	Ui.text(box, Loc.t(r.desc) .. ".", { size = 13, wrap = true, o = 1 })
 	local function tags(l) local o = {} for _, q in l do table.insert(o, Util.lower(Text.tag(q))) end return table.concat(o, ", ") end
-	if r.need then note(box, "skills", L("For skills: ", "Для навыков: ") .. tags(r.need) .. ".", "dim", 2) end
+	if r.need then note(box, "skills", L("For skills: ", "Для умений: ") .. tags(r.need) .. ".", "dim", 2) end
 	if r.ban then note(box, "ban", L("Not for: ", "Не подходит: ") .. tags(r.ban) .. ".", "faint", 3) end
 	Comp.divider(box, { o = 4 })
 	for k = 1, 5 do

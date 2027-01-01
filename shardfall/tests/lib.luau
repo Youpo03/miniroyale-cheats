@@ -202,9 +202,9 @@ function Client:find(text: string, id: string?)
 	end
 	return nil
 end
---- Нажать кнопку с надписью; выключенная не нажимается. Возвращает, нажалась ли.
-function Client:click(text: string, id: string?): boolean
-	local b = self:find(text, id)
+--- Нажать кнопку с надписью (или саму кнопку); выключенная не нажимается. Возвращает, нажалась ли.
+function Client:click(text: any, id: string?): boolean
+	local b = if type(text) == "string" then self:find(text, id) else text
 	if not b or b:GetAttribute("Off") then return false end
 	M.click(b)
 	T.run(0.15)

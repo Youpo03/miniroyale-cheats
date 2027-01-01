@@ -33,7 +33,7 @@ return {
 	A("uniques", "relic-blade", "One of a Kind", "Единственный в своём роде", "Find {n} different Unique items", "Найти разных уникальных предметов: {n}", "uniqueKinds", { 3, 15, 40 }, "the Collector", "Коллекционер"),
 	A("sets", "armor-upgrade", "Fully Dressed", "При полном параде", "Assemble {n} complete sets", "Собрать полных комплектов: {n}", "setsFull", { 1, 4, 8 }, "the Elegant", "Щёголь"),
 	A("gold", "coins", "Heavy Purse", "Тяжёлый кошелёк", "Earn {n} gold", "Заработать золота: {n}", "goldEarned", { 10000, 250000, 5000000 }, "the Wealthy", "Богач"),
-	A("skills", "spell-book", "Practised Hand", "Набитая рука", "Raise {n} skills to level 20", "Довести навыков до 20 уровня: {n}", "skills20", { 1, 5, 15 }, "the Master", "Мастер"),
+	A("skills", "spell-book", "Practised Hand", "Набитая рука", "Raise {n} skills to level 20", "Довести умений до 20 уровня: {n}", "skills20", { 1, 5, 15 }, "the Master", "Мастер"),
 	A("runes", "rune-stone", "Grammar", "Грамматика", "Own {n} different runes", "Собрать разных рун: {n}", "runeKinds", { 5, 20, 40 }, "the Runewright", "Рунотворец"),
 	A("tree", "oak", "Deep Roots", "Глубокие корни", "Allocate {n} points in the Tree", "Вложить очков в Древо: {n}", "treePoints", { 10, 50, 110 }, "Deep-Rooted", "Укоренённый"),
 	A("asc", "winged-emblem", "Own Road", "Своя дорога", "Complete {n} trials", "Пройти испытаний Очага: {n}", "trials", { 1, 4 }, "the Ascended", "Восходящий"),

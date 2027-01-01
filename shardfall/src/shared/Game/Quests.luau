@@ -117,7 +117,7 @@ local function mobTarget(t: string): string
 end
 local ACTS = {
 	alloc = T("Choose a node in the Tree (P)", "Выбрать узел в Древе (P)"), socket = T("Set a gem into an item", "Вставить самоцвет в предмет"), resonance = T("Awaken a Resonance", "Пробудить резонанс"),
-	plus5 = T("Upgrade an item to +5", "Улучшить предмет до +5"), rune = T("Put a rune into a skill (K)", "Вставить руну в навык (K)"), dummy = T("Hit the training dummy", "Ударить манекен у Каэлена"),
+	plus5 = T("Upgrade an item to +5", "Улучшить предмет до +5"), rune = T("Put a rune into a skill (K)", "Вставить руну в умение (K)"), dummy = T("Hit the training dummy", "Ударить манекен у Каэлена"),
 	salvage = T("Salvage items", "Разобрать предметы"), craft = T("Use crafting orbs", "Применить сферы ремесла"), rift = T("Close a Rift", "Закрыть Разлом"),
 }
 Quests.ACTS = ACTS

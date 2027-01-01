@@ -239,7 +239,7 @@ function Text.skill(c)
 	if c.chain > 0 then add(L("Chains", "Отскоков"), tostring(c.chain)) end
 	if c.r and sk.type ~= "proj" and sk.type ~= "totem" then add(L("Radius", "Радиус"), Format.num(c.r, 1)) end
 	if c.boom then add(L("Blast radius", "Радиус взрыва"), Format.num(c.boom, 1)) end
-	if c.dur then add(L("Duration", "Длительность"), Format.num(c.dur, 1) .. L(" s", " с")) end
+	if c.dur and c.dur > 0 then add(L("Duration", "Длительность"), Format.num(c.dur, 1) .. L(" s", " с")) end
 	if c.pct then add(L("Heals", "Исцеляет"), Format.num(c.pct, 1) .. "%", COLOR.good) end
 	if c.barrierPct then add(L("Barrier", "Барьер"), Format.num(c.barrierPct, 1) .. "% " .. L("of Life", "здоровья"), "8ad8ff") end
 	for _, e in { { "ignite", "fire", "Ignite", "Поджог" }, { "freeze", "cold", "Freeze", "Заморозка" }, { "shock", "light", "Shock", "Шок" }, { "bleed", "phys", "Bleed", "Кровотечение" }, { "poison", "void", "Poison", "Яд" }, { "stun", "phys", "Stun", "Оглушение" } } do

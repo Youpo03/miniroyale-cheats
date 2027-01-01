@@ -96,7 +96,7 @@ function Pack.new(parent, o)
 	end
 	if #tabs > 1 then
 		local list = {}
-		for _, t in tabs do table.insert(list, { t, if gridW < 400 and #tabs > 3 then "" else L(TAB[t][2], TAB[t][3]), if Ui.compact or gridW < 430 then nil else TAB[t][1] }) end
+		for _, t in tabs do table.insert(list, { t, if gridW < 400 and #tabs > 3 then "" else L(TAB[t][2], TAB[t][3]), if gridW < 400 and #tabs > 3 then TAB[t][1] elseif Ui.compact or gridW < 430 then nil else TAB[t][1] }) end
 		local tb = Comp.tabs(f, list, { s = U(1, 0, 0, if Ui.compact then 30 else 32), o = 1, size = 13, gap = 2 }, function(id)
 			cur = id
 			if o.w then o.w.mem.pack = id end

@@ -16,7 +16,7 @@ Admin.HELP = {
 	"level N — уровень героя", "gold N — золото", "bag id [N] — материал, самоцвет (ruby:3) или руна (rune:might:2)", "item основа [ур] [редкость 1-6] — вещь", "unique id — уникальная вещь", "set id часть — вещь комплекта",
 	"tp место — перенестись (hearth, mine, …)", "wp — открыть все путевые камни", "dungeon id [сложность] — войти в подземелье", "abyss ярус — войти в Бездну", "trial — испытание", "win — победить босса подземелья",
 	"boss место — разбудить мирового босса", "rift — разлом рядом", "eclipse — затмение", "spawn id [N] — монстры рядом", "god — бессмертие", "heal — здоровье, мана, зелья", "kill — убить всех рядом",
-	"quest — выполнить текущий шаг сюжета", "skills — выучить все навыки", "pet id — спутник", "points N — очки древа", "speed N — скорость бега", "unlock — всё сразу для теста (60 уровень, золото, материалы, камни)",
+	"quest — выполнить текущий шаг сюжета", "skills — выучить все умения", "pet id — спутник", "points N — очки древа", "speed N — скорость бега", "unlock — всё сразу для теста (60 уровень, золото, материалы, камни)",
 }
 function Admin.is(player): boolean
 	return RunService:IsStudio() or table.find(Config.ADMINS, player.UserId) ~= nil or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)

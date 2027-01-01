@@ -41,7 +41,7 @@ return {
 	M("elixir_luck", "use", 4, "Elixir of Fortune", "Эликсир удачи", "+30% item Rarity for 20 minutes", "+30% редкости предметов на 20 минут", 60, { use = { buff = "elixir_luck", dur = 1200 }, icon = "standing-potion", color = "ffd86a" }),
 	M("elixir_might", "use", 3, "Elixir of Might", "Эликсир мощи", "+15% Damage for 15 minutes", "+15% урона на 15 минут", 40, { use = { buff = "elixir_might", dur = 900 }, icon = "potion-ball", color = "ff7a5a", price = 400, lvl = 20 }),
 	M("elixir_stone", "use", 3, "Elixir of Stone", "Эликсир камня", "10% less Damage taken for 15 minutes", "Получаемый урон меньше на 10% на 15 минут", 40, { use = { buff = "elixir_stone", dur = 900 }, icon = "round-potion", color = "b8a888", price = 400, lvl = 20 }),
-	M("book_skill", "use", 4, "Tome of Insight", "Фолиант прозрения", "Grants experience to a chosen skill", "Даёт опыт выбранному навыку", 90, { use = { skillxp = 0.35 }, icon = "spell-book", color = "a0c8ff" }),
+	M("book_skill", "use", 4, "Tome of Insight", "Фолиант прозрения", "Grants experience to a chosen skill", "Даёт опыт выбранному умению", 90, { use = { skillxp = 0.35 }, icon = "spell-book", color = "a0c8ff" }),
 	M("token_respec", "use", 5, "Hourglass of Return", "Часы возвращения", "Fully resets the passive tree and attributes", "Полностью сбрасывает древо умений и атрибуты", 250, { use = { respec = true }, icon = "hourglass", color = "ffe0a0" }),
 	-- ключи и печати
 	M("seal_abyss", "key", 4, "Abyssal Seal", "Печать Бездны", "Opens the endless Abyss at the Warden", "Открывает бесконечную Бездну у Проводника", 30, { icon = "ancient-ruins", color = "a060ff" }),

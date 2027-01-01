@@ -3,11 +3,18 @@ tools/gui.sh win out.png [ш в] <окно|-> [имя=значение …]
   class=mage · lvl=60 · lang=en · empty=1 — герой без вещей · do="wp;points 5" — команды админа через ;
   hover=inv/2 | equip/main | "Надпись" — навести мышь (подсказка) · menu=inv/2 — нажать на ячейку · click="Надпись", Имя элемента или значок (filter) — нажать кнопку; несколько — через ;
 остальное уходит окну: win bag tab=stats pack=gems → Win.open("bag", {tab = "stats", pack = "gems"}) ]]
-local OWN = { class = 1, lvl = 1, lang = 1, empty = 1, ["do"] = 1, hover = 1, menu = 1, click = 1 }
+local OWN = { class = 1, lvl = 1, lang = 1, empty = 1, ["do"] = 1, hover = 1, menu = 1, click = 1, at = 1 }
 return function(env)
 	local o, id = env.opt, env.args[1] or "-"
 	if not o.empty then env.outfit() end
+	env.run(4.5) -- пусть уйдут надписи об уровне
 	for cmd in string.gmatch(o["do"] or "", "[^;]+") do env.c:admin(cmd) end
+	if o.at then
+		-- встать рядом с жителем
+		local x, z = env.T.Quests.npcPos(o.at)
+		env.T.srv(function() env.T.Svc.Hero.move(env.c.h, env.c.h.space, x, z + 9) end)
+		env.run(1)
+	end
 	local arg
 	for k, v in o do
 		if not OWN[k] then

@@ -38,14 +38,14 @@ function Stats.rows(kind: string, s)
 		local id = Ctl.Tip.mainSkill()
 		local c = Ctl.State.calc(id)
 		local own = c.sum > 0
-		add(Loc.t(Data.skills[id].name), "≈ " .. Format.short(SkillCalc.dps(c)) .. L(" DPS", " ур/с"), "goldHi", nil, L("Average damage per second of your main attacking skill, with criticals and speed counted.", "Средний урон в секунду главного боевого навыка с учётом критов и скорости."))
+		add(Loc.t(Data.skills[id].name), "≈ " .. Format.short(SkillCalc.dps(c)) .. L(" DPS", " ур/с"), "goldHi", nil, L("Average damage per second of your main attacking skill, with criticals and speed counted.", "Средний урон в секунду главного боевого умения с учётом критов и скорости."))
 		if own then
-			add(L("Critical chance", "Шанс крита"), pct(c.crit, 1), nil, { "crit_inc", "crit_flat" }, L("Base chance comes from the weapon or the skill.", "Основа — шанс оружия или навыка."))
+			add(L("Critical chance", "Шанс крита"), pct(c.crit, 1), nil, { "crit_inc", "crit_flat" }, L("Base chance comes from the weapon or the skill.", "Основа — шанс оружия или умения."))
 		end
 		add(L("Critical damage", "Урон крита"), pct(s.critMult), nil, { "crit_mult" }, L("How much a critical hit deals compared to a normal one.", "Сколько наносит критический удар в сравнении с обычным."))
 		add(L("Attack speed", "Скорость атаки"), signed(s.aspd), nil, { "aspd" }, L("Dexterity adds a little.", "Немного прибавляет ловкость."))
 		add(L("Cast speed", "Скорость чар"), signed(s.cspd), nil, { "cspd" }, L("Intellect adds a little.", "Немного прибавляет интеллект."))
-		add(L("Cooldown recovery", "Восстановление навыков"), signed(s.cdr), nil, { "cdr" })
+		add(L("Cooldown recovery", "Восстановление умений"), signed(s.cdr), nil, { "cdr" })
 		if s.dmgInc ~= 0 then add(L("All damage", "Весь урон"), signed(s.dmgInc), nil, { "dmg_inc" }) end
 		if s.attackInc ~= 0 then add(L("Attack damage", "Урон атак"), signed(s.attackInc), nil, { "attack_inc" }) end
 		if s.spellInc ~= 0 then add(L("Spell damage", "Урон чар"), signed(s.spellInc), nil, { "spell_inc" }) end

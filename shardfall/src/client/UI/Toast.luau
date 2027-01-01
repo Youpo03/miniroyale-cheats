@@ -115,6 +115,11 @@ local function nextBig()
 	end)
 end
 function Toast.big(t: string, subt: string?, o)
+	-- поверх открытого окна большая надпись только мешает: сообщаем строкой
+	local top = Ctl.Win and Ctl.Win.top
+	if top and not top.def.bare and not (o and o.force) then
+		return Toast.show(t .. (if subt and subt ~= "" then "  ·  " .. string.gsub(subt, "\n", "  ·  ") else ""), { color = o and o.color, icon = o and o.icon })
+	end
 	-- очередь короткая: важнее свежее
 	if #bigs >= 3 then table.remove(bigs, 1) end
 	table.insert(bigs, { t, subt or false, o or {} })
